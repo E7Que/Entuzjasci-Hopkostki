@@ -125,17 +125,25 @@ jumps when it resizes. Scroll-linked drift ignores height-only resizes for the s
   the banner as dark blurred glass, no coloured fills or lines; the current page is brighter text with a filled
   accent icon (`*-fill` symbol in icons.svg). On phones "Informacje" reads "Info" (`.nav-long` / `.nav-short`),
   links get tighter padding under 375 px and drop their icons under 341 px so all three fit.
-- Informacje (`informacje.html`, `/informacje`, `/info`): landing-style banner, then three tabs (Nasz GDPS,
-  Regulamin, Media) in the ranking's segmented-control style with a sliding `.ink`; each tab has its own hash
-  (#gdps, #regulamin, #media), arrow keys and Home/End work, and without JS all panels show. GDPS: a server card
-  (address in one line on every width, copy button, server page button, short facts with icons), 4 steps with
-  text next to a screenshot where a pulsing accent ring or box marks what to click (Download on geode-sdk.org, the
-  Geode and GDPS Switcher buttons in the GD menu; `img/gdps-krok-*.webp`, first frames of the Discord GIFs), the
-  Geode button in Geode purple `#7560c4` with the white Geode logo (`img/geode-logo-white.png`), a help card with
-  the Discord instructions button. Rules: every rule is a card
-  with its own Phosphor icon, then the penalty ladder and severity cards. Media: Discord (live member count,
-  blurple button with the Discord mark) and TikTok (@entuzjaci.hopkost, white button with the TikTok logo).
-  Brand logos sit on the card itself, never in a tile.
+- Informacje (`informacje.html`, `/informacje`, `/info`): landing-style banner, then three tabs (O nas, Nasz GDPS,
+  Regulamin) in the ranking's segmented-control style with a sliding `.ink`; each tab has its own hash (#o-nas,
+  #gdps, #regulamin), the hash of an element inside a tab opens that tab and scrolls to it (the old #media lands
+  on the films section), in-page links to a tab (`href="#gdps"`) switch it and scroll to the tabs, arrow keys and
+  Home/End work, and without JS all panels show. O nas (default): intro (Hop Kostka is Geometry Dash, first steps
+  on Discord, live member and online count), the landing tagline word light-up with a GD-style progress bar under
+  it (scrubs to 98%, stays there, reaches 100% in `--ok` at "przejdziesz"; hidden without motion), channel
+  categories as cards (channel names as `.ch`: brighter semibold text, no pill or tint), then films and socials
+  centred: up to 3 vertical 9:16 cards from the `FILMY` list in the page script (TikTok player v1 or YouTube
+  nocookie iframes, src set only when the row is 300 px away; a sideways snap row on phones) and Discord, TikTok
+  and YouTube ("Wkrótce", no button until the channel exists) cards. Both rows deal in from the centre like
+  cards from a deck (GSAP, once). GDPS: a server card (address in one line on every width, copy button, server
+  page button, short facts with icons), 4 steps with text next to a looping recording (the Discord GIFs as WebM
+  and MP4 with a WebP poster, `img/gdps-krok-*`; plays and loads only on screen, a corner button pauses, reduced
+  motion starts paused), the Geode button in Geode purple `#7560c4` with the white Geode logo
+  (`img/geode-logo-white.png`), a help card with the Discord instructions button (nobody can write in that
+  channel: questions go to #chat-gdps or a ticket). Rules: every rule is a card with its own Phosphor icon, then
+  the penalty ladder and severity cards. Copy on this page follows the humanizer skill: no dash connectors or
+  "=" inside sentences. Brand logos sit on the card itself, never in a tile.
 - Landing FAQ "Co dają kolejne poziomy?": level roles as a coloured dot plus the name in the role colour from
   Discord (no pill, no tinted background); text kept at OKLCH lightness 0.72 or more so dark colours stay readable.
 - Spacing tokens are 1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24 only: there is no `--sp-5` (use a fallback or 4/6).
