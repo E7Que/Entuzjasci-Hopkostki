@@ -549,8 +549,9 @@
       document.querySelectorAll('.site-brand img').forEach((img) => { if (img.src !== icon) img.src = icon; });
       document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => { link.href = icon; });
     }
-    const banner = safe(look.banners?.[PAGE]);
-    const img = PAGE === 'home' ? $('#hero-media img') : PAGE === 'ranking' ? $('.banner img') : null;
+    // Informacje nie mają własnego banera w panelu: biorą baner strony głównej (ta sama budowa nagłówka).
+    const banner = safe(look.banners?.[PAGE] || (PAGE === 'info' ? look.banners?.home : ''));
+    const img = PAGE === 'home' || PAGE === 'info' ? $('#hero-media img') : PAGE === 'ranking' ? $('.banner img') : null;
     if (img && banner && img.dataset.site !== banner) {
       img.removeAttribute('srcset');
       img.src = banner;

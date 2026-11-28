@@ -106,6 +106,14 @@
     .faq .answer p { margin: 0 0 var(--sp-2); }
     .faq .answer b { color: var(--text); font-weight: 600; }
     .faq .answer ul { margin: 0 0 var(--sp-2); padding-left: 1.2em; }
+    /* Role za poziomy w kolorach z Discorda: kropka i nazwa w kolorze roli na lekkim tle w tym samym odcieniu. */
+    .faq .answer .role-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-2) var(--sp-6); margin: var(--sp-3) 0 var(--sp-3); padding: 0; list-style: none; }
+    .role-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+    .role-list .lv { color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    /* Napis w kolorze roli, ale nie ciemniejszy niż jasność 0,72 (ten sam odcień), żeby ciemne role dało się czytać;
+       kropka ma dokładny kolor roli. */
+    .role-chip { --role: var(--text); display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 0; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--role) 14%, transparent); color: var(--role); color: oklch(from var(--role) max(l, 0.72) c h); font-weight: 600; font-size: var(--fs-sm); }
+    .role-chip i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--role); }
 
     /* Końcowe zaproszenie: na środku twarze osób z topki, duży tytuł, liczba osób i dwa przyciski, na tle strony
        (pod spodem fale ze skanera). */
@@ -503,11 +511,17 @@
         if (r.reaction) parts.push(`<li>Za reakcje od <b>${num(r.reaction.min)} do ${num(r.reaction.max)} XP</b>, najwyżej raz na ${seconds(r.reaction.cooldown)}.</li>`);
         if (parts.length) $('#faq-xp').innerHTML = `<p>Bot liczy aktywność z limitem czasu, więc spam nic nie daje.</p><ul>${parts.join('')}</ul>`;
       }
+      // Role za poziomy z kolorami prosto z Discorda (bot podaje kolor roli), więc po zmianie koloru na serwerze
+      // strona pokazuje nowy bez żadnych zmian tutaj. Rola bez koloru dostaje zwykły kolor tekstu.
       const rewards = board?.rewards ?? [];
       if (rewards.length) {
-        const items = rewards.slice(0, 8).map((x) => `<li>Poziom ${num(x.level)}: rola <b>${esc(x.name)}</b></li>`).join('');
-        const more = rewards.length > 8 ? `<p>Pozostałe role są na stronie <a href="ranking">rankingu</a>.</p>` : '';
-        $('#faq-rewards').innerHTML = `<p>Wyższe miejsce w rankingu i role na serwerze:</p><ul>${items}</ul>${more}`;
+        const shown = rewards.slice(0, 12);
+        const items = shown.map((x) => {
+          const color = /^#[0-9a-f]{6}$/i.test(x.color ?? '') ? ` style="--role: ${x.color}"` : '';
+          return `<li><span class="lv">Poziom ${num(x.level)}</span><span class="role-chip"${color}><i aria-hidden="true"></i>${esc(x.name)}</span></li>`;
+        }).join('');
+        const more = rewards.length > shown.length ? `<p>Pozostałe role są na stronie <a href="ranking">rankingu</a>.</p>` : '';
+        $('#faq-rewards').innerHTML = `<p>Wyższe miejsce w rankingu i role na serwerze:</p><ul class="role-list">${items}</ul>${more}`;
       }
     }
 
