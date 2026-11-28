@@ -22,6 +22,7 @@
     "confetti",
     "copy",
     "crown",
+    "cube",
     "dice-five",
     "download-simple",
     "drop",
@@ -56,6 +57,9 @@
     "medal-military",
     "megaphone",
     "microphone",
+    "music-notes",
+    "pause",
+    "play",
     "plus",
     "plus-circle",
     "prohibit",
@@ -85,10 +89,12 @@
     "user-plus",
     "user-switch",
     "users",
+    "users-three",
     "warning",
     "warning-circle",
     "warning-octagon",
-    "x"
+    "x",
+    "youtube-logo"
   ],
   "variants": {
     "fill": [

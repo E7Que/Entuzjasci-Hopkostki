@@ -80,13 +80,14 @@
     .steps p { max-width: 52ch; margin: 0; color: var(--muted); text-wrap: pretty; }
     .steps p b { color: var(--text); font-weight: 600; }
     .step-text .btn { margin-top: var(--sp-2); }
-    /* Zrzut do kroku: miejsce do kliknięcia zaznaczone pierścieniem albo ramką w kolorze akcentu, lekko pulsuje. */
+    /* Nagranie do kroku (z GIF-ów instrukcji na Discordzie, jako lekkie wideo): gra w pętli, gdy jest na ekranie,
+       stoi poza nim; przycisk w rogu zatrzymuje i wznawia. Przy ograniczonym ruchu startuje zatrzymane. */
     .shot { position: relative; margin: 0; overflow: hidden; border-radius: var(--r-sm); background: var(--raised); outline: 1px solid var(--img-edge); outline-offset: -1px; }
-    .shot img { display: block; width: 100%; height: auto; }
-    .mark { position: absolute; left: var(--x); top: var(--y); border: 3px solid var(--accent); box-shadow: 0 0 0 3px rgb(0 0 0 / 0.5); pointer-events: none; animation: mark 1.6s var(--ease) infinite; }
-    .mark.round { width: var(--w); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; }
-    .mark.box { width: var(--w); height: var(--h); border-radius: 8px; }
-    @keyframes mark { 50% { scale: 1.12; } }
+    .shot video { display: block; width: 100%; height: auto; }
+    .clip-toggle { position: absolute; right: var(--sp-3); bottom: var(--sp-3); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgb(5 11 11 / 0.72); color: var(--text); cursor: pointer; opacity: 0; transition: opacity 200ms var(--ease); }
+    .clip-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .shot:hover .clip-toggle, .clip-toggle:focus-visible, .shot.paused .clip-toggle { opacity: 1; }
+    @media (hover: none) { .clip-toggle { opacity: 1; } }
     .help { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-6) var(--sp-10); margin-top: var(--sp-6); }
     .help h3 { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-4); font-size: var(--fs-xl); }
     .help h3 .i { color: var(--accent); }
@@ -161,7 +162,8 @@
       .info-tab { flex-direction: column; gap: var(--sp-1); min-height: 60px; font-size: var(--fs-sm); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .panel.in, .mark { animation: none; }
+      .panel.in { animation: none; }
+      .clip-toggle { transition: none; }
       .info-tabs.ink-ready .ink, .info-tab { transition: none; }
     }
   </style>
@@ -196,8 +198,8 @@
       <span class="ink" aria-hidden="true"></span>
     </div>
 
-    <!-- Nasz GDPS: kroki z instrukcji na serwerze (kanał z linku niżej) i z informacji GDPSFH. Zrzuty przy krokach z GIF-ów z
-         tej instrukcji (pierwsze klatki) i ze strony Geode; animowane GIF-y można później podmienić w img/gdps-krok-*.webp. -->
+    <!-- Nasz GDPS: kroki z instrukcji na serwerze (kanał z linku niżej) i z informacji GDPSFH. Nagrania przy krokach to GIF-y
+         z tej instrukcji zamienione na wideo (img/gdps-krok-N.webm i .mp4, pierwsza klatka jako .webp). -->
     <section class="panel" id="gdps" role="tabpanel" aria-labelledby="tab-gdps" tabindex="-1">
       <div class="panel-head">
         <h2>Zagraj na naszym GDPS</h2>
@@ -225,33 +227,43 @@
         <li>
           <div class="step-text">
             <h4><svg class="i" aria-hidden="true"><use href="icons.svg#puzzle-piece"></use></svg>Zainstaluj Geode</h4>
-            <p><b>Geode</b> to darmowy instalator modów do Geometry Dash 2.2, tworzony przez społeczność. Wejdź na oficjalną stronę, kliknij <b>Download</b> i zainstaluj Geode do swojej gry.</p>
+            <p><b>Geode</b> to darmowy instalator modów do Geometry Dash 2.2, tworzony przez społeczność. Wejdź na geode-sdk.org, kliknij <b>Download</b>, pobierz instalator na swój system i uruchom go.</p>
+            <p>Działa na Windowsie, macOS i Androidzie, a także na iOS (eksperymentalnie) i Linuksie (przez Wine).</p>
             <a class="btn btn-geode" href="https://geode-sdk.org/" rel="noopener" target="_blank"><img class="logo" src="img/geode-logo-white.png" alt="" width="20" height="20">Pobierz Geode</a>
           </div>
           <figure class="shot">
-            <img src="img/gdps-krok-1.webp" width="1280" height="720" alt="Strona geode-sdk.org z zaznaczonym przyciskiem Download" loading="lazy" decoding="async">
-            <span class="mark box" style="--x: 40.2%; --y: 34.8%; --w: 7.3%; --h: 5.6%" aria-hidden="true"></span>
+            <video muted loop playsinline preload="none" width="1000" height="562" poster="img/gdps-krok-1.webp" aria-label="Nagranie: wyszukanie Geode w Google, strona geode-sdk.org, przycisk Download i wybór instalatora">
+              <source src="img/gdps-krok-1.webm" type="video/webm">
+              <source src="img/gdps-krok-1.mp4" type="video/mp4">
+            </video>
+            <button class="clip-toggle" type="button" aria-label="Zatrzymaj nagranie"><svg class="i" aria-hidden="true"><use href="icons.svg#pause"></use></svg></button>
           </figure>
         </li>
         <li>
           <div class="step-text">
             <h4><svg class="i" aria-hidden="true"><use href="icons.svg#magnifying-glass"></use></svg>Pobierz GDPS Switcher</h4>
-            <p>Uruchom grę. W dolnym rzędzie menu pojawi się przycisk Geode (zaznaczony na obrazku). Kliknij go, wyszukaj <b>GDPS Switcher</b> i pobierz mod. Gdy Geode poprosi o ponowne uruchomienie gry, zrób to.</p>
+            <p>Uruchom grę i kliknij nowy przycisk Geode w dolnym rzędzie menu. Przejdź do zakładki <b>Download</b>, wyszukaj <b>GDPS</b> i przy <b>GDPS Switcher</b> kliknij <b>Get</b>. Na koniec kliknij <b>Restart Now</b>, żeby gra uruchomiła się ponownie.</p>
           </div>
           <figure class="shot">
-            <img src="img/gdps-krok-2.webp" width="650" height="366" alt="Menu główne Geometry Dash z zaznaczonym przyciskiem Geode w dolnym rzędzie" loading="lazy" decoding="async">
-            <span class="mark round" style="--x: 52.9%; --y: 85%; --w: 8%" aria-hidden="true"></span>
+            <video muted loop playsinline preload="none" width="650" height="366" poster="img/gdps-krok-2.webp" aria-label="Nagranie: przycisk Geode w menu gry, zakładka Download, wyszukanie GDPS i instalacja GDPS Switcher">
+              <source src="img/gdps-krok-2.webm" type="video/webm">
+              <source src="img/gdps-krok-2.mp4" type="video/mp4">
+            </video>
+            <button class="clip-toggle" type="button" aria-label="Zatrzymaj nagranie"><svg class="i" aria-hidden="true"><use href="icons.svg#pause"></use></svg></button>
           </figure>
         </li>
         <li>
           <div class="step-text">
             <h4><svg class="i" aria-hidden="true"><use href="icons.svg#plus-circle"></use></svg>Dodaj nasz serwer</h4>
-            <p>W dolnym rzędzie menu pojawi się przycisk GDPS Switchera (zaznaczony na obrazku). Kliknij go, a potem plus w prawym dolnym rogu. Wpisz nazwę, np. Entuzjaści Hopkostki, wklej adres serwera i kliknij <b>Save</b>.</p>
+            <p>Kliknij przycisk GDPS Switchera w dolnym rzędzie menu, a potem <b>New</b> w prawym dolnym rogu. W polu <b>Server Name</b> wpisz nazwę, np. Entuzjaści Hopkostki, w <b>Server URL</b> wklej adres serwera i kliknij <b>Save</b>.</p>
             <button class="btn" type="button" data-copy="#gdps-url"><svg class="i" aria-hidden="true"><use href="icons.svg#copy"></use></svg><span>Kopiuj adres</span></button>
           </div>
           <figure class="shot">
-            <img src="img/gdps-krok-3.webp" width="600" height="338" alt="Menu główne Geometry Dash z zaznaczonym przyciskiem GDPS Switchera w dolnym rzędzie" loading="lazy" decoding="async">
-            <span class="mark round" style="--x: 66.5%; --y: 85.2%; --w: 7.8%" aria-hidden="true"></span>
+            <video muted loop playsinline preload="none" width="600" height="338" poster="img/gdps-krok-3.webp" aria-label="Nagranie: przycisk GDPS Switchera w menu gry, przycisk New i dodanie serwera z nazwą i adresem">
+              <source src="img/gdps-krok-3.webm" type="video/webm">
+              <source src="img/gdps-krok-3.mp4" type="video/mp4">
+            </video>
+            <button class="clip-toggle" type="button" aria-label="Zatrzymaj nagranie"><svg class="i" aria-hidden="true"><use href="icons.svg#pause"></use></svg></button>
           </figure>
         </li>
         <li class="plain">
@@ -500,6 +512,34 @@
         $('#discord-meta').textContent = `${num(g.memberCount)} ${plural(g.memberCount, 'osoba', 'osoby', 'osób')}${online}`;
       } catch {}
     })();
+
+    // ---------- Nagrania przy krokach: grają, gdy są na ekranie (wczytują się dopiero wtedy), stoją poza nim. Przycisk
+    // w rogu zatrzymuje i wznawia (wybór zostaje). Przy ograniczonym ruchu startują zatrzymane. ----------
+    document.querySelectorAll('.shot').forEach((shot) => {
+      const video = shot.querySelector('video');
+      const btn = shot.querySelector('.clip-toggle');
+      let held = reduceMotion.matches;
+      let seen = false;
+      const show = (playing) => {
+        shot.classList.toggle('paused', !playing);
+        btn.setAttribute('aria-label', playing ? 'Zatrzymaj nagranie' : 'Odtwórz nagranie');
+        btn.querySelector('use').setAttribute('href', `icons.svg#${playing ? 'pause' : 'play'}`);
+      };
+      const run = () => { if (!held && seen) video.play().catch(() => show(false)); };
+      video.addEventListener('play', () => show(true));
+      video.addEventListener('pause', () => show(false));
+      show(false);
+      btn.addEventListener('click', () => {
+        held = !video.paused;
+        if (held) video.pause();
+        else video.play().catch(() => show(false));
+      });
+      new IntersectionObserver(([entry]) => {
+        seen = entry.isIntersecting;
+        if (seen) run();
+        else if (!video.paused) { video.pause(); shot.classList.remove('paused'); }
+      }, { threshold: 0.35 }).observe(video);
+    });
 
     document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
 
