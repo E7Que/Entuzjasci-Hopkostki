@@ -128,8 +128,11 @@ jumps when it resizes. Scroll-linked drift ignores height-only resizes for the s
 - Informacje (`informacje.html`, `/informacje`, `/info`): landing-style banner, then three tabs (Nasz GDPS,
   Regulamin, Media) in the ranking's segmented-control style with a sliding `.ink`; each tab has its own hash
   (#gdps, #regulamin, #media), arrow keys and Home/End work, and without JS all panels show. GDPS: a server card
-  (address in one line on every width, copy button, server page button, short facts with icons), 4 text-only
-  steps (GIFs may come later), a help card with the Discord instructions button. Rules: every rule is a card
+  (address in one line on every width, copy button, server page button, short facts with icons), 4 steps with
+  text next to a screenshot where a pulsing accent ring or box marks what to click (Download on geode-sdk.org, the
+  Geode and GDPS Switcher buttons in the GD menu; `img/gdps-krok-*.webp`, first frames of the Discord GIFs), the
+  Geode button in Geode purple `#7560c4` with the white Geode logo (`img/geode-logo-white.png`), a help card with
+  the Discord instructions button. Rules: every rule is a card
   with its own Phosphor icon, then the penalty ladder and severity cards. Media: Discord (live member count,
   blurple button with the Discord mark) and TikTok (@entuzjaci.hopkost, white button with the TikTok logo).
   Brand logos sit on the card itself, never in a tile.
