@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://ucjmbdogtzztrkorqzjq.supabase.co" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site.css?v=05b5b91">
+  <link rel="stylesheet" href="site.css?v=377d202">
   <link rel="stylesheet" href="vendor/lenis.css">
   <style>
     /* Informacje: pod banerem trzy zakładki (Nasz GDPS, Regulamin, Media), każda z własnym adresem (#gdps, #regulamin,
@@ -55,6 +55,8 @@
     .btn .logo { width: 20px; height: 20px; flex: none; fill: currentColor; }
     .btn-discord { background: #5865f2; color: #fff; }
     .btn-tiktok { background: #fff; color: #0a0a0c; }
+    /* Geode: fiolet z ich logo (przyciemniony, żeby biały tekst miał kontrast) i białe logo. */
+    .btn-geode { background: #7560c4; color: #fff; }
 
     /* Nasz GDPS: karta serwera (adres, krótkie fakty, kopiowanie i strona serwera), kroki, pomoc. */
     .server { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-6) var(--sp-10); padding: var(--sp-8); }
@@ -66,15 +68,25 @@
     .server-facts li { display: inline-flex; align-items: center; gap: var(--sp-2); }
     .server-facts .i { color: var(--accent); }
     .server-actions { display: grid; gap: var(--sp-3); }
-    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: var(--sp-4); margin: 0; padding: 0; list-style: none; counter-reset: step; }
-    .steps > li { counter-increment: step; display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-6); border: 1px solid var(--panel-edge); border-radius: var(--r); background: var(--panel); box-shadow: var(--panel-shadow); }
-    .steps > li::before { content: counter(step); color: var(--accent); font-family: var(--display); font-size: var(--fs-4xl); font-weight: 700; line-height: 1; }
+    /* Kroki: tekst (numer, tytuł z ikoną, opis, przycisk) obok zrzutu z zaznaczonym miejscem do kliknięcia. */
+    .steps { display: grid; gap: var(--sp-4); margin: 0; padding: 0; list-style: none; counter-reset: step; }
+    .steps > li { counter-increment: step; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: var(--sp-6) var(--sp-10); padding: var(--sp-6); border: 1px solid var(--panel-edge); border-radius: var(--r); background: var(--panel); box-shadow: var(--panel-shadow); }
+    .steps > li.plain { grid-template-columns: minmax(0, 1fr); }
+    .step-text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-3); }
+    .step-text::before { content: counter(step); color: var(--accent); font-family: var(--display); font-size: var(--fs-4xl); font-weight: 700; line-height: 1; }
     /* Ikona przy pierwszej linii, także gdy tytuł zawija się na dwie. */
-    .steps h4 { display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0; font-size: var(--fs-lg); }
+    .steps h4 { display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0; font-size: var(--fs-xl); }
     .steps h4 .i { color: var(--accent); }
-    .steps p { margin: 0; color: var(--muted); text-wrap: pretty; }
+    .steps p { max-width: 52ch; margin: 0; color: var(--muted); text-wrap: pretty; }
     .steps p b { color: var(--text); font-weight: 600; }
-    .steps .btn { align-self: flex-start; margin-top: auto; }
+    .step-text .btn { margin-top: var(--sp-2); }
+    /* Zrzut do kroku: miejsce do kliknięcia zaznaczone pierścieniem albo ramką w kolorze akcentu, lekko pulsuje. */
+    .shot { position: relative; margin: 0; overflow: hidden; border-radius: var(--r-sm); background: var(--raised); outline: 1px solid var(--img-edge); outline-offset: -1px; }
+    .shot img { display: block; width: 100%; height: auto; }
+    .mark { position: absolute; left: var(--x); top: var(--y); border: 3px solid var(--accent); box-shadow: 0 0 0 3px rgb(0 0 0 / 0.5); pointer-events: none; animation: mark 1.6s var(--ease) infinite; }
+    .mark.round { width: var(--w); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; }
+    .mark.box { width: var(--w); height: var(--h); border-radius: 8px; }
+    @keyframes mark { 50% { scale: 1.12; } }
     .help { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-6) var(--sp-10); margin-top: var(--sp-6); }
     .help h3 { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-4); font-size: var(--fs-xl); }
     .help h3 .i { color: var(--accent); }
@@ -125,6 +137,7 @@
     @media (hover: hover) {
       .btn-discord:hover { background: #4752c4; }
       .btn-tiktok:hover { background: #e6e6eb; }
+      .btn-geode:hover { background: #6650b5; }
       .info-tab:hover { color: var(--text); }
     }
     @media (min-width: 720px) {
@@ -132,6 +145,7 @@
     }
     @media (max-width: 800px) {
       .server, .help { grid-template-columns: 1fr; }
+      .steps > li { grid-template-columns: minmax(0, 1fr); }
       .server-actions { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
     }
     @media (max-width: 640px) {
@@ -147,7 +161,7 @@
       .info-tab { flex-direction: column; gap: var(--sp-1); min-height: 60px; font-size: var(--fs-sm); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .panel.in { animation: none; }
+      .panel.in, .mark { animation: none; }
       .info-tabs.ink-ready .ink, .info-tab { transition: none; }
     }
   </style>
@@ -182,7 +196,8 @@
       <span class="ink" aria-hidden="true"></span>
     </div>
 
-    <!-- Nasz GDPS: kroki z instrukcji na serwerze (kanał z linku niżej) i z informacji GDPSFH. GIF-y do kroków dojdą później. -->
+    <!-- Nasz GDPS: kroki z instrukcji na serwerze (kanał z linku niżej) i z informacji GDPSFH. Zrzuty przy krokach z GIF-ów z
+         tej instrukcji (pierwsze klatki) i ze strony Geode; animowane GIF-y można później podmienić w img/gdps-krok-*.webp. -->
     <section class="panel" id="gdps" role="tabpanel" aria-labelledby="tab-gdps" tabindex="-1">
       <div class="panel-head">
         <h2>Zagraj na naszym GDPS</h2>
@@ -208,22 +223,42 @@
       <h3 class="sub">Jak dołączyć</h3>
       <ol class="steps">
         <li>
-          <h4><svg class="i" aria-hidden="true"><use href="icons.svg#puzzle-piece"></use></svg>Zainstaluj Geode</h4>
-          <p><b>Geode</b> to darmowy instalator modów do Geometry Dash 2.2, tworzony przez społeczność. Pobierz go z oficjalnej strony i zainstaluj do swojej gry.</p>
-          <a class="btn" href="https://geode-sdk.org/" rel="noopener" target="_blank"><svg class="i" aria-hidden="true"><use href="icons.svg#download-simple"></use></svg>Pobierz Geode</a>
+          <div class="step-text">
+            <h4><svg class="i" aria-hidden="true"><use href="icons.svg#puzzle-piece"></use></svg>Zainstaluj Geode</h4>
+            <p><b>Geode</b> to darmowy instalator modów do Geometry Dash 2.2, tworzony przez społeczność. Wejdź na oficjalną stronę, kliknij <b>Download</b> i zainstaluj Geode do swojej gry.</p>
+            <a class="btn btn-geode" href="https://geode-sdk.org/" rel="noopener" target="_blank"><img class="logo" src="img/geode-logo-white.png" alt="" width="20" height="20">Pobierz Geode</a>
+          </div>
+          <figure class="shot">
+            <img src="img/gdps-krok-1.webp" width="1280" height="720" alt="Strona geode-sdk.org z zaznaczonym przyciskiem Download" loading="lazy" decoding="async">
+            <span class="mark box" style="--x: 40.2%; --y: 34.8%; --w: 7.3%; --h: 5.6%" aria-hidden="true"></span>
+          </figure>
         </li>
         <li>
-          <h4><svg class="i" aria-hidden="true"><use href="icons.svg#magnifying-glass"></use></svg>Pobierz GDPS Switcher</h4>
-          <p>Uruchom grę. W dolnym rzędzie przycisków menu pojawi się przycisk Geode. Kliknij go, wyszukaj <b>GDPS Switcher</b> i pobierz mod. Gdy Geode poprosi o ponowne uruchomienie gry, zrób to.</p>
+          <div class="step-text">
+            <h4><svg class="i" aria-hidden="true"><use href="icons.svg#magnifying-glass"></use></svg>Pobierz GDPS Switcher</h4>
+            <p>Uruchom grę. W dolnym rzędzie menu pojawi się przycisk Geode (zaznaczony na obrazku). Kliknij go, wyszukaj <b>GDPS Switcher</b> i pobierz mod. Gdy Geode poprosi o ponowne uruchomienie gry, zrób to.</p>
+          </div>
+          <figure class="shot">
+            <img src="img/gdps-krok-2.webp" width="650" height="366" alt="Menu główne Geometry Dash z zaznaczonym przyciskiem Geode w dolnym rzędzie" loading="lazy" decoding="async">
+            <span class="mark round" style="--x: 52.9%; --y: 85%; --w: 8%" aria-hidden="true"></span>
+          </figure>
         </li>
         <li>
-          <h4><svg class="i" aria-hidden="true"><use href="icons.svg#plus-circle"></use></svg>Dodaj nasz serwer</h4>
-          <p>W dolnym rzędzie menu pojawi się przycisk GDPS Switchera. Kliknij go, a potem plus w prawym dolnym rogu. Wpisz nazwę, np. Entuzjaści Hopkostki, wklej adres serwera i kliknij <b>Save</b>.</p>
-          <button class="btn" type="button" data-copy="#gdps-url"><svg class="i" aria-hidden="true"><use href="icons.svg#copy"></use></svg><span>Kopiuj adres</span></button>
+          <div class="step-text">
+            <h4><svg class="i" aria-hidden="true"><use href="icons.svg#plus-circle"></use></svg>Dodaj nasz serwer</h4>
+            <p>W dolnym rzędzie menu pojawi się przycisk GDPS Switchera (zaznaczony na obrazku). Kliknij go, a potem plus w prawym dolnym rogu. Wpisz nazwę, np. Entuzjaści Hopkostki, wklej adres serwera i kliknij <b>Save</b>.</p>
+            <button class="btn" type="button" data-copy="#gdps-url"><svg class="i" aria-hidden="true"><use href="icons.svg#copy"></use></svg><span>Kopiuj adres</span></button>
+          </div>
+          <figure class="shot">
+            <img src="img/gdps-krok-3.webp" width="600" height="338" alt="Menu główne Geometry Dash z zaznaczonym przyciskiem GDPS Switchera w dolnym rzędzie" loading="lazy" decoding="async">
+            <span class="mark round" style="--x: 66.5%; --y: 85.2%; --w: 7.8%" aria-hidden="true"></span>
+          </figure>
         </li>
-        <li>
-          <h4><svg class="i" aria-hidden="true"><use href="icons.svg#user-circle"></use></svg>Załóż konto</h4>
-          <p>Konto na naszym serwerze jest osobne. Załóż je w grze tak samo jak na zwykłym Geometry Dash i gotowe.</p>
+        <li class="plain">
+          <div class="step-text">
+            <h4><svg class="i" aria-hidden="true"><use href="icons.svg#user-circle"></use></svg>Załóż konto</h4>
+            <p>Konto na naszym serwerze jest osobne. Załóż je w grze tak samo jak na zwykłym Geometry Dash i gotowe.</p>
+          </div>
         </li>
       </ol>
 
@@ -366,7 +401,7 @@
   <script src="vendor/gsap.min.js"></script>
   <script src="vendor/ScrollTrigger.min.js"></script>
   <script src="vendor/lenis.min.js"></script>
-  <script src="motion.js?v=05b5b91"></script>
+  <script src="motion.js?v=377d202"></script>
   <script>
     'use strict';
     const BASE = ['localhost', '127.0.0.1'].includes(location.hostname)
@@ -476,6 +511,6 @@
       spot: '.card, .steps > li, .rule-grid > li',
     });
   </script>
-  <script src="particles.js?v=05b5b91" defer></script>
+  <script src="particles.js?v=377d202" defer></script>
 </body>
 </html>
