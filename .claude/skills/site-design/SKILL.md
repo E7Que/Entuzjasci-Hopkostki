@@ -132,14 +132,23 @@ jumps when it resizes. Scroll-linked drift ignores height-only resizes for the s
   Home/End work, and without JS all panels show. O nas (default): intro (Hop Kostka is Geometry Dash, first steps
   on Discord, live member and online count), the landing tagline word light-up with a GD-style progress bar under
   it (scrubs to 98%, stays there, reaches 100% in `--ok` at "przejdziesz"; hidden without motion), channel
-  categories as cards (channel names as `.ch`: brighter semibold text, no pill or tint), then films and socials
-  centred: up to 3 vertical 9:16 cards from the `FILMY` list in the page script (TikTok player v1 or YouTube
-  nocookie iframes, src set only when the row is 300 px away; a sideways snap row on phones) and Discord, TikTok
-  and YouTube ("Wkrótce", no button until the channel exists) cards. Both rows deal in from the centre like
-  cards from a deck (GSAP, once). GDPS: a server card (address in one line on every width, copy button, server
-  page button, short facts with icons), 4 steps with text next to a looping recording (the Discord GIFs as WebM
-  and MP4 with a WebP poster, `img/gdps-krok-*`; plays and loads only on screen, a corner button pauses, reduced
-  motion starts paused), the Geode button in Geode purple `#7560c4` with the white Geode logo
+  categories as cards (channel names as `.ch`: brighter semibold text, no pill or tint). Each category has its
+  own colour `--c` (icon; on hover the card lifts 4 px, its edge and channel names take the colour, the icon
+  hops); set it as `.chan-grid > .chan-x`, a plain `.chan-x` loses to `.chan-grid > li`. The Geometry Dash card
+  shows the owner's GD logo (`.gd-logo`, their line-art app icon redrawn as SVG with the cube as `.gd-cube`;
+  hovering makes the cube jump and land turned 180°, like in the game; `.gd-logo.tiny` keeps 1.2 px lines at
+  icon size, e.g. "Geometry Dash 2.2" in the GDPS server facts). Then films and socials centred: 3 vertical
+  9:16 cards, filled from the `FILMY` list in the page script (TikTok player v1 or YouTube nocookie iframes, src
+  set only when the row is 300 px away; a sideways snap row on phones); empty slots show the GD logo with the
+  cube hopping in a loop (TikTok cyan, GD lime, TikTok red) and link to the TikTok profile. Discord, TikTok and
+  YouTube ("Wkrótce", no button until the channel exists) cards are tinted in the brand colour, and on hover
+  their logo moves (Discord nods, TikTok's cyan and red layers jitter, YouTube pulses). Both rows deal in from
+  the centre like cards from a deck (GSAP, once). A Scanner background sits at the bottom like on the other
+  pages. GDPS: a server card (address in one line on every width, copy button, server page button, short facts
+  with icons), 4 steps with text next to a looping recording (the Discord GIFs as WebM and MP4 with a WebP
+  poster, `img/gdps-krok-*`; plays and loads only on screen; a bar along the bottom has the pause/play button,
+  progress and the time left (-0:04), and clicking the recording also pauses; reduced motion starts paused),
+  the Geode button in Geode purple `#7560c4` with the white Geode logo
   (`img/geode-logo-white.png`), a help card with the Discord instructions button (nobody can write in that
   channel: questions go to #chat-gdps or a ticket). Rules: every rule is a card with its own Phosphor icon, then
   the penalty ladder and severity cards. Copy on this page follows the humanizer skill: no dash connectors or
@@ -182,7 +191,13 @@ jumps when it resizes. Scroll-linked drift ignores height-only resizes for the s
   sections slide up once, numbers count up (whole numbers, fixed width), the card under the cursor gets a light
   and tilts slightly, main buttons have a moving star border, a glare and a slight magnet pull, clicks spark.
   Call `Motion.init({...})` on a new page. Everything is visible without JS and static under reduced motion.
-- Footer: "© <year> Entuzjaści Hopkostki" (year filled in by motion.js) and links.
+- Footer: "© <year> Entuzjaści Hopkostki" (year filled in by motion.js) and links; every page links the other
+  main pages (Strona główna, Ranking poziomów, Eventy serwera, Informacje) except itself.
+- Icons are referenced as `icons.svg?v=dev#name` everywhere (HTML and JS strings, also app.js): publishing
+  swaps `dev` for the commit, so a browser never keeps an old sprite without newly added icons (that showed
+  up as an empty "O nas" tab icon and an empty pause button).
+- Coloured buttons that set their own hover background also set their hover text colour: the general
+  `.btn:hover` turns text light, which made the white TikTok button unreadable on hover.
 
 ## Copy
 

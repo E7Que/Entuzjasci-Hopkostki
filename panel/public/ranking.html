@@ -981,9 +981,9 @@
     <div class="wrap">
       <a class="site-brand" href="./" translate="no"><img src="img/icon.webp" alt="" width="32" height="32"><span>Entuzjaści Hopkostki</span></a>
       <ul class="site-links">
-        <li><a href="ranking" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons.svg#trophy-fill"></use></svg>Ranking</a></li>
-        <li><a href="event"><svg class="i" aria-hidden="true"><use href="icons.svg#calendar-dots"></use></svg>Eventy</a></li>
-        <li><a href="informacje"><svg class="i" aria-hidden="true"><use href="icons.svg#info"></use></svg><span class="nav-long">Informacje</span><span class="nav-short">Info</span></a></li>
+        <li><a href="ranking" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#trophy-fill"></use></svg>Ranking</a></li>
+        <li><a href="event"><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#calendar-dots"></use></svg>Eventy</a></li>
+        <li><a href="informacje"><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#info"></use></svg><span class="nav-long">Informacje</span><span class="nav-short">Info</span></a></li>
         <li><a class="nav-join" href="https://discord.gg/FuqNCJhVYs" rel="noopener">Dołącz</a></li>
       </ul>
     </div>
@@ -1050,12 +1050,12 @@
         <section class="profile" id="profile" hidden aria-label="Profil" data-lenis-prevent></section>
         <div class="info">
           <section class="card" id="card-highlights" hidden>
-            <h2><svg class="i" aria-hidden="true"><use href="icons.svg#calendar-dots"></use></svg>Rankingi tygodnia i miesiąca</h2>
+            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#calendar-dots"></use></svg>Rankingi tygodnia i miesiąca</h2>
             <dl class="kv" id="countdowns"></dl>
             <p id="highlights-text"></p>
           </section>
           <section class="card" id="card-archive" hidden>
-            <h2><svg class="i" aria-hidden="true"><use href="icons.svg#trophy"></use></svg>Poprzedni zwycięzcy</h2>
+            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#trophy"></use></svg>Poprzedni zwycięzcy</h2>
             <div class="seg" role="tablist" aria-label="Archiwum">
               <button type="button" role="tab" data-archive="weeks" aria-selected="true">Tygodnie</button>
               <button type="button" role="tab" data-archive="months" aria-selected="false">Miesiące</button>
@@ -1064,15 +1064,15 @@
             <ol class="archive" id="archive-list"></ol>
           </section>
           <section class="card" id="card-xp" hidden>
-            <h2><svg class="i" aria-hidden="true"><use href="icons.svg#lightning"></use></svg>Jak zdobywać XP</h2>
+            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#lightning"></use></svg>Jak zdobywać XP</h2>
             <ul class="ways" id="ways"></ul>
           </section>
           <section class="card" id="card-rewards" hidden>
-            <h2><svg class="i" aria-hidden="true"><use href="icons.svg#gift"></use></svg>Nagrody za poziomy</h2>
+            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#gift"></use></svg>Nagrody za poziomy</h2>
             <ul class="rewards" id="rewards"></ul>
           </section>
           <section class="card">
-            <h2><svg class="i" aria-hidden="true"><use href="icons.svg#terminal-window"></use></svg>Na Discordzie</h2>
+            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#terminal-window"></use></svg>Na Discordzie</h2>
             <div class="cmds">
               <div><code translate="no">/rank</code>Twoja karta poziomu</div>
               <div><code translate="no">/ranking</code>ranking na serwerze</div>
@@ -1080,8 +1080,8 @@
             </div>
           </section>
           <section class="card">
-            <h2><svg class="i" aria-hidden="true"><use href="icons.svg#shield-check"></use></svg>Prywatność</h2>
-            <p>Strona pokazuje pseudonim, avatar i statystyki aktywności osób, które zdobyły XP na serwerze. Nie chcesz tu być? Wpisz na serwerze <code translate="no">/prywatnosc</code> i wybierz <b>Ukryj mnie</b> - Twoje miejsce zostanie jako „Ukryta osoba”, bez pseudonimu, avatara i profilu.</p>
+            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#shield-check"></use></svg>Prywatność</h2>
+            <p>Strona pokazuje pseudonim, avatar i statystyki aktywności osób, które zdobyły XP na serwerze. Nie chcesz tu być? Wpisz na serwerze <code translate="no">/prywatnosc</code> i wybierz <b>Ukryj mnie</b>. Twoje miejsce zostanie jako „Ukryta osoba”, bez pseudonimu, avatara i profilu.</p>
           </section>
         </div>
       </aside>
@@ -1098,6 +1098,7 @@
       <nav aria-label="Strony">
         <a href="./">Strona główna</a>
         <a href="event">Eventy serwera</a>
+        <a href="informacje">Informacje</a>
         <a href="https://discord.gg/FuqNCJhVYs" rel="noopener">Serwer na Discordzie</a>
       </nav>
     </div>
@@ -1105,7 +1106,7 @@
 
   <script>
     'use strict';
-    const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg#${name}"></use></svg>`;
+    const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#${name}"></use></svg>`;
     const BASE = ['localhost', '127.0.0.1'].includes(location.hostname)
       ? 'public'
       : 'https://ucjmbdogtzztrkorqzjq.supabase.co/functions/v1/hopkostki-bot/panel/public';
@@ -1565,7 +1566,7 @@
       if (state.search) return '<li class="empty"><b>Nikogo nie znaleziono</b>Sprawdź pisownię pseudonimu albo nazwy użytkownika.</li>';
       if (state.period === 'week') return '<li class="empty"><b>Nikt jeszcze nie zdobył XP w tym tygodniu</b>Ranking zapełni się, gdy ktoś napisze na serwerze albo wejdzie na kanał głosowy.</li>';
       if (state.period === 'month') return '<li class="empty"><b>Nikt jeszcze nie zdobył XP w tym miesiącu</b></li>';
-      if (state.period === 'event') return '<li class="empty"><b>Nikt jeszcze nie zdobył XP w czasie wydarzenia</b>Napisz coś na serwerze albo wejdź na kanał głosowy - XP liczy się z mnożnikiem.</li>';
+      if (state.period === 'event') return '<li class="empty"><b>Nikt jeszcze nie zdobył XP w czasie wydarzenia</b>Napisz coś na serwerze albo wejdź na kanał głosowy. XP liczy się teraz z mnożnikiem.</li>';
       return '<li class="empty"><b>Ranking jest pusty</b></li>';
     }
 
@@ -1765,7 +1766,7 @@
         <div class="pf-body">
           <div class="pf-name">${styledName(p.displayName || p.username || 'Użytkownik', look, true)}${tagHtml(look)}</div>
           <div class="pf-user">${esc(p.username ?? '')}</div>
-          <button type="button" class="pf-me" data-me-toggle aria-pressed="${String(state.selected === state.me)}" title="Zapamiętaj w tej przeglądarce, który profil jest Twój - przycisk „Moje miejsce” przewinie do niego">${state.selected === state.me ? '✓ To Ty' : 'To ja'}</button>
+          <button type="button" class="pf-me" data-me-toggle aria-pressed="${String(state.selected === state.me)}" title="Zapamiętaj w tej przeglądarce, który profil jest Twój. Przycisk „Moje miejsce” przewinie do niego">${state.selected === state.me ? '✓ To Ty' : 'To ja'}</button>
           ${p.boostingSince ? `<div class="pf-boost">${uiIcon('sparkle')}Boostuje serwer od ${esc(dateText(p.boostingSince))}</div>` : ''}
 
           <div class="pf-sec" data-sec="level">
@@ -1917,7 +1918,7 @@
         if (!profile.nitro) resetTheme();
         applyTheme(profile, id);
       } catch {
-        if (state.selected === id) showProfile(profileHtml({ ...quick, error: 'Nie udało się wczytać pełnego profilu - spróbuj za chwilę.' }, false));
+        if (state.selected === id) showProfile(profileHtml({ ...quick, error: 'Nie udało się wczytać pełnego profilu. Spróbuj za chwilę.' }, false));
       }
     }
 
@@ -3355,12 +3356,12 @@
     // restA - przechylenie, gdy stoi oparte o krawędź ekranu; hull - punkty obrysu (do ustawienia i pola do chwytania).
     const TOOL = {
       shovel: {
-        title: 'Łopata - chwyć i odśnieżaj (szybki ruch w górę wyrzuca śnieg)', vw: 100, vh: 240, ax: 50, ay: 234, size: 58, restA: 0.12,
+        title: 'Łopata: chwyć i odśnieżaj (szybki ruch w górę wyrzuca śnieg)', vw: 100, vh: 240, ax: 50, ay: 234, size: 58, restA: 0.12,
         hull: [[5, 226], [95, 226], [13, 234], [87, 234], [8, 166], [92, 166], [29, 6], [71, 6]],
         svg: '<svg viewBox="0 0 100 240" aria-hidden="true"><path fill-rule="evenodd" d="M35 5 H65 Q72 5 70.3 12 L61.5 41 H38.5 L29.7 12 Q28 5 35 5 Z M40.5 13 H59.5 Q61.6 13 61 15.2 L56 33 H44 L39 15.2 Q38.4 13 40.5 13 Z" fill="#e3262b" stroke="#a3151a" stroke-width="1.6" stroke-linejoin="round"/><path d="M33.2 9.6 Q34.4 7.6 37 7.6 H52" fill="none" stroke="#ff7b7e" stroke-width="1.6" stroke-linecap="round"/><rect x="40.5" y="38.5" width="19" height="12" rx="2.6" fill="#d11f25" stroke="#a3151a" stroke-width="1.3"/><rect x="45" y="50" width="10" height="112" fill="#8d9299"/><rect x="46.2" y="50" width="2.6" height="112" fill="#c2c7cd"/><rect x="52.2" y="50" width="2.8" height="112" fill="#686d74"/><path d="M41.5 157 H58.5 L61 171 H39 Z" fill="#d11f25" stroke="#a3151a" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 166 H88 Q92.2 166 92.5 170.2 L95.2 225.5 Q95.6 234 87 234 H13 Q4.4 234 4.8 225.5 L7.5 170.2 Q7.8 166 12 166 Z" fill="#e3262b" stroke="#a3151a" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 166 H88 Q92.2 166 92.5 170.2 L92.8 176 H7.2 L7.5 170.2 Q7.8 166 12 166 Z" fill="#c21b21"/><path d="M7.4 176 H92.6" stroke="#ff6d70" stroke-width="1.2"/><path d="M21.6 179 V214.5 M31.6 179 V211 M41.6 179 V207.5 M61.6 179 V207.5 M71.6 179 V211 M81.6 179 V214.5" stroke="#b5171d" stroke-width="1.6" stroke-linecap="round"/><path d="M20 179 V214 M30 179 V210.6 M40 179 V207.2 M60 179 V207.2 M70 179 V210.6 M80 179 V214" stroke="#ff6d70" stroke-width="2.2" stroke-linecap="round"/><path d="M50 176 V219" stroke="#b5171d" stroke-width="4.2" stroke-linecap="round"/><path d="M49 176 V218" stroke="#ff6d70" stroke-width="1.4" stroke-linecap="round"/><path d="M8.5 229.6 L50 215.6 L91.5 229.6" fill="none" stroke="#b5171d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M8.5 227.4 L50 213.4 L91.5 227.4" fill="none" stroke="#ff6d70" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M5.6 229.4 Q5.6 234 13 234 H87 Q94.4 234 94.4 229.4" fill="none" stroke="#8a1015" stroke-width="2.6" stroke-linecap="round"/><path d="M11.6 181 Q10.6 202 11.8 221" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2.4" stroke-linecap="round"/></svg>',
       },
       ext: {
-        title: 'Gaśnica - chwyć i gaś ogień', vw: 64, vh: 64, ax: 8.6, ay: 50, size: 78, restA: 0.04,
+        title: 'Gaśnica: chwyć i gaś ogień', vw: 64, vh: 64, ax: 8.6, ay: 50, size: 78, restA: 0.04,
         hull: [[26, 17.5], [46, 17.5], [46, 61.5], [26, 61.5], [5.6, 49], [13.2, 38.8], [53, 4.5], [53, 13.5], [31.5, 9.5]],
         svg: '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="fxex-r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8e1209"/><stop offset="0.38" stop-color="#e2412b"/><stop offset="0.62" stop-color="#ff7258"/><stop offset="1" stop-color="#9c160c"/></linearGradient></defs><path d="M31 14 C21 12.5 13.5 18 11.5 28 L10.2 38.5" fill="none" stroke="#1d1f24" stroke-width="3.4" stroke-linecap="round"/><path d="M7.2 37.6 L13.2 38.8 L11.6 50.2 L5.6 49 Z" fill="#33363d"/><rect x="26" y="17.5" width="20" height="44" rx="8" fill="url(#fxex-r)" stroke="#6c0c06" stroke-width="1.2"/><rect x="26.6" y="30" width="18.8" height="11" fill="#fff4e8"/><path d="M30 34 H42 M30 37.4 H38" stroke="#c62a1a" stroke-width="1.5" stroke-linecap="round"/><path d="M30.5 21 V58" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2.4" stroke-linecap="round"/><rect x="31.5" y="9.5" width="9" height="9" rx="2" fill="#a7b0ba" stroke="#5a626d" stroke-width="1"/><path d="M36 9.5 L53 4.5" stroke="#202227" stroke-width="3.2" stroke-linecap="round"/><path d="M38.5 13.5 L53 13.5" stroke="#202227" stroke-width="3.2" stroke-linecap="round"/><circle cx="40.5" cy="24.5" r="3.6" fill="#f6f6f6" stroke="#3a3d44" stroke-width="1"/><path d="M40.5 24.5 L42.6 22.8" stroke="#1aa34a" stroke-width="1.3" stroke-linecap="round"/></svg>',
       },
@@ -14675,7 +14676,7 @@
         el.classList.add('flash');
       } else {
         const note = $('#note');
-        note.innerHTML = '<b>Nie ma Cię w tym rankingu</b> - zdobądź trochę XP na serwerze.';
+        note.innerHTML = '<b>Nie ma Cię w tym rankingu.</b> Zdobądź trochę XP na serwerze.';
         note.hidden = false;
       }
       openProfile(id);

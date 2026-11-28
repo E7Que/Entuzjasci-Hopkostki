@@ -22,8 +22,11 @@ Never paste emoji or text symbols (✓, ★, →) in place of an icon.
 ## Use an icon
 
 ```html
-<svg class="i" aria-hidden="true"><use href="icons.svg#confetti"></use></svg>
+<svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#confetti"></use></svg>
 ```
+
+Keep `?v=dev` in the address: publishing replaces it with the commit, so browsers fetch the new sprite after
+icons are added instead of showing empty icons from a cached copy.
 
 Every page styles `.i` the same way, so icons follow the text colour:
 

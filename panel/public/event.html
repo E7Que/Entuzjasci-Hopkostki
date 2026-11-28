@@ -244,9 +244,9 @@
     <div class="wrap">
       <a class="site-brand" href="./" translate="no"><img src="img/icon.webp" alt="" width="32" height="32"><span>Entuzjaści Hopkostki</span></a>
       <ul class="site-links">
-        <li><a href="ranking"><svg class="i" aria-hidden="true"><use href="icons.svg#trophy"></use></svg>Ranking</a></li>
-        <li><a href="event" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons.svg#calendar-dots-fill"></use></svg>Eventy</a></li>
-        <li><a href="informacje"><svg class="i" aria-hidden="true"><use href="icons.svg#info"></use></svg><span class="nav-long">Informacje</span><span class="nav-short">Info</span></a></li>
+        <li><a href="ranking"><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#trophy"></use></svg>Ranking</a></li>
+        <li><a href="event" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#calendar-dots-fill"></use></svg>Eventy</a></li>
+        <li><a href="informacje"><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#info"></use></svg><span class="nav-long">Informacje</span><span class="nav-short">Info</span></a></li>
         <li><a class="nav-join" href="https://discord.gg/FuqNCJhVYs" rel="noopener">Dołącz</a></li>
       </ul>
     </div>
@@ -267,11 +267,11 @@
 
       <aside class="side">
         <section class="card" id="card-account" hidden>
-          <h2><svg class="i" aria-hidden="true"><use href="icons.svg#user"></use></svg>Twoje konto</h2>
+          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#user"></use></svg>Twoje konto</h2>
           <div id="account-body"></div>
         </section>
         <section class="card">
-          <h2><svg class="i" aria-hidden="true"><use href="icons.svg#info"></use></svg>Jak to działa</h2>
+          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#info"></use></svg>Jak to działa</h2>
           <ol class="how">
             <li><b>Zaloguj się przez Discord.</b> Strona widzi tylko Twoją nazwę i avatar.</li>
             <li><b>Zapisz się na event.</b> Od tej chwili liczy się Twój postęp.</li>
@@ -280,7 +280,7 @@
           </ol>
         </section>
         <section class="card">
-          <h2><svg class="i" aria-hidden="true"><use href="icons.svg#terminal-window"></use></svg>Na Discordzie</h2>
+          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#terminal-window"></use></svg>Na Discordzie</h2>
           <div class="cmds">
             <div><code translate="no">/polacz</code>logowanie bez przeglądarki</div>
             <div><code translate="no">/rank</code>Twoja karta poziomu</div>
@@ -288,7 +288,7 @@
           </div>
         </section>
         <section class="card">
-          <h2><svg class="i" aria-hidden="true"><use href="icons.svg#shield-check"></use></svg>Prywatność</h2>
+          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#shield-check"></use></svg>Prywatność</h2>
           <p>Lista zapisanych pokazuje pseudonim, avatar i postęp. Osoby ukryte komendą <code translate="no">/prywatnosc</code> widać jako „Ukryta osoba”. Logowanie zostaje tylko w tej przeglądarce, a „Wyloguj” je kończy.</p>
         </section>
       </aside>
@@ -303,6 +303,7 @@
       <nav aria-label="Strony">
         <a href="./">Strona główna</a>
         <a href="ranking">Ranking poziomów</a>
+        <a href="informacje">Informacje</a>
         <a href="https://discord.gg/FuqNCJhVYs" rel="noopener">Serwer na Discordzie</a>
       </nav>
     </div>
@@ -334,7 +335,7 @@
     const OAUTH_KEY = 'ranking-oauth';
     const ct = { data: null, selected: saved.get(CT_KEY), session: saved.get(SESSION_KEY), busy: false, flash: null, error: null, shown: '', due: 0, msgTimer: 0, loaded: false };
     const CT_STATUS = { live: 'trwa', upcoming: 'wkrótce', ended: 'zakończony' };
-    const icon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg#${name}"></use></svg>`;
+    const icon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#${name}"></use></svg>`;
     const CT_TYPES = { invites: { icon: icon('user-plus') }, messages: { icon: icon('chat-circle') }, mixed: { icon: icon('users') } };
     // Formy: biernik („zaproś 3 osoby”), dopełniacz („brakuje 1 osoby”).
     const CT_UNITS = {
@@ -604,7 +605,7 @@
         const data = await res.json();
         if (data.expired) {
           ctForget();
-          if (!ct.error) ctMessage('err', 'Sesja wygasła - zaloguj się jeszcze raz.');
+          if (!ct.error) ctMessage('err', 'Sesja wygasła. Zaloguj się jeszcze raz.');
         }
         ct.data = data;
         ct.loaded = true;
@@ -624,10 +625,10 @@
       try {
         const res = await fetch(`${BASE}/link`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }) });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.token) return ctMessage('err', data.error ?? 'Nie udało się połączyć konta - spróbuj jeszcze raz.');
+        if (!res.ok || !data.token) return ctMessage('err', data.error ?? 'Nie udało się połączyć konta. Spróbuj jeszcze raz.');
         ctSignedIn(data);
       } catch {
-        ctMessage('err', 'Nie udało się połączyć konta - sprawdź internet i spróbuj jeszcze raz.');
+        ctMessage('err', 'Nie udało się połączyć konta. Sprawdź internet i spróbuj jeszcze raz.');
       }
     }
     function ctSignedIn(data) {
@@ -665,21 +666,21 @@
       const rest = qs.toString();
       try { history.replaceState(null, '', `${cleanPath()}${rest ? `?${rest}` : ''}`); } catch {}
       if (error) {
-        ctMessage('err', error === 'access_denied' ? 'Anulowano logowanie przez Discord.' : 'Logowanie przez Discord nie powiodło się - spróbuj jeszcze raz.');
+        ctMessage('err', error === 'access_denied' ? 'Anulowano logowanie przez Discord.' : 'Logowanie przez Discord nie powiodło się. Spróbuj jeszcze raz.');
         return true;
       }
       if (!pending || pending.state !== returned) {
-        ctMessage('err', 'Logowanie wygasło - kliknij „Zaloguj przez Discord” jeszcze raz.');
+        ctMessage('err', 'Logowanie wygasło. Kliknij „Zaloguj przez Discord” jeszcze raz.');
         return true;
       }
       if (pending.contest) ct.selected = pending.contest;
       try {
         const res = await fetch(`${BASE}/oauth`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, verifier: pending.verifier, redirectUri: pending.redirectUri ?? null }) });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.token) ctMessage('err', data.error ?? 'Logowanie przez Discord nie powiodło się - spróbuj jeszcze raz.');
+        if (!res.ok || !data.token) ctMessage('err', data.error ?? 'Logowanie przez Discord nie powiodło się. Spróbuj jeszcze raz.');
         else ctSignedIn(data);
       } catch {
-        ctMessage('err', 'Nie udało się połączyć z botem - spróbuj za chwilę.');
+        ctMessage('err', 'Nie udało się połączyć z botem. Spróbuj za chwilę.');
       }
       return true;
     }
@@ -693,11 +694,11 @@
         const data = await res.json().catch(() => ({}));
         if (res.status === 401) {
           ctForget();
-          ctMessage('err', data.error ?? 'Sesja wygasła - zaloguj się jeszcze raz.');
-        } else if (!res.ok) ctMessage('err', data.error ?? 'Nie udało się - spróbuj za chwilę.');
-        else ctMessage('ok', 'Zapisano! Teraz spełnij warunek - pasek pokaże, ile brakuje.');
+          ctMessage('err', data.error ?? 'Sesja wygasła. Zaloguj się jeszcze raz.');
+        } else if (!res.ok) ctMessage('err', data.error ?? 'Nie udało się zapisać. Spróbuj za chwilę.');
+        else ctMessage('ok', 'Zapisano. Pasek pokaże, ile brakuje do warunku.');
       } catch {
-        ctMessage('err', 'Nie udało się połączyć z botem - spróbuj za chwilę.');
+        ctMessage('err', 'Nie udało się połączyć z botem. Spróbuj za chwilę.');
       }
       ct.busy = false;
       ct.shown = '';
@@ -707,7 +708,7 @@
     async function ctLeave(id) {
       if (ct.busy || !ct.session) return;
       const c = ct.data?.contests?.find((x) => x.id === id);
-      const lost = c?.me?.reached ? 'Masz już spełniony warunek - po wypisaniu stracisz miejsce' : 'Twój postęp przepadnie';
+      const lost = c?.me?.reached ? 'Masz już spełniony warunek. Po wypisaniu stracisz miejsce' : 'Twój postęp przepadnie';
       const what = [c?.invites > 0 ? 'zaproszenia' : '', c?.messages > 0 ? 'wiadomości' : ''].filter(Boolean).join(' i ') || 'postęp';
       if (!confirm(`Wypisać się z eventu „${c?.name ?? 'event'}”?\n\n${lost}, a po ponownym zapisie ${what} liczą się od nowa.`)) return;
       ct.busy = true;
@@ -717,11 +718,11 @@
         const data = await res.json().catch(() => ({}));
         if (res.status === 401) {
           ctForget();
-          ctMessage('err', data.error ?? 'Sesja wygasła - zaloguj się jeszcze raz.');
-        } else if (!res.ok) ctMessage('err', data.error ?? 'Nie udało się - spróbuj za chwilę.');
+          ctMessage('err', data.error ?? 'Sesja wygasła. Zaloguj się jeszcze raz.');
+        } else if (!res.ok) ctMessage('err', data.error ?? 'Nie udało się wypisać. Spróbuj za chwilę.');
         else ctMessage('ok', 'Wypisano Cię z eventu. Możesz zapisać się ponownie, póki event trwa.');
       } catch {
-        ctMessage('err', 'Nie udało się połączyć z botem - spróbuj za chwilę.');
+        ctMessage('err', 'Nie udało się połączyć z botem. Spróbuj za chwilę.');
       }
       ct.busy = false;
       ct.shown = '';
