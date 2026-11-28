@@ -106,14 +106,13 @@
     .faq .answer p { margin: 0 0 var(--sp-2); }
     .faq .answer b { color: var(--text); font-weight: 600; }
     .faq .answer ul { margin: 0 0 var(--sp-2); padding-left: 1.2em; }
-    /* Role za poziomy w kolorach z Discorda: kropka i nazwa w kolorze roli na lekkim tle w tym samym odcieniu. */
-    .faq .answer .role-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-2) var(--sp-6); margin: var(--sp-3) 0 var(--sp-3); padding: 0; list-style: none; }
+    /* Role za poziomy w kolorach z Discorda: kropka w dokładnym kolorze roli i nazwa w tym kolorze (bez tła i ramki).
+       Napis nie ciemniejszy niż jasność 0,72 (ten sam odcień), żeby ciemne role dało się czytać. */
+    .faq .answer .role-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-2) var(--sp-6); margin: var(--sp-3) 0 var(--sp-3); padding: 0; list-style: none; }
     .role-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
     .role-list .lv { color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    /* Napis w kolorze roli, ale nie ciemniejszy niż jasność 0,72 (ten sam odcień), żeby ciemne role dało się czytać;
-       kropka ma dokładny kolor roli. */
-    .role-chip { --role: var(--text); display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 0; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--role) 14%, transparent); color: var(--role); color: oklch(from var(--role) max(l, 0.72) c h); font-weight: 600; font-size: var(--fs-sm); }
-    .role-chip i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--role); }
+    .role-chip { --role: var(--text); display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 0; color: var(--role); color: oklch(from var(--role) max(l, 0.72) c h); font-weight: 600; }
+    .role-chip i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--role); }
 
     /* Końcowe zaproszenie: na środku twarze osób z topki, duży tytuł, liczba osób i dwa przyciski, na tle strony
        (pod spodem fale ze skanera). */

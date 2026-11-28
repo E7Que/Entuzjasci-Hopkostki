@@ -125,14 +125,16 @@ jumps when it resizes. Scroll-linked drift ignores height-only resizes for the s
   the banner as dark blurred glass, no coloured fills or lines; the current page is brighter text with a filled
   accent icon (`*-fill` symbol in icons.svg). On phones "Informacje" reads "Info" (`.nav-long` / `.nav-short`),
   links get tighter padding under 375 px and drop their icons under 341 px so all three fit.
-- Informacje (`informacje.html`, `/informacje`, `/info`): built like the landing (banner, `.block` sections, cards).
-  GDPS: server address with a copy button, the 4 join steps from the Discord instructions (Geode, GDPS Switcher,
-  add server, account) plus GDPSFH notes, a 16:9 video placeholder per step (swap `figure.video-slot` for the real
-  video later) and a button to the Discord instructions channel. Rules: transcribed from the Discord rules
-  message (plain hyphens), groups I-III as cards with name/description rows, then the penalty ladder and
-  severity cards. Social media: Discord (live member count) plus YouTube and TikTok waiting for links.
-- Landing FAQ "Co dają kolejne poziomy?": level roles as chips in their Discord colours (the leaderboard
-  `rewards` carry `color`), text kept at OKLCH lightness 0.72 or more so dark role colours stay readable.
+- Informacje (`informacje.html`, `/informacje`, `/info`): landing-style banner, then three tabs (Nasz GDPS,
+  Regulamin, Media) in the ranking's segmented-control style with a sliding `.ink`; each tab has its own hash
+  (#gdps, #regulamin, #media), arrow keys and Home/End work, and without JS all panels show. GDPS: a server card
+  (address in one line on every width, copy button, server page button, short facts with icons), 4 text-only
+  steps (GIFs may come later), a help card with the Discord instructions button. Rules: every rule is a card
+  with its own Phosphor icon, then the penalty ladder and severity cards. Media: Discord (live member count,
+  blurple button with the Discord mark) and TikTok (@entuzjaci.hopkost, white button with the TikTok logo).
+  Brand logos sit on the card itself, never in a tile.
+- Landing FAQ "Co dają kolejne poziomy?": level roles as a coloured dot plus the name in the role colour from
+  Discord (no pill, no tinted background); text kept at OKLCH lightness 0.72 or more so dark colours stay readable.
 - Spacing tokens are 1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24 only: there is no `--sp-5` (use a fallback or 4/6).
   It moves with the scroll (motion.js, transform only): scrolling down hides it slower than the page (40% of the
   scrolled distance), a small scroll down does not hide it, 12 px of scrolling up glides it fully back (0.3 s), and
