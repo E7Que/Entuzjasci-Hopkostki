@@ -115,7 +115,17 @@
     .reel > li { flex: 0 1 300px; min-width: 0; }
     .clip { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-3); }
     .clip-frame { aspect-ratio: 9 / 16; overflow: hidden; border-radius: var(--r-sm); background: #000; }
-    .clip-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+    /* Karta filmu z TikToka: sama okładka prosto z TikToka (bez odtwarzacza na stronie), na niej przycisk
+       odtwarzania, wyświetlenia i data; klik prowadzi do filmu na TikToku. Bez okładki zostaje logo GD. */
+    .tt-cover { position: relative; display: grid; place-items: center; background: var(--surface); color: var(--text); text-decoration: none; }
+    .tt-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 700ms var(--ease); }
+    .tt-cover .gd-logo { width: 46%; height: auto; aspect-ratio: 1; color: var(--c); }
+    .tt-cover img ~ .gd-logo { display: none; }
+    .tt-play { position: relative; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: rgb(5 11 11 / 0.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: transform 400ms var(--ease), background-color 400ms var(--ease); }
+    .tt-play .i { width: 26px; height: 26px; margin-left: 3px; }
+    .tt-cover:not(:has(img)) .tt-play { display: none; }
+    .tt-meta { position: absolute; left: var(--sp-3); right: var(--sp-3); bottom: var(--sp-3); display: flex; justify-content: space-between; gap: var(--sp-2); }
+    .tt-meta span { display: inline-flex; align-items: center; gap: var(--sp-1); padding: 2px var(--sp-2); border-radius: var(--r-xs); background: rgb(5 11 11 / 0.66); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
     .clip-link { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 44px; color: var(--text); font-weight: 600; text-decoration: none; }
     /* Zanim są linki do filmów: te same karty z logo GD (kostka co chwilę skacze, w każdej karcie w innym
        momencie i kolorze) i linkiem do profilu na TikToku. */
@@ -155,16 +165,26 @@
     .steps p b { color: var(--text); font-weight: 600; }
     .step-text .btn { margin-top: var(--sp-2); }
     /* Nagranie do kroku (z GIF-ów instrukcji na Discordzie, jako lekkie wideo): gra w pętli, gdy jest na ekranie,
-       stoi poza nim. Na dole pasek: przycisk pauza/odtwórz, postęp i czas do końca nagrania; klik w samo nagranie
-       też zatrzymuje i wznawia. Przy ograniczonym ruchu startuje zatrzymane. */
+       stoi poza nim. W prawym górnym rogu kółko odlicza sekundy do końca nagrania (pierścień się opróżnia),
+       w prawym dolnym okrągły przycisk pauza/odtwórz; klik w samo nagranie też zatrzymuje i wznawia. Przy
+       ograniczonym ruchu startuje zatrzymane. */
     .shot { position: relative; margin: 0; overflow: hidden; border-radius: var(--r-sm); background: var(--raised); outline: 1px solid var(--img-edge); outline-offset: -1px; }
-    .shot video { display: block; width: 100%; height: auto; cursor: pointer; }
-    .clip-bar { position: absolute; left: var(--sp-2); right: var(--sp-2); bottom: var(--sp-2); display: flex; align-items: center; gap: var(--sp-3); padding: 2px var(--sp-3) 2px 2px; border-radius: var(--r-sm); background: rgb(5 11 11 / 0.74); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: var(--text); }
-    .clip-toggle { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: inherit; cursor: pointer; transition: background-color 200ms var(--ease); }
-    .clip-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-    .clip-track { position: relative; flex: 1; height: 4px; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / 0.18); }
-    .clip-track i { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(0); background: var(--accent); }
-    .clip-time { min-width: 4.5ch; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+    .shot video { display: block; width: 100%; height: auto; cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+    /* Przewijanie przeciąganiem w bok: na czas przeciągania pokazuje się cienki pasek postępu na wysokości pauzy. */
+    .shot.scrubbing video { cursor: ew-resize; }
+    .clip-scrub { position: absolute; left: var(--sp-3); right: calc(var(--sp-3) * 2 + 44px); bottom: calc(var(--sp-3) + 20px); height: 4px; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / 0.28); opacity: 0; pointer-events: none; transition: opacity 200ms var(--ease); }
+    .clip-scrub i { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(var(--p, 0)); background: var(--accent); }
+    .shot.scrubbing .clip-scrub { opacity: 1; }
+    .clip-ring, .clip-toggle { position: absolute; right: var(--sp-3); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(5 11 11 / 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--text); }
+    .clip-ring { top: var(--sp-3); opacity: 0; pointer-events: none; transition: opacity 300ms var(--ease); }
+    .clip-ring.ready { opacity: 1; }
+    .clip-ring svg { position: absolute; inset: 4px; width: 36px; height: 36px; transform: rotate(-90deg); fill: none; stroke-width: 3; }
+    .clip-ring circle { stroke: rgb(255 255 255 / 0.18); }
+    .clip-ring .clip-ring-fill { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0; }
+    .clip-ring span { position: relative; font-size: var(--fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .clip-toggle { bottom: var(--sp-3); padding: 0; border: 0; cursor: pointer; transition: background-color 200ms var(--ease), transform 200ms var(--ease); }
+    .clip-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .clip-toggle:active { transform: scale(0.94); }
     .help { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-6) var(--sp-10); margin-top: var(--sp-6); }
     .help h3 { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-4); font-size: var(--fs-xl); }
     .help h3 .i { color: var(--accent); }
@@ -238,7 +258,10 @@
       .info-tab:hover { color: var(--text); }
       .clip-link:hover { color: var(--accent); }
       .clip-soon:hover .clip-link { color: var(--c); }
-      .clip-toggle:hover { background: rgb(255 255 255 / 0.12); }
+      .clip-toggle:hover { background: rgb(5 11 11 / 0.9); }
+      .clip-tt:hover .tt-cover img { transform: scale(1.05); }
+      .clip-tt:hover .tt-play { transform: scale(1.1); background: color-mix(in srgb, var(--c) 40%, rgb(5 11 11 / 0.55)); }
+      .clip-tt:hover .clip-link { color: var(--c); }
       .chan-grid > li:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--c) 55%, var(--panel-edge)); box-shadow: var(--panel-shadow), 0 22px 44px -28px rgb(0 0 0 / 0.9); }
       .chan-grid > li:hover .ch { color: color-mix(in srgb, var(--c) 70%, var(--text)); }
       .chan-grid > li:hover h4 .i { animation: hop 560ms var(--ease); }
@@ -290,7 +313,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .panel.in { animation: none; }
-      .clip-toggle, .attempt-bar i, .attempt-n, .chan-grid > li, .chan-grid .ch, .social { transition: none; }
+      .clip-toggle, .clip-ring, .attempt-bar i, .attempt-n, .chan-grid > li, .chan-grid .ch, .social, .tt-cover img, .tt-play { transition: none; }
       .soon-frame .gd-cube, .chan-grid > li:hover h4 .i, .social .brand { animation: none !important; }
       .chan-grid > li:hover { transform: none; }
       .info-tabs.ink-ready .ink, .info-tab { transition: none; }
@@ -622,11 +645,12 @@
     const MOTION = !!window.Motion?.on;
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-    // Ostatnie filmy do kart w O nas, najnowszy pierwszy (strona pokazuje trzy). Pełne linki z TikToka
-    // (https://www.tiktok.com/@entuzjaci.hopkost/video/1234567890123456789) albo z YouTube (youtube.com/watch?v=...,
-    // youtu.be/..., youtube.com/shorts/...). Pusta lista = bez kart z filmami, zostają karty mediów społecznościowych.
-    const FILMY = [
-    ];
+    // Najnowsze filmy z naszego TikToka (@entuzjaci.hopkost) do kart w O nas: funkcja hopkostki-media sprawdza na
+    // TikToku, które są najnowsze, i oddaje link, okładkę, wyświetlenia i datę. Filmów nie pobieramy ani nie
+    // odtwarzamy u siebie: okładka ładuje się prosto z TikToka, a klik w kartę prowadzi na TikToka.
+    const MEDIA = ['localhost', '127.0.0.1'].includes(location.hostname)
+      ? 'public/media'
+      : 'https://ucjmbdogtzztrkorqzjq.supabase.co/functions/v1/hopkostki-media';
 
     // ---------- Zakładki: klik, strzałki, Home/End; adres #o-nas / #gdps / #regulamin otwiera właściwą, a adres
     // elementu w zakładce (np. #media) otwiera ją i przewija do niego. Bez JS widać wszystkie. ----------
@@ -755,62 +779,65 @@
       } catch {}
     })();
 
-    // ---------- Filmy z listy FILMY: odtwarzacz TikToka albo YouTube w pionowej karcie. Odtwarzacze wczytują się
-    // dopiero, gdy rząd jest 300 px od ekranu (samo loading="lazy" w Chrome łapie już ~2500 px wcześniej, czyli
-    // od razu po wejściu na stronę). Pod filmem link do niego w aplikacji. ----------
-    function clipOf(url) {
-      let m = /tiktok\.com\/@[\w.-]+\/video\/(\d+)/.exec(url);
-      if (m) return { url, src: `https://www.tiktok.com/player/v1/${m[1]}?description=1&music_info=1&rel=0`, site: 'TikToku', icon: 'tiktok-logo' };
-      m = /(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/.exec(url);
-      if (m) return { url, src: `https://www.youtube-nocookie.com/embed/${m[1]}?rel=0`, site: 'YouTube', icon: 'youtube-logo' };
-      return null;
-    }
-    const clips = FILMY.map(clipOf).filter(Boolean).slice(0, 3);
-    // Wolne miejsca (do trzech) zajmują karty z logo GD, w których kostka co chwilę skacze, z linkiem do profilu
-    // na TikToku; kolory: cyjan i czerwień TikToka, zieleń GD.
+    // ---------- Karty filmów: najpierw trzy karty z logo GD (kostka co chwilę skacze) i linkiem do profilu na
+    // TikToku. Gdy przyjdą najnowsze filmy, kolejne karty dostają okładkę, wyświetlenia i datę, a klik prowadzi do
+    // filmu na TikToku. Bez okładki (np. wygasł adres) w karcie zostaje logo GD. Kolory: cyjan i czerwień TikToka,
+    // zieleń GD. ----------
     const PROFILE = 'https://www.tiktok.com/@entuzjaci.hopkost';
     const gdLogo = $('.chan-gd .gd-logo')?.outerHTML.replace(' gd-art', '') ?? '';
-    const soon = (i) => `
-        <li>
-          <article class="card clip clip-soon" style="--c: ${['#25f4ee', '#8cf05e', '#fe2c55'][i % 3]}">
+    const tint = (i) => ['#25f4ee', '#8cf05e', '#fe2c55'][i % 3];
+    const icon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#${name}"></use></svg>`;
+    const soonCard = (i) => `
+          <article class="card clip clip-soon" style="--c: ${tint(i)}">
             <a class="clip-frame soon-frame" href="${PROFILE}" rel="noopener" target="_blank" tabindex="-1" aria-hidden="true">${gdLogo}<span translate="no">@entuzjaci.hopkost</span></a>
-            <a class="clip-link" href="${PROFILE}" rel="noopener" target="_blank"><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#tiktok-logo"></use></svg>Zobacz na TikToku</a>
-          </article>
-        </li>`;
-    {
-      const reel = $('#reel');
-      reel.innerHTML = clips.map((c, i) => `
-        <li>
-          <article class="card clip">
-            <div class="clip-frame"><iframe data-src="${esc(c.src)}" title="Film ${i + 1} na ${c.site}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-            <a class="clip-link" href="${esc(c.url)}" rel="noopener" target="_blank"><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#${c.icon}"></use></svg>Otwórz na ${c.site}</a>
-          </article>
-        </li>`).join('') + Array.from({ length: 3 - clips.length }, (_, i) => soon(clips.length + i)).join('');
-      reel.hidden = false;
-      const load = () => reel.querySelectorAll('iframe[data-src]').forEach((f) => { f.src = f.dataset.src; f.removeAttribute('data-src'); });
-      if (!('IntersectionObserver' in window)) load();
-      else {
-        const io = new IntersectionObserver((entries) => {
-          if (!entries.some((e) => e.isIntersecting)) return;
-          io.disconnect();
-          load();
-        }, { rootMargin: '300px 0px' });
-        io.observe(reel);
-      }
-    }
+            <a class="clip-link" href="${PROFILE}" rel="noopener" target="_blank">${icon('tiktok-logo')}Zobacz na TikToku</a>
+          </article>`;
+    const day = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' }); };
+    const spoken = (v) => (/^\d+$/.test(v) ? `${num(Number(v))} ${plural(Number(v), 'wyświetlenie', 'wyświetlenia', 'wyświetleń')}` : `${v} wyświetleń`);
+    const videoCard = (v, i) => {
+      const when = day(v.at);
+      const label = ['Film na TikToku', when && `z ${when}`, v.views && spoken(v.views)].filter(Boolean).join(', ');
+      return `
+          <article class="card clip clip-tt" style="--c: ${tint(i)}">
+            <a class="clip-frame tt-cover" href="${esc(v.url)}" rel="noopener" target="_blank" tabindex="-1" aria-hidden="true">
+              ${v.thumb ? `<img src="${esc(v.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${gdLogo}
+              <span class="tt-play">${icon('play')}</span>
+              <span class="tt-meta">${v.views ? `<span>${icon('eye')}${esc(v.views)}</span>` : ''}${when ? `<span>${esc(when)}</span>` : ''}</span>
+            </a>
+            <a class="clip-link" href="${esc(v.url)}" rel="noopener" target="_blank" aria-label="${esc(label)}">${icon('tiktok-logo')}Zobacz na TikToku</a>
+          </article>`;
+    };
+    const reel = $('#reel');
+    reel.innerHTML = [0, 1, 2].map((i) => `<li>${soonCard(i)}</li>`).join('');
+    reel.hidden = false;
+    (async () => {
+      try {
+        const res = await fetch(MEDIA);
+        if (!res.ok) return;
+        const { videos } = await res.json();
+        (Array.isArray(videos) ? videos : [])
+          .filter((v) => /^https:\/\/www\.tiktok\.com\/@[\w.-]+\/video\/\d+$/.test(v?.url ?? '') && (!v.thumb || /^https:\/\/[a-z0-9.-]+\.tiktokcdn[a-z0-9.-]*\//.test(v.thumb)))
+          .slice(0, 3)
+          .forEach((v, i) => { reel.children[i].innerHTML = videoCard(v, i); });
+      } catch {}
+    })();
 
-    // ---------- Nagrania przy krokach: grają, gdy są na ekranie (wczytują się dopiero wtedy), stoją poza nim. Pasek na
-    // dole: przycisk pauza/odtwórz (wybór zostaje), postęp i czas do końca nagrania. Klik w nagranie działa jak przycisk.
-    // Przy ograniczonym ruchu startują zatrzymane. ----------
+    // ---------- Nagrania przy krokach: grają, gdy są na ekranie (wczytują się dopiero wtedy), stoją poza nim. W prawym
+    // górnym rogu kółko odlicza sekundy do końca nagrania, w prawym dolnym przycisk pauza/odtwórz (wybór zostaje).
+    // Klik w nagranie działa jak przycisk. Przy ograniczonym ruchu startują zatrzymane. ----------
     document.querySelectorAll('.shot').forEach((shot) => {
       const video = shot.querySelector('video');
-      const bar = document.createElement('div');
-      bar.className = 'clip-bar';
-      bar.innerHTML = '<button class="clip-toggle" type="button"><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#play"></use></svg></button><span class="clip-track" aria-hidden="true"><i></i></span><span class="clip-time" aria-hidden="true"></span>';
-      shot.append(bar);
-      const btn = bar.querySelector('.clip-toggle');
-      const fill = bar.querySelector('.clip-track i');
-      const time = bar.querySelector('.clip-time');
+      const ring = document.createElement('div');
+      ring.className = 'clip-ring';
+      ring.setAttribute('aria-hidden', 'true');
+      ring.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" pathLength="100"></circle><circle class="clip-ring-fill" cx="18" cy="18" r="15.5" pathLength="100"></circle></svg><span></span>';
+      const btn = document.createElement('button');
+      btn.className = 'clip-toggle';
+      btn.type = 'button';
+      btn.innerHTML = '<svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#play"></use></svg>';
+      shot.append(ring, btn);
+      const fill = ring.querySelector('.clip-ring-fill');
+      const time = ring.querySelector('span');
       let held = reduceMotion.matches;
       let seen = false;
       let raf = 0;
@@ -818,14 +845,15 @@
         btn.setAttribute('aria-label', playing ? 'Zatrzymaj nagranie' : 'Odtwórz nagranie');
         btn.querySelector('use').setAttribute('href', `icons.svg?v=dev#${playing ? 'pause' : 'play'}`);
       };
-      // Postęp co klatkę, a czas do końca w pełnych sekundach (np. -0:04), zmieniany tylko, gdy się zmieni.
+      // Pierścień co klatkę (opróżnia się do końca nagrania), a liczba sekund do końca zmieniana tylko, gdy się zmieni.
       const paint = () => {
         const d = video.duration;
         if (!(d > 0)) return;
-        fill.style.transform = `scaleX(${Math.min(1, video.currentTime / d)})`;
-        const left = Math.max(0, Math.ceil(d - video.currentTime - 0.05));
-        const text = `-${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+        ring.classList.add('ready');
+        fill.style.strokeDashoffset = String(Math.min(100, (video.currentTime / d) * 100));
+        const text = String(Math.max(0, Math.ceil(d - video.currentTime - 0.05)));
         if (time.textContent !== text) time.textContent = text;
+        shot.style.setProperty('--p', String(Math.min(1, video.currentTime / d)));
       };
       const tick = () => { paint(); raf = requestAnimationFrame(tick); };
       const run = () => { if (!held && seen) video.play().catch(() => show(false)); };
@@ -839,7 +867,56 @@
       video.addEventListener('loadedmetadata', paint);
       show(false);
       btn.addEventListener('click', toggle);
-      video.addEventListener('click', toggle);
+      // Przewijanie: wciśnij na nagraniu i przeciągnij w bok, myszą albo palcem (pełna szerokość = całe nagranie,
+      // od miejsca, w którym było). Krótkie kliknięcie bez ruchu dalej zatrzymuje i wznawia; palcem w pionie strona
+      // przewija się jak zwykle (touch-action: pan-y). Strzałki na przycisku przewijają o sekundę.
+      const scrub = document.createElement('span');
+      scrub.className = 'clip-scrub';
+      scrub.setAttribute('aria-hidden', 'true');
+      scrub.innerHTML = '<i></i>';
+      shot.append(scrub);
+      video.title = 'Kliknij, żeby zatrzymać. Przeciągnij w bok, żeby przewinąć.';
+      let drag = null;
+      let dragged = false;
+      const seek = (t) => { video.currentTime = Math.max(0, Math.min(video.duration - 0.05, t)); paint(); };
+      video.addEventListener('pointerdown', (event) => {
+        dragged = false; // po przeciągnięciu palcem przeglądarka nie wysyła kliknięcia, więc znacznik czyścimy tutaj
+        if (event.button !== 0 || !(video.duration > 0)) return;
+        drag = { id: event.pointerId, x: event.clientX, t: video.currentTime, w: video.getBoundingClientRect().width, playing: !video.paused, moved: false };
+      });
+      video.addEventListener('pointermove', (event) => {
+        if (!drag || event.pointerId !== drag.id) return;
+        const dx = event.clientX - drag.x;
+        if (!drag.moved) {
+          if (Math.abs(dx) < 8) return;
+          drag.moved = true;
+          video.setPointerCapture?.(event.pointerId);
+          shot.classList.add('scrubbing');
+          if (drag.playing) video.pause();
+        }
+        seek(drag.t + (dx / drag.w) * video.duration);
+      });
+      const release = (event) => {
+        if (!drag || event.pointerId !== drag.id) return;
+        const done = drag;
+        drag = null;
+        if (!done.moved) return;
+        dragged = true;
+        shot.classList.remove('scrubbing');
+        if (done.playing && !held) video.play().catch(() => show(false));
+      };
+      video.addEventListener('pointerup', release);
+      video.addEventListener('pointercancel', release);
+      video.addEventListener('click', () => {
+        if (dragged) { dragged = false; return; }
+        toggle();
+      });
+      btn.addEventListener('keydown', (event) => {
+        const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+        if (!step || !(video.duration > 0)) return;
+        event.preventDefault();
+        seek(video.currentTime + step);
+      });
       new IntersectionObserver(([entry]) => {
         seen = entry.isIntersecting;
         if (seen) run();

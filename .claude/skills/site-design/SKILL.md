@@ -138,16 +138,23 @@ jumps when it resizes. Scroll-linked drift ignores height-only resizes for the s
   shows the owner's GD logo (`.gd-logo`, their line-art app icon redrawn as SVG with the cube as `.gd-cube`;
   hovering makes the cube jump and land turned 180°, like in the game; `.gd-logo.tiny` keeps 1.2 px lines at
   icon size, e.g. "Geometry Dash 2.2" in the GDPS server facts). Then films and socials centred: 3 vertical
-  9:16 cards, filled from the `FILMY` list in the page script (TikTok player v1 or YouTube nocookie iframes, src
-  set only when the row is 300 px away; a sideways snap row on phones); empty slots show the GD logo with the
-  cube hopping in a loop (TikTok cyan, GD lime, TikTok red) and link to the TikTok profile. Discord, TikTok and
+  9:16 cards with the newest videos from our TikTok (@entuzjaci.hopkost), filled automatically from the
+  `hopkostki-media` Edge Function (supabase/functions/hopkostki-media: reads the TikTok profile widget, newest
+  by video number, checks each with oEmbed, returns link, cover URL, views and date; nothing is downloaded or
+  played on our side). A card is the TikTok cover (loaded straight from TikTok, no-referrer) with a play
+  circle, views and date, and the click opens TikTok; no player iframes (the owner wants links only). Empty
+  slots and covers that fail to load show the GD logo (cube hopping in a loop in empty slots; TikTok cyan, GD
+  lime, TikTok red) and link to the profile. A sideways snap row on phones. Discord, TikTok and
   YouTube ("Wkrótce", no button until the channel exists) cards are tinted in the brand colour, and on hover
   their logo moves (Discord nods, TikTok's cyan and red layers jitter, YouTube pulses). Both rows deal in from
   the centre like cards from a deck (GSAP, once). A Scanner background sits at the bottom like on the other
   pages. GDPS: a server card (address in one line on every width, copy button, server page button, short facts
   with icons), 4 steps with text next to a looping recording (the Discord GIFs as WebM and MP4 with a WebP
-  poster, `img/gdps-krok-*`; plays and loads only on screen; a bar along the bottom has the pause/play button,
-  progress and the time left (-0:04), and clicking the recording also pauses; reduced motion starts paused),
+  poster, `img/gdps-krok-*`; plays and loads only on screen; the owner's layout: a ring in the top right corner
+  counting down the seconds left (the ring empties), a round pause/play button in the bottom right; clicking the
+  recording also pauses, and pressing on it and dragging sideways scrubs with mouse or finger (full width = the
+  whole clip, a thin progress line shows while dragging, vertical finger moves still scroll the page via
+  `touch-action: pan-y`, arrow keys on the button seek a second); reduced motion starts paused),
   the Geode button in Geode purple `#7560c4` with the white Geode logo
   (`img/geode-logo-white.png`), a help card with the Discord instructions button (nobody can write in that
   channel: questions go to #chat-gdps or a ticket). Rules: every rule is a card with its own Phosphor icon, then
@@ -156,6 +163,11 @@ jumps when it resizes. Scroll-linked drift ignores height-only resizes for the s
 - Landing FAQ "Co dają kolejne poziomy?": level roles as a coloured dot plus the name in the role colour from
   Discord (no pill, no tinted background); text kept at OKLCH lightness 0.72 or more so dark colours stay readable.
 - Spacing tokens are 1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24 only: there is no `--sp-5` (use a fallback or 4/6).
+- Ranking side panel (`.side`, from 980 px): sticky, but never cut off. Shorter than the window it sits 88 px
+  from the top; taller (all six cards are) it scrolls with the ranking until its bottom shows, then stays 16 px
+  above the bottom edge (`top: var(--side-top)`, the small script under the panel sets it to
+  `min(88, window height - panel height - 16)` and updates on resize). A fixed `top: 88px` left up to ~900 px
+  of the panel unreachable while scrolling the list.
   It moves with the scroll (motion.js, transform only): scrolling down hides it slower than the page (40% of the
   scrolled distance), a small scroll down does not hide it, 12 px of scrolling up glides it fully back (0.3 s), and
   a half-hidden bar finishes to the nearer end when scrolling stops. Only the top bar moves on every page
