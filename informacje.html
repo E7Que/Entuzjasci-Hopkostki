@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://ucjmbdogtzztrkorqzjq.supabase.co" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site.css?v=3f49ad9">
+  <link rel="stylesheet" href="site.css?v=55ac747">
   <link rel="stylesheet" href="vendor/lenis.css">
   <style>
     /* Informacje: pod banerem trzy zakładki (O nas, Nasz GDPS, Regulamin), każda z własnym adresem (#o-nas, #gdps,
@@ -80,14 +80,32 @@
     .attempt.done .attempt-bar i { background: var(--ok); }
     .attempt.done .attempt-n { color: var(--ok); }
 
-    /* Kanały: siatka 3 kolumn, Geometry Dash i Off-topic na dwie. */
+    /* Kanały: siatka 3 kolumn, Geometry Dash i Off-topic na dwie. Każda kategoria ma swój kolor (--c) w ikonie;
+       przy najechaniu karta się unosi, krawędź i nazwy kanałów biorą ten kolor, a ikona podskakuje. */
     .chan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); margin: 0; padding: 0; list-style: none; }
-    .chan-grid > li { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-3); }
+    .chan-grid > li { --c: var(--accent); display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-3); transition: transform 360ms var(--ease), border-color 360ms var(--ease), box-shadow 360ms var(--ease); }
     .chan-grid > .wide { grid-column: span 2; }
     .chan-grid h4 { display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0; font-size: var(--fs-xl); }
-    .chan-grid h4 .i { color: var(--accent); }
+    .chan-grid h4 .i { color: var(--c); }
     .chan-grid p { max-width: 68ch; margin: 0; color: var(--muted); text-wrap: pretty; }
+    .chan-grid .ch { transition: color 300ms var(--ease); }
     .chan-grid .btn { margin-top: auto; }
+    .chan-grid > .chan-gd { --c: #8cf05e; }
+    .chan-grid > .chan-fun { --c: #b98cff; }
+    .chan-grid > .chan-gdps { --c: #ff9a52; }
+    .chan-grid > .chan-events { --c: #ff6b9a; }
+    .chan-grid > .chan-news { --c: #ffd34e; }
+    .chan-grid > .chan-off { --c: #6aa8ff; }
+    @keyframes hop { 0%, 100% { transform: none; } 35% { transform: translateY(-6px) rotate(-12deg); } 65% { transform: translateY(1px) rotate(5deg); } }
+    /* Geometry Dash: logo GD (obrazek od właściciela przerysowany na wektor) po prawej; kostka skacze z obrotem. */
+    .chan-grid > .chan-gd { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; align-items: start; column-gap: var(--sp-10); }
+    .chan-gd .gd-art { grid-column: 2; grid-row: 1 / -1; align-self: center; width: 132px; height: 132px; margin-right: var(--sp-4); color: var(--c); }
+    .gd-logo { overflow: visible; }
+    .gd-logo .gd-cube { transform-box: fill-box; transform-origin: center; }
+    /* Małe logo (np. przy „Geometry Dash 2.2”): grubość linii w pikselach ekranu, inaczej znikają. */
+    .gd-logo.tiny { width: 1.25em; height: 1.25em; flex: none; }
+    .gd-logo.tiny :is(rect, path) { vector-effect: non-scaling-stroke; stroke-width: 1.2px; }
+    .gd-logo.tiny .gd-ring { stroke-width: 1.7px; }
 
     /* Filmy i media: nagłówek i karty na środku. Karty wjeżdżają jak rozdawane z talii (z jednego miejsca na środku). */
     .media-head { max-width: 640px; margin: var(--sp-20) auto var(--sp-8); text-align: center; }
@@ -99,6 +117,20 @@
     .clip-frame { aspect-ratio: 9 / 16; overflow: hidden; border-radius: var(--r-sm); background: #000; }
     .clip-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
     .clip-link { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 44px; color: var(--text); font-weight: 600; text-decoration: none; }
+    /* Zanim są linki do filmów: te same karty z logo GD (kostka co chwilę skacze, w każdej karcie w innym
+       momencie i kolorze) i linkiem do profilu na TikToku. */
+    .soon-frame { display: grid; place-items: center; align-content: center; gap: var(--sp-6); background: var(--surface); color: var(--muted); font-weight: 600; text-decoration: none; }
+    .soon-frame .gd-logo { width: 46%; height: auto; aspect-ratio: 1; color: var(--c); }
+    .soon-frame .gd-cube { animation: gd-hop 3.2s infinite; }
+    .reel > li:nth-child(2) .gd-cube { animation-delay: -1.1s; }
+    .reel > li:nth-child(3) .gd-cube { animation-delay: -2.2s; }
+    @keyframes gd-hop {
+      0% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1); }
+      12% { transform: translateY(-190px) rotate(90deg); animation-timing-function: cubic-bezier(0.65, 0, 0.8, 0.4); }
+      24%, 50% { transform: rotate(180deg); animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1); }
+      62% { transform: translateY(-190px) rotate(270deg); animation-timing-function: cubic-bezier(0.65, 0, 0.8, 0.4); }
+      74%, 100% { transform: rotate(360deg); }
+    }
 
     /* Nasz GDPS: karta serwera (adres, krótkie fakty, kopiowanie i strona serwera), kroki, pomoc. */
     .server { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-6) var(--sp-10); padding: var(--sp-8); }
@@ -108,7 +140,7 @@
     .server-url code { padding: 0; background: none; color: var(--text); font-size: clamp(0.8rem, 4vw, 1.5rem); font-weight: 600; overflow-wrap: anywhere; }
     .server-facts { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-6); margin: var(--sp-4) 0 0; padding: 0; list-style: none; color: var(--muted); font-size: var(--fs-sm); }
     .server-facts li { display: inline-flex; align-items: center; gap: var(--sp-2); }
-    .server-facts .i { color: var(--accent); }
+    .server-facts .i, .server-facts .gd-logo { color: var(--accent); }
     .server-actions { display: grid; gap: var(--sp-3); }
     /* Kroki: tekst (numer, tytuł z ikoną, opis, przycisk) obok zrzutu z zaznaczonym miejscem do kliknięcia. */
     .steps { display: grid; gap: var(--sp-4); margin: 0; padding: 0; list-style: none; counter-reset: step; }
@@ -123,13 +155,16 @@
     .steps p b { color: var(--text); font-weight: 600; }
     .step-text .btn { margin-top: var(--sp-2); }
     /* Nagranie do kroku (z GIF-ów instrukcji na Discordzie, jako lekkie wideo): gra w pętli, gdy jest na ekranie,
-       stoi poza nim; przycisk w rogu zatrzymuje i wznawia. Przy ograniczonym ruchu startuje zatrzymane. */
+       stoi poza nim. Na dole pasek: przycisk pauza/odtwórz, postęp i czas do końca nagrania; klik w samo nagranie
+       też zatrzymuje i wznawia. Przy ograniczonym ruchu startuje zatrzymane. */
     .shot { position: relative; margin: 0; overflow: hidden; border-radius: var(--r-sm); background: var(--raised); outline: 1px solid var(--img-edge); outline-offset: -1px; }
-    .shot video { display: block; width: 100%; height: auto; }
-    .clip-toggle { position: absolute; right: var(--sp-3); bottom: var(--sp-3); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgb(5 11 11 / 0.72); color: var(--text); cursor: pointer; opacity: 0; transition: opacity 200ms var(--ease); }
-    .clip-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .shot:hover .clip-toggle, .clip-toggle:focus-visible, .shot.paused .clip-toggle { opacity: 1; }
-    @media (hover: none) { .clip-toggle { opacity: 1; } }
+    .shot video { display: block; width: 100%; height: auto; cursor: pointer; }
+    .clip-bar { position: absolute; left: var(--sp-2); right: var(--sp-2); bottom: var(--sp-2); display: flex; align-items: center; gap: var(--sp-3); padding: 2px var(--sp-3) 2px 2px; border-radius: var(--r-sm); background: rgb(5 11 11 / 0.74); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: var(--text); }
+    .clip-toggle { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: inherit; cursor: pointer; transition: background-color 200ms var(--ease); }
+    .clip-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .clip-track { position: relative; flex: 1; height: 4px; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / 0.18); }
+    .clip-track i { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(0); background: var(--accent); }
+    .clip-time { min-width: 4.5ch; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
     .help { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-6) var(--sp-10); margin-top: var(--sp-6); }
     .help h3 { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-4); font-size: var(--fs-xl); }
     .help h3 .i { color: var(--accent); }
@@ -168,11 +203,24 @@
        nie ma kanału. Karta lekko obraca się w stronę kursora. */
     .deck { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-6); margin: 0; padding: 0; list-style: none; }
     .deck > li { display: flex; }
-    .social { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-8); }
+    /* Każda karta lekko w kolorze marki (tło i krawędź); przy najechaniu krawędź mocniej, a logo się rusza:
+       Discord kiwa głową, TikTok drga jak w swoim logo (cyjan i czerwień rozjeżdżają się), YouTube pulsuje. */
+    .social { --brand: var(--accent); display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-8); border-color: color-mix(in srgb, var(--brand) 24%, var(--panel-edge)); background: color-mix(in srgb, var(--brand) 6%, var(--panel)); transition: border-color 360ms var(--ease), transform 500ms var(--ease); }
+    .social-discord { --brand: #5865f2; }
+    .social-tiktok { --brand: #25f4ee; }
+    .social-youtube { --brand: #ff3347; }
     .social .brand { width: 44px; height: 44px; margin-bottom: var(--sp-2); fill: currentColor; }
     .social-discord .brand { color: #5865f2; }
-    .social-tiktok .brand { color: var(--text); }
     .social-youtube .brand { color: #ff3347; }
+    .tt-logo { position: relative; display: block; width: 44px; height: 44px; margin-bottom: var(--sp-2); }
+    .tt-logo .brand { position: absolute; inset: 0; margin: 0; }
+    .tt-logo .tt-c { color: #25f4ee; transform: translate(-2px, -2px); }
+    .tt-logo .tt-r { color: #fe2c55; transform: translate(2px, 2px); }
+    .tt-logo .tt-w { color: #fff; }
+    @keyframes nod { 0%, 100% { transform: none; } 30% { transform: translateY(-5px) rotate(-10deg); } 60% { transform: rotate(6deg); } 80% { transform: rotate(-2deg); } }
+    @keyframes tt-c { 0%, 100% { transform: translate(-2px, -2px); } 25% { transform: translate(-6px, 1px); } 50% { transform: translate(-1px, -5px); } 75% { transform: translate(-5px, -1px); } }
+    @keyframes tt-r { 0%, 100% { transform: translate(2px, 2px); } 25% { transform: translate(6px, -1px); } 50% { transform: translate(1px, 5px); } 75% { transform: translate(5px, 1px); } }
+    @keyframes pulse { 0%, 100% { transform: none; } 40% { transform: scale(1.16); } 70% { transform: scale(0.96); } }
     .social h4 { margin: 0; font-size: var(--fs-2xl); }
     .social p { margin: 0; color: var(--muted); }
     .social .handle { color: var(--text); font-weight: 600; }
@@ -183,11 +231,22 @@
     .social-youtube .social-meta { margin-top: auto; }
 
     @media (hover: hover) {
-      .btn-discord:hover { background: #4752c4; }
-      .btn-tiktok:hover { background: #e6e6eb; }
-      .btn-geode:hover { background: #6650b5; }
+      /* Kolor tekstu wprost: ogólne .btn:hover zmienia go na jasny, co na białym przycisku TikToka znikało. */
+      .btn-discord:hover { background: #4752c4; color: #fff; }
+      .btn-tiktok:hover { background: #e6e6eb; color: #0a0a0c; }
+      .btn-geode:hover { background: #6650b5; color: #fff; }
       .info-tab:hover { color: var(--text); }
       .clip-link:hover { color: var(--accent); }
+      .clip-soon:hover .clip-link { color: var(--c); }
+      .clip-toggle:hover { background: rgb(255 255 255 / 0.12); }
+      .chan-grid > li:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--c) 55%, var(--panel-edge)); box-shadow: var(--panel-shadow), 0 22px 44px -28px rgb(0 0 0 / 0.9); }
+      .chan-grid > li:hover .ch { color: color-mix(in srgb, var(--c) 70%, var(--text)); }
+      .chan-grid > li:hover h4 .i { animation: hop 560ms var(--ease); }
+      .social:hover { border-color: color-mix(in srgb, var(--brand) 62%, var(--panel-edge)); }
+      .social-discord:hover .brand { animation: nod 700ms var(--ease); }
+      .social-tiktok:hover .tt-c { animation: tt-c 420ms steps(1) 2; }
+      .social-tiktok:hover .tt-r { animation: tt-r 420ms steps(1) 2; }
+      .social-youtube:hover .brand { animation: pulse 700ms var(--ease); }
     }
     @media (min-width: 720px) {
       .hero h1 { font-size: var(--fs-6xl); }
@@ -218,6 +277,9 @@
       .server, .tariff, .social { padding: var(--sp-6) var(--sp-4); }
       .chan-grid { grid-template-columns: minmax(0, 1fr); }
       .chan-grid > .wide, .chan-grid > :last-child { grid-column: auto; }
+      .chan-gd { column-gap: var(--sp-4); }
+      .chan-gd .gd-art { grid-row: 1; align-self: start; width: 64px; height: 64px; margin: 0; }
+      .chan-gd p { grid-column: 1 / -1; }
       .tagline, .media-head { margin-top: var(--sp-16); }
       .reel { margin-inline: calc(-1 * var(--sp-4)); padding-inline: var(--sp-4); scroll-padding-inline: var(--sp-4); }
       .clip { padding: var(--sp-3); }
@@ -228,7 +290,9 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .panel.in { animation: none; }
-      .clip-toggle, .attempt-bar i, .attempt-n { transition: none; }
+      .clip-toggle, .attempt-bar i, .attempt-n, .chan-grid > li, .chan-grid .ch, .social { transition: none; }
+      .soon-frame .gd-cube, .chan-grid > li:hover h4 .i, .social .brand { animation: none !important; }
+      .chan-grid > li:hover { transform: none; }
       .info-tabs.ink-ready .ink, .info-tab { transition: none; }
     }
   </style>
@@ -239,9 +303,9 @@
     <div class="wrap">
       <a class="site-brand" href="./" translate="no"><img src="img/icon.webp" alt="" width="32" height="32"><span>Entuzjaści Hopkostki</span></a>
       <ul class="site-links">
-        <li><a href="ranking"><svg class="i" aria-hidden="true"><use href="icons.svg#trophy"></use></svg>Ranking</a></li>
-        <li><a href="event"><svg class="i" aria-hidden="true"><use href="icons.svg#calendar-dots"></use></svg>Eventy</a></li>
-        <li><a href="informacje" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons.svg#info-fill"></use></svg><span class="nav-long">Informacje</span><span class="nav-short">Info</span></a></li>
+        <li><a href="ranking"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#trophy"></use></svg>Ranking</a></li>
+        <li><a href="event"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#calendar-dots"></use></svg>Eventy</a></li>
+        <li><a href="informacje" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#info-fill"></use></svg><span class="nav-long">Informacje</span><span class="nav-short">Info</span></a></li>
         <li><a class="nav-join" href="https://discord.gg/FuqNCJhVYs" rel="noopener">Dołącz</a></li>
       </ul>
     </div>
@@ -257,9 +321,9 @@
     </section>
 
     <div class="info-tabs" role="tablist" aria-label="Informacje">
-      <button class="info-tab" type="button" role="tab" id="tab-o-nas" aria-controls="o-nas" aria-selected="true" data-tab="o-nas"><svg class="i" aria-hidden="true"><use href="icons.svg#users-three"></use></svg><span>O nas</span></button>
-      <button class="info-tab" type="button" role="tab" id="tab-gdps" aria-controls="gdps" aria-selected="false" data-tab="gdps"><svg class="i" aria-hidden="true"><use href="icons.svg#game-controller"></use></svg><span>Nasz GDPS</span></button>
-      <button class="info-tab" type="button" role="tab" id="tab-regulamin" aria-controls="regulamin" aria-selected="false" data-tab="regulamin"><svg class="i" aria-hidden="true"><use href="icons.svg#book-open-text"></use></svg><span>Regulamin</span></button>
+      <button class="info-tab" type="button" role="tab" id="tab-o-nas" aria-controls="o-nas" aria-selected="true" data-tab="o-nas"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#users-three"></use></svg><span>O nas</span></button>
+      <button class="info-tab" type="button" role="tab" id="tab-gdps" aria-controls="gdps" aria-selected="false" data-tab="gdps"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#game-controller"></use></svg><span>Nasz GDPS</span></button>
+      <button class="info-tab" type="button" role="tab" id="tab-regulamin" aria-controls="regulamin" aria-selected="false" data-tab="regulamin"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#book-open-text"></use></svg><span>Regulamin</span></button>
       <span class="ink" aria-hidden="true"></span>
     </div>
 
@@ -280,35 +344,36 @@
 
       <h3 class="sub">Kanały na serwerze</h3>
       <ul class="chan-grid">
-        <li class="card wide">
-          <h4><svg class="i" aria-hidden="true"><use href="icons.svg#cube"></use></svg>Geometry Dash</h4>
+        <li class="card wide chan-gd">
+          <h4>Geometry Dash</h4>
           <p>Główny czat o grze to <span class="ch">#ogólny-geometry-dash</span>. Najtrudniejszym przejściem chwalisz się na <span class="ch">#hardesty</span>, kolejne zaliczone levele wrzucasz na <span class="ch">#przechodzenie-leveli</span>, a to, co budujesz, pokazujesz na forum <span class="ch">#budowanie-leveli</span>. Jak czegoś nie wiesz albo coś nie działa, pytaj na <span class="ch">#pomoc-geometry-dash</span>.</p>
+          <svg class="gd-logo gd-art" viewBox="190 193 822 822" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><rect class="gd-ring" x="223.5" y="226.5" width="756" height="756" rx="148" stroke-width="24"/><path d="M402.5 238V307.5A100 100 0 0 1 302.5 407.5H235"/><path d="M236 855 333 648.5 436 869.5"/><path d="M228 869.5H757M802 869.5H828"/><g class="gd-cube"><path d="M671.5 242.5 968.5 539.5 671.5 836.5 374.5 539.5Z"/><path d="M663 369 714.5 420.5 663 472 611.5 420.5Z"/><path d="M553 479 604.5 530.5 553 582 501.5 530.5Z"/><path d="M578.25 641.25 773.25 446.25 824 497 629 692Z"/></g></g><path fill="currentColor" fill-rule="evenodd" d="M276 296Q276 288 284 288H334Q359 288 359 312Q359 328 344 336L357 349Q362 356 354 359H330L311 340V351Q311 359 303 359H284Q276 359 276 351ZM330 301A10 10 0 1 0 330.01 301Z"/></svg>
         </li>
-        <li class="card">
-          <h4><svg class="i" aria-hidden="true"><use href="icons.svg#dice-five"></use></svg>GD na luzie</h4>
+        <li class="card chan-fun">
+          <h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#dice-five"></use></svg>GD na luzie</h4>
           <p>Na <span class="ch">#demongacha</span> losujesz demony. Mashupy wrzucasz na <span class="ch">#mashupy-społeczności</span>, a najlepsze lądują na <span class="ch">#mashupy-wyróżnione</span>.</p>
         </li>
-        <li class="card">
-          <h4><svg class="i" aria-hidden="true"><use href="icons.svg#game-controller"></use></svg>Nasz GDPS</h4>
+        <li class="card chan-gdps">
+          <h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#game-controller"></use></svg>Nasz GDPS</h4>
           <p>To nasz prywatny serwer GD z osobnymi kontami i levelami. Instrukcja jest na <span class="ch">#jak-dołączyć</span>, to, jakie levele dostają rate, opisuje <span class="ch">#standardy-rate</span>, a z graczami pogadasz na <span class="ch">#chat-gdps</span>.</p>
           <a class="btn" href="#gdps">Jak zagrać</a>
         </li>
-        <li class="card">
-          <h4><svg class="i" aria-hidden="true"><use href="icons.svg#confetti"></use></svg>Eventy i YouTube</h4>
+        <li class="card chan-events">
+          <h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#confetti"></use></svg>Eventy i YouTube</h4>
           <p>Eventy ogłaszamy na <span class="ch">#nowe-eventy</span>, a szczegóły i swój postęp sprawdzisz na stronie Eventy. Pomysły na filmy na YouTube zbieramy na <span class="ch">#yt-pomysły</span>.</p>
           <a class="btn" href="event">Eventy</a>
         </li>
-        <li class="card">
-          <h4><svg class="i" aria-hidden="true"><use href="icons.svg#megaphone"></use></svg>Ogłoszenia</h4>
+        <li class="card chan-news">
+          <h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#megaphone"></use></svg>Ogłoszenia</h4>
           <p>Na <span class="ch">#ogłoszenia-enh</span> piszemy o zmianach na serwerze. Newsy z gry trafiają na <span class="ch">#ogłoszenia-gd</span>, zmiany na liście AREDL na <span class="ch">#ogłoszenia-aredl</span>, a o zdanie pytamy was na <span class="ch">#ankiety</span>.</p>
         </li>
-        <li class="card wide">
-          <h4><svg class="i" aria-hidden="true"><use href="icons.svg#chats-circle"></use></svg>Off-topic i 4fun</h4>
+        <li class="card wide chan-off">
+          <h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#chats-circle"></use></svg>Off-topic i 4fun</h4>
           <p>Nie wszystko musi być o GD. Na <span class="ch">#ogólny-off-topic</span> gadamy o czymkolwiek, na <span class="ch">#inne-gry</span> o innych grach, a <span class="ch">#muzyka</span> i <span class="ch">#kreatywny-kącik</span> są na to, czego słuchasz i co tworzysz. Do tego <span class="ch">#memy-shitpost</span> i <span class="ch">#liczenie</span>. Za aktywność wpada XP, awanse widać na <span class="ch">#level-up</span>, a wyniki w rankingu.</p>
           <a class="btn" href="ranking">Ranking</a>
         </li>
-        <li class="card">
-          <h4><svg class="i" aria-hidden="true"><use href="icons.svg#microphone"></use></svg>Kanały głosowe</h4>
+        <li class="card chan-voice">
+          <h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#microphone"></use></svg>Kanały głosowe</h4>
           <p>Wejdź na <span class="ch">Stwórz kanał</span>, a bot założy ci własny kanał głosowy. Za czas na głosowym też wpada XP.</p>
         </li>
       </ul>
@@ -326,7 +391,7 @@
               <svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 5.3A16.6 16.6 0 0 0 15.5 4l-.5 1a15.4 15.4 0 0 0-6 0L8.5 4a16.6 16.6 0 0 0-4.1 1.3C1.8 9.2 1.1 13 1.4 16.7a16.7 16.7 0 0 0 5.1 2.6l1.1-1.8c-.6-.2-1.2-.5-1.7-.8l.4-.3a11.9 11.9 0 0 0 11.4 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a16.6 16.6 0 0 0 5.1-2.6c.4-4.3-.7-8.1-3-11.4zM8.7 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>
               <h4>Discord</h4>
               <p>Tu dzieje się najwięcej: czat, eventy, ranking poziomów i pomoc z GDPS.</p>
-              <p class="social-meta"><svg class="i" aria-hidden="true"><use href="icons.svg#users"></use></svg><span id="discord-meta">Serwer Entuzjaści Hopkostki</span></p>
+              <p class="social-meta"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#users"></use></svg><span id="discord-meta">Serwer Entuzjaści Hopkostki</span></p>
               <a class="btn btn-discord" href="https://discord.gg/FuqNCJhVYs" rel="noopener">
                 <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 5.3A16.6 16.6 0 0 0 15.5 4l-.5 1a15.4 15.4 0 0 0-6 0L8.5 4a16.6 16.6 0 0 0-4.1 1.3C1.8 9.2 1.1 13 1.4 16.7a16.7 16.7 0 0 0 5.1 2.6l1.1-1.8c-.6-.2-1.2-.5-1.7-.8l.4-.3a11.9 11.9 0 0 0 11.4 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a16.6 16.6 0 0 0 5.1-2.6c.4-4.3-.7-8.1-3-11.4zM8.7 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>
                 Dołącz do serwera
@@ -335,19 +400,19 @@
           </li>
           <li>
             <article class="card social social-tiktok">
-              <svg class="brand" aria-hidden="true"><use href="icons.svg#tiktok-logo"></use></svg>
+              <span class="tt-logo" aria-hidden="true"><svg class="brand tt-c"><use href="icons.svg?v=55ac747#tiktok-logo"></use></svg><svg class="brand tt-r"><use href="icons.svg?v=55ac747#tiktok-logo"></use></svg><svg class="brand tt-w"><use href="icons.svg?v=55ac747#tiktok-logo"></use></svg></span>
               <h4>TikTok</h4>
               <p class="handle" translate="no">@entuzjaci.hopkost</p>
               <p>Tu wrzucamy nasze filmy.</p>
-              <a class="btn btn-tiktok" href="https://www.tiktok.com/@entuzjaci.hopkost" rel="noopener" target="_blank"><svg class="i" aria-hidden="true"><use href="icons.svg#tiktok-logo"></use></svg>Obserwuj na TikToku</a>
+              <a class="btn btn-tiktok" href="https://www.tiktok.com/@entuzjaci.hopkost" rel="noopener" target="_blank"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#tiktok-logo"></use></svg>Obserwuj na TikToku</a>
             </article>
           </li>
           <li>
             <article class="card social social-youtube">
-              <svg class="brand" aria-hidden="true"><use href="icons.svg#youtube-logo"></use></svg>
+              <svg class="brand" aria-hidden="true"><use href="icons.svg?v=55ac747#youtube-logo"></use></svg>
               <h4>YouTube</h4>
               <p>Kanał na YouTube jeszcze nie ruszył.</p>
-              <p class="social-meta"><svg class="i" aria-hidden="true"><use href="icons.svg#clock"></use></svg><span>Wkrótce</span></p>
+              <p class="social-meta"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#clock"></use></svg><span>Wkrótce</span></p>
             </article>
           </li>
         </ul>
@@ -366,14 +431,14 @@
           <p class="server-label">Adres serwera</p>
           <p class="server-url"><code id="gdps-url" translate="no">https://enthopkos.ps.fhgdps.com/</code></p>
           <ul class="server-facts">
-            <li><svg class="i" aria-hidden="true"><use href="icons.svg#game-controller"></use></svg>Geometry Dash 2.2</li>
-            <li><svg class="i" aria-hidden="true"><use href="icons.svg#puzzle-piece"></use></svg>Geode i GDPS Switcher</li>
-            <li><svg class="i" aria-hidden="true"><use href="icons.svg#hard-drives"></use></svg>Hosting GDPSFH</li>
+            <li><svg class="gd-logo tiny" viewBox="190 193 822 822" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><rect class="gd-ring" x="223.5" y="226.5" width="756" height="756" rx="148" stroke-width="24"/><path d="M402.5 238V307.5A100 100 0 0 1 302.5 407.5H235"/><path d="M236 855 333 648.5 436 869.5"/><path d="M228 869.5H757M802 869.5H828"/><g class="gd-cube"><path d="M671.5 242.5 968.5 539.5 671.5 836.5 374.5 539.5Z"/><path d="M663 369 714.5 420.5 663 472 611.5 420.5Z"/><path d="M553 479 604.5 530.5 553 582 501.5 530.5Z"/><path d="M578.25 641.25 773.25 446.25 824 497 629 692Z"/></g></g><path fill="currentColor" fill-rule="evenodd" d="M276 296Q276 288 284 288H334Q359 288 359 312Q359 328 344 336L357 349Q362 356 354 359H330L311 340V351Q311 359 303 359H284Q276 359 276 351ZM330 301A10 10 0 1 0 330.01 301Z"/></svg>Geometry Dash 2.2</li>
+            <li><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#puzzle-piece"></use></svg>Geode i GDPS Switcher</li>
+            <li><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#hard-drives"></use></svg>Hosting GDPSFH</li>
           </ul>
         </div>
         <div class="server-actions">
-          <button class="btn btn-primary" type="button" data-copy="#gdps-url"><svg class="i" aria-hidden="true"><use href="icons.svg#copy"></use></svg><span>Kopiuj adres</span></button>
-          <a class="btn" href="https://enthopkos.ps.fhgdps.com/" rel="noopener" target="_blank"><svg class="i" aria-hidden="true"><use href="icons.svg#globe"></use></svg>Strona serwera</a>
+          <button class="btn btn-primary" type="button" data-copy="#gdps-url"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#copy"></use></svg><span>Kopiuj adres</span></button>
+          <a class="btn" href="https://enthopkos.ps.fhgdps.com/" rel="noopener" target="_blank"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#globe"></use></svg>Strona serwera</a>
         </div>
         <span class="sr-only" id="copy-status" role="status"></span>
       </div>
@@ -382,7 +447,7 @@
       <ol class="steps">
         <li>
           <div class="step-text">
-            <h4><svg class="i" aria-hidden="true"><use href="icons.svg#puzzle-piece"></use></svg>Zainstaluj Geode</h4>
+            <h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#puzzle-piece"></use></svg>Zainstaluj Geode</h4>
             <p><b>Geode</b> to darmowy instalator modów do Geometry Dash 2.2, tworzony przez społeczność. Wejdź na geode-sdk.org, kliknij <b>Download</b>, pobierz instalator na swój system i uruchom go.</p>
             <p>Działa na Windowsie, macOS i Androidzie, a także na iOS (eksperymentalnie) i Linuksie (przez Wine).</p>
             <a class="btn btn-geode" href="https://geode-sdk.org/" rel="noopener" target="_blank"><img class="logo" src="img/geode-logo-white.png" alt="" width="20" height="20">Pobierz Geode</a>
@@ -392,12 +457,11 @@
               <source src="img/gdps-krok-1.webm" type="video/webm">
               <source src="img/gdps-krok-1.mp4" type="video/mp4">
             </video>
-            <button class="clip-toggle" type="button" aria-label="Zatrzymaj nagranie"><svg class="i" aria-hidden="true"><use href="icons.svg#pause"></use></svg></button>
           </figure>
         </li>
         <li>
           <div class="step-text">
-            <h4><svg class="i" aria-hidden="true"><use href="icons.svg#magnifying-glass"></use></svg>Pobierz GDPS Switcher</h4>
+            <h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#magnifying-glass"></use></svg>Pobierz GDPS Switcher</h4>
             <p>Uruchom grę i kliknij nowy przycisk Geode w dolnym rzędzie menu. Przejdź do zakładki <b>Download</b>, wyszukaj <b>GDPS</b> i przy <b>GDPS Switcher</b> kliknij <b>Get</b>. Na koniec kliknij <b>Restart Now</b>, żeby gra uruchomiła się ponownie.</p>
           </div>
           <figure class="shot">
@@ -405,26 +469,24 @@
               <source src="img/gdps-krok-2.webm" type="video/webm">
               <source src="img/gdps-krok-2.mp4" type="video/mp4">
             </video>
-            <button class="clip-toggle" type="button" aria-label="Zatrzymaj nagranie"><svg class="i" aria-hidden="true"><use href="icons.svg#pause"></use></svg></button>
           </figure>
         </li>
         <li>
           <div class="step-text">
-            <h4><svg class="i" aria-hidden="true"><use href="icons.svg#plus-circle"></use></svg>Dodaj nasz serwer</h4>
+            <h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#plus-circle"></use></svg>Dodaj nasz serwer</h4>
             <p>Kliknij przycisk GDPS Switchera w dolnym rzędzie menu, a potem <b>New</b> w prawym dolnym rogu. W polu <b>Server Name</b> wpisz nazwę, np. Entuzjaści Hopkostki, w <b>Server URL</b> wklej adres serwera i kliknij <b>Save</b>.</p>
-            <button class="btn" type="button" data-copy="#gdps-url"><svg class="i" aria-hidden="true"><use href="icons.svg#copy"></use></svg><span>Kopiuj adres</span></button>
+            <button class="btn" type="button" data-copy="#gdps-url"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#copy"></use></svg><span>Kopiuj adres</span></button>
           </div>
           <figure class="shot">
             <video muted loop playsinline preload="none" width="600" height="338" poster="img/gdps-krok-3.webp" aria-label="Nagranie: przycisk GDPS Switchera w menu gry, przycisk New i dodanie serwera z nazwą i adresem">
               <source src="img/gdps-krok-3.webm" type="video/webm">
               <source src="img/gdps-krok-3.mp4" type="video/mp4">
             </video>
-            <button class="clip-toggle" type="button" aria-label="Zatrzymaj nagranie"><svg class="i" aria-hidden="true"><use href="icons.svg#pause"></use></svg></button>
           </figure>
         </li>
         <li class="plain">
           <div class="step-text">
-            <h4><svg class="i" aria-hidden="true"><use href="icons.svg#user-circle"></use></svg>Załóż konto</h4>
+            <h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#user-circle"></use></svg>Załóż konto</h4>
             <p>Konto na naszym serwerze jest osobne. Załóż je w grze tak samo jak na zwykłym Geometry Dash i gotowe.</p>
           </div>
         </li>
@@ -432,11 +494,11 @@
 
       <div class="card help">
         <div>
-          <h3><svg class="i" aria-hidden="true"><use href="icons.svg#lifebuoy"></use></svg>Dobrze wiedzieć</h3>
+          <h3><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#lifebuoy"></use></svg>Dobrze wiedzieć</h3>
           <ul class="tips">
-            <li><svg class="i" aria-hidden="true"><use href="icons.svg#check-circle"></use></svg><span>Wklej adres w całości, razem z <code translate="no">https://</code> na początku.</span></li>
-            <li><svg class="i" aria-hidden="true"><use href="icons.svg#check-circle"></use></svg><span>Serwer działa na GDPSFH, darmowym hostingu prywatnych serwerów Geometry Dash.</span></li>
-            <li><svg class="i" aria-hidden="true"><use href="icons.svg#check-circle"></use></svg><span>Coś nie działa? Zapytaj na <span class="ch">#chat-gdps</span> albo otwórz ticket na <span class="ch">#wyślij-ticket</span>. Na kanale z instrukcją nie da się pisać.</span></li>
+            <li><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#check-circle"></use></svg><span>Wklej adres w całości, razem z <code translate="no">https://</code> na początku.</span></li>
+            <li><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#check-circle"></use></svg><span>Serwer działa na GDPSFH, darmowym hostingu prywatnych serwerów Geometry Dash.</span></li>
+            <li><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#check-circle"></use></svg><span>Coś nie działa? Zapytaj na <span class="ch">#chat-gdps</span> albo otwórz ticket na <span class="ch">#wyślij-ticket</span>. Na kanale z instrukcją nie da się pisać.</span></li>
           </ul>
         </div>
         <div class="help-cta">
@@ -458,42 +520,42 @@
       <section class="rule-group" aria-labelledby="rules-1">
         <h3 id="rules-1">Zasady podstawowe</h3>
         <ul class="rule-grid">
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#book-open-text"></use></svg>ToS Discorda</h4><p>Obowiązują <a href="https://discord.com/terms" rel="noopener" target="_blank">Warunki korzystania</a> i <a href="https://discord.com/guidelines" rel="noopener" target="_blank">Wytyczne społeczności</a> Discorda.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#user-switch"></use></svg>Unikanie kar</h4><p>Nie omijaj AutoModa (zamiana liter, kropki w słowach), nie wychodź z serwera przed karą i nie używaj alt-kont. Kara to co najmniej 14 dni bana, a za alt-konto po banie dostajesz permbana na wszystkie konta.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#warning-octagon"></use></svg>Działania nielegalne</h4><p>Zero tolerancji dla treści niezgodnych z prawem lub krzywdzących innych, na czacie, na VC i w DM do członków.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#eye-slash"></use></svg>Prywatność</h4><p>Nie udostępniaj cudzych danych (imię i nazwisko, adres, zdjęcia, numer, szkoła) bez zgody i nie próbuj ich wyciągać. Nękanie członków poza serwerem też jest karane.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#prohibit"></use></svg>Nienawiść</h4><p>Zakaz symboli nienawiści (swastyka, flaga Konfederacji Stanów Ameryki itp.) oraz treści rasistowskich, seksistowskich i innych fobicznych, także jako „żart”. Dotyczy serwera i DM.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#warning-circle"></use></svg>NSFW i gore</h4><p>Zakaz porno, erotyki i drastycznych treści (obrazków, gifów, filmów i opisów) na każdym kanale i VC. Nicki, avatary i statusy muszą być SFW. Za przypadek „na granicy” jest ostrzeżenie, za jednoznaczne NSFW albo gore permban.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#bug"></use></svg>Niebezpieczne pliki</h4><p>Zakaz wirusów, grabberów IP i tokenów, fałszywych linków („darmowe Nitro”) i scamów.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#shield-warning"></use></svg>Cheaty i piractwo</h4><p>Nie udostępniaj cheatów, poradników do nich ani pirackich linków. Rozmowy o bugach i glitchach są OK.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#mask-happy"></use></svg>Podszywanie się</h4><p>Nie podszywaj się pod moderację, innych użytkowników ani znane osoby.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#book-open-text"></use></svg>ToS Discorda</h4><p>Obowiązują <a href="https://discord.com/terms" rel="noopener" target="_blank">Warunki korzystania</a> i <a href="https://discord.com/guidelines" rel="noopener" target="_blank">Wytyczne społeczności</a> Discorda.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#user-switch"></use></svg>Unikanie kar</h4><p>Nie omijaj AutoModa (zamiana liter, kropki w słowach), nie wychodź z serwera przed karą i nie używaj alt-kont. Kara to co najmniej 14 dni bana, a za alt-konto po banie dostajesz permbana na wszystkie konta.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#warning-octagon"></use></svg>Działania nielegalne</h4><p>Zero tolerancji dla treści niezgodnych z prawem lub krzywdzących innych, na czacie, na VC i w DM do członków.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#eye-slash"></use></svg>Prywatność</h4><p>Nie udostępniaj cudzych danych (imię i nazwisko, adres, zdjęcia, numer, szkoła) bez zgody i nie próbuj ich wyciągać. Nękanie członków poza serwerem też jest karane.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#prohibit"></use></svg>Nienawiść</h4><p>Zakaz symboli nienawiści (swastyka, flaga Konfederacji Stanów Ameryki itp.) oraz treści rasistowskich, seksistowskich i innych fobicznych, także jako „żart”. Dotyczy serwera i DM.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#warning-circle"></use></svg>NSFW i gore</h4><p>Zakaz porno, erotyki i drastycznych treści (obrazków, gifów, filmów i opisów) na każdym kanale i VC. Nicki, avatary i statusy muszą być SFW. Za przypadek „na granicy” jest ostrzeżenie, za jednoznaczne NSFW albo gore permban.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#bug"></use></svg>Niebezpieczne pliki</h4><p>Zakaz wirusów, grabberów IP i tokenów, fałszywych linków („darmowe Nitro”) i scamów.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#shield-warning"></use></svg>Cheaty i piractwo</h4><p>Nie udostępniaj cheatów, poradników do nich ani pirackich linków. Rozmowy o bugach i glitchach są OK.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#mask-happy"></use></svg>Podszywanie się</h4><p>Nie podszywaj się pod moderację, innych użytkowników ani znane osoby.</p></li>
         </ul>
       </section>
       <section class="rule-group" aria-labelledby="rules-2">
         <h3 id="rules-2">Zachowanie na serwerze</h3>
         <ul class="rule-grid">
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#chats-circle"></use></svg>Spam</h4><p>Nie zalewaj kanałów powtarzanymi wiadomościami, ścianami tekstu, łańcuchami reakcji ani memami poza kanałami do tego przeznaczonymi.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#megaphone"></use></svg>Reklama</h4><p>Bez zgody moderacji nie reklamuj serwerów, stron ani usług, ani na serwerze, ani w DM. Zaproszenie, o które ktoś sam poprosił, nie jest reklamą.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#at"></use></svg>Pingowanie</h4><p>Nie pinguj bez powodu osób ani ról i nie rób ghost pingów (ping i od razu usunięcie). Moderację oznaczaj, gdy coś wymaga reakcji. W razie wątpliwości lepiej oznaczyć.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#handshake"></use></svg>Szacunek</h4><p>Nie prowokuj, nie wyzywaj i nie dokuczaj celowo, także w DM. Czarny humor jest OK, dopóki nie celuje w konkretną osobę albo grupę. Jeśli ktoś prosi o spokój, odpuść.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#scales"></use></svg>Polityka i religia</h4><p>Nie prowadzimy o nich dyskusji. Luźna wzmianka to nie naruszenie, ale gdy moderator poprosi o zmianę tematu, zmień go.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#smiley-angry"></use></svg>Przekleństwa</h4><p>Z umiarem: nie co drugie słowo i nigdy do obrażania innych.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#speaker-high"></use></svg>Głośne i crashujące pliki</h4><p>Głośne filmiki (earrape) wrzucaj w spoilerze z dopiskiem „⚠️ głośne”, a crashujące pliki w spoilerze z „⚠️ crash”. Za nieoznaczony głośny film jest upomnienie, za nieoznaczony crash ban.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#microphone"></use></svg>Kanały głosowe</h4><p>Nie krzycz i nie zagłuszaj innych. Voice changery, soundboard i bindy są OK, dopóki nikomu nie przeszkadzają. Gdy moderator poprosi, wyłącz je.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#text-aa"></use></svg>Nicki</h4><p>Muszą być czytelne i dać się oznaczyć: bez niewidocznych znaków, samych symboli i zalgo.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#hash"></use></svg>Kanały</h4><p>Pisz na temat kanału. Do czego służy, przeczytasz w jego opisie.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#hand-palm"></use></svg>Mini-moderowanie</h4><p>Nie karz innych na własną rękę. Możesz kogoś uprzejmie upomnieć, a gdy to nie pomaga, oznacz moderatora.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#chats-circle"></use></svg>Spam</h4><p>Nie zalewaj kanałów powtarzanymi wiadomościami, ścianami tekstu, łańcuchami reakcji ani memami poza kanałami do tego przeznaczonymi.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#megaphone"></use></svg>Reklama</h4><p>Bez zgody moderacji nie reklamuj serwerów, stron ani usług, ani na serwerze, ani w DM. Zaproszenie, o które ktoś sam poprosił, nie jest reklamą.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#at"></use></svg>Pingowanie</h4><p>Nie pinguj bez powodu osób ani ról i nie rób ghost pingów (ping i od razu usunięcie). Moderację oznaczaj, gdy coś wymaga reakcji. W razie wątpliwości lepiej oznaczyć.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#handshake"></use></svg>Szacunek</h4><p>Nie prowokuj, nie wyzywaj i nie dokuczaj celowo, także w DM. Czarny humor jest OK, dopóki nie celuje w konkretną osobę albo grupę. Jeśli ktoś prosi o spokój, odpuść.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#scales"></use></svg>Polityka i religia</h4><p>Nie prowadzimy o nich dyskusji. Luźna wzmianka to nie naruszenie, ale gdy moderator poprosi o zmianę tematu, zmień go.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#smiley-angry"></use></svg>Przekleństwa</h4><p>Z umiarem: nie co drugie słowo i nigdy do obrażania innych.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#speaker-high"></use></svg>Głośne i crashujące pliki</h4><p>Głośne filmiki (earrape) wrzucaj w spoilerze z dopiskiem „⚠️ głośne”, a crashujące pliki w spoilerze z „⚠️ crash”. Za nieoznaczony głośny film jest upomnienie, za nieoznaczony crash ban.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#microphone"></use></svg>Kanały głosowe</h4><p>Nie krzycz i nie zagłuszaj innych. Voice changery, soundboard i bindy są OK, dopóki nikomu nie przeszkadzają. Gdy moderator poprosi, wyłącz je.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#text-aa"></use></svg>Nicki</h4><p>Muszą być czytelne i dać się oznaczyć: bez niewidocznych znaków, samych symboli i zalgo.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#hash"></use></svg>Kanały</h4><p>Pisz na temat kanału. Do czego służy, przeczytasz w jego opisie.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#hand-palm"></use></svg>Mini-moderowanie</h4><p>Nie karz innych na własną rękę. Możesz kogoś uprzejmie upomnieć, a gdy to nie pomaga, oznacz moderatora.</p></li>
         </ul>
       </section>
       <section class="rule-group" aria-labelledby="rules-3">
         <h3 id="rules-3">Moderacja i kary</h3>
         <ul class="rule-grid">
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#shield-check"></use></svg>Uprawnienia</h4><p>Moderacja może upominać, dawać timeout, wyrzucać i banować, także za szkodliwe zachowania, których regulamin wprost nie opisuje.</p></li>
-          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg#ticket"></use></svg>Odwołania</h4><p>Nie zgadzasz się z karą? Otwórz ticket lub napisz do administracji. Kłótnie o kary na kanałach publicznych mogą skończyć się kolejną karą.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#shield-check"></use></svg>Uprawnienia</h4><p>Moderacja może upominać, dawać timeout, wyrzucać i banować, także za szkodliwe zachowania, których regulamin wprost nie opisuje.</p></li>
+          <li><h4><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#ticket"></use></svg>Odwołania</h4><p>Nie zgadzasz się z karą? Otwórz ticket lub napisz do administracji. Kłótnie o kary na kanałach publicznych mogą skończyć się kolejną karą.</p></li>
         </ul>
       </section>
       <section class="card tariff" aria-labelledby="tariff-h">
-        <h3 id="tariff-h"><svg class="i" aria-hidden="true"><use href="icons.svg#gavel"></use></svg>Taryfikator kar</h3>
+        <h3 id="tariff-h"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#gavel"></use></svg>Taryfikator kar</h3>
         <ol class="ladder">
           <li style="--t: 0%"><b>1 warn</b><span>wpis do historii</span></li>
           <li style="--t: 25%"><b>2 warny</b><span>timeout 1 h</span></li>
@@ -530,13 +592,16 @@
 
   </main>
 
+  <div class="page-scan" aria-hidden="true" data-rb="Scanner" data-from=".site-foot" data-lift="380" data-props='{"color1":"var(--accent)","color2":"var(--accent-2)","color3":"#e6fdff","speed":0.5,"sweepSpeed":0.25,"sweepWidth":1.6,"trail":0.5,"ripple":0.22,"bandDensity":11,"glow":0.8,"brightness":1.3,"scanDirection":"vertical","colorSpread":0.7,"scanline":true,"scanlineIntensity":0.5,"mouseInteraction":true,"clickEffect":"ping","dpr":1.5}'></div>
+
   <footer class="site-foot">
     <div class="wrap">
       <span translate="no">© <span data-year>2026</span> Entuzjaści Hopkostki</span>
       <nav aria-label="Strony">
+        <a href="./">Strona główna</a>
         <a href="ranking">Ranking poziomów</a>
         <a href="event">Eventy serwera</a>
-        <a href="panel">Panel moderacji</a>
+        <a href="https://discord.gg/FuqNCJhVYs" rel="noopener">Serwer na Discordzie</a>
       </nav>
     </div>
   </footer>
@@ -544,7 +609,7 @@
   <script src="vendor/gsap.min.js"></script>
   <script src="vendor/ScrollTrigger.min.js"></script>
   <script src="vendor/lenis.min.js"></script>
-  <script src="motion.js?v=3f49ad9"></script>
+  <script src="motion.js?v=55ac747"></script>
   <script>
     'use strict';
     const BASE = ['localhost', '127.0.0.1'].includes(location.hostname)
@@ -661,12 +726,12 @@
           getSelection().addRange(range);
         }
         label.textContent = ok ? 'Skopiowano' : 'Zaznaczono, skopiuj Ctrl+C';
-        use.setAttribute('href', `icons.svg#${ok ? 'check' : 'copy'}`);
+        use.setAttribute('href', `icons.svg?v=55ac747#${ok ? 'check' : 'copy'}`);
         $('#copy-status').textContent = ok ? 'Adres serwera skopiowany.' : 'Adres serwera zaznaczony.';
         clearTimeout(btn.resetTimer);
         btn.resetTimer = setTimeout(() => {
           label.textContent = 'Kopiuj adres';
-          use.setAttribute('href', 'icons.svg#copy');
+          use.setAttribute('href', 'icons.svg?v=55ac747#copy');
         }, 2400);
       });
     });
@@ -701,15 +766,26 @@
       return null;
     }
     const clips = FILMY.map(clipOf).filter(Boolean).slice(0, 3);
-    if (clips.length) {
+    // Wolne miejsca (do trzech) zajmują karty z logo GD, w których kostka co chwilę skacze, z linkiem do profilu
+    // na TikToku; kolory: cyjan i czerwień TikToka, zieleń GD.
+    const PROFILE = 'https://www.tiktok.com/@entuzjaci.hopkost';
+    const gdLogo = $('.chan-gd .gd-logo')?.outerHTML.replace(' gd-art', '') ?? '';
+    const soon = (i) => `
+        <li>
+          <article class="card clip clip-soon" style="--c: ${['#25f4ee', '#8cf05e', '#fe2c55'][i % 3]}">
+            <a class="clip-frame soon-frame" href="${PROFILE}" rel="noopener" target="_blank" tabindex="-1" aria-hidden="true">${gdLogo}<span translate="no">@entuzjaci.hopkost</span></a>
+            <a class="clip-link" href="${PROFILE}" rel="noopener" target="_blank"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#tiktok-logo"></use></svg>Zobacz na TikToku</a>
+          </article>
+        </li>`;
+    {
       const reel = $('#reel');
       reel.innerHTML = clips.map((c, i) => `
         <li>
           <article class="card clip">
             <div class="clip-frame"><iframe data-src="${esc(c.src)}" title="Film ${i + 1} na ${c.site}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-            <a class="clip-link" href="${esc(c.url)}" rel="noopener" target="_blank"><svg class="i" aria-hidden="true"><use href="icons.svg#${c.icon}"></use></svg>Otwórz na ${c.site}</a>
+            <a class="clip-link" href="${esc(c.url)}" rel="noopener" target="_blank"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#${c.icon}"></use></svg>Otwórz na ${c.site}</a>
           </article>
-        </li>`).join('');
+        </li>`).join('') + Array.from({ length: 3 - clips.length }, (_, i) => soon(clips.length + i)).join('');
       reel.hidden = false;
       const load = () => reel.querySelectorAll('iframe[data-src]').forEach((f) => { f.src = f.dataset.src; f.removeAttribute('data-src'); });
       if (!('IntersectionObserver' in window)) load();
@@ -723,33 +799,72 @@
       }
     }
 
-    // ---------- Nagrania przy krokach: grają, gdy są na ekranie (wczytują się dopiero wtedy), stoją poza nim. Przycisk
-    // w rogu zatrzymuje i wznawia (wybór zostaje). Przy ograniczonym ruchu startują zatrzymane. ----------
+    // ---------- Nagrania przy krokach: grają, gdy są na ekranie (wczytują się dopiero wtedy), stoją poza nim. Pasek na
+    // dole: przycisk pauza/odtwórz (wybór zostaje), postęp i czas do końca nagrania. Klik w nagranie działa jak przycisk.
+    // Przy ograniczonym ruchu startują zatrzymane. ----------
     document.querySelectorAll('.shot').forEach((shot) => {
       const video = shot.querySelector('video');
-      const btn = shot.querySelector('.clip-toggle');
+      const bar = document.createElement('div');
+      bar.className = 'clip-bar';
+      bar.innerHTML = '<button class="clip-toggle" type="button"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#play"></use></svg></button><span class="clip-track" aria-hidden="true"><i></i></span><span class="clip-time" aria-hidden="true"></span>';
+      shot.append(bar);
+      const btn = bar.querySelector('.clip-toggle');
+      const fill = bar.querySelector('.clip-track i');
+      const time = bar.querySelector('.clip-time');
       let held = reduceMotion.matches;
       let seen = false;
+      let raf = 0;
       const show = (playing) => {
-        shot.classList.toggle('paused', !playing);
         btn.setAttribute('aria-label', playing ? 'Zatrzymaj nagranie' : 'Odtwórz nagranie');
-        btn.querySelector('use').setAttribute('href', `icons.svg#${playing ? 'pause' : 'play'}`);
+        btn.querySelector('use').setAttribute('href', `icons.svg?v=55ac747#${playing ? 'pause' : 'play'}`);
       };
+      // Postęp co klatkę, a czas do końca w pełnych sekundach (np. -0:04), zmieniany tylko, gdy się zmieni.
+      const paint = () => {
+        const d = video.duration;
+        if (!(d > 0)) return;
+        fill.style.transform = `scaleX(${Math.min(1, video.currentTime / d)})`;
+        const left = Math.max(0, Math.ceil(d - video.currentTime - 0.05));
+        const text = `-${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+        if (time.textContent !== text) time.textContent = text;
+      };
+      const tick = () => { paint(); raf = requestAnimationFrame(tick); };
       const run = () => { if (!held && seen) video.play().catch(() => show(false)); };
-      video.addEventListener('play', () => show(true));
-      video.addEventListener('pause', () => show(false));
-      show(false);
-      btn.addEventListener('click', () => {
+      const toggle = () => {
         held = !video.paused;
         if (held) video.pause();
         else video.play().catch(() => show(false));
-      });
+      };
+      video.addEventListener('play', () => { show(true); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); });
+      video.addEventListener('pause', () => { show(false); cancelAnimationFrame(raf); paint(); });
+      video.addEventListener('loadedmetadata', paint);
+      show(false);
+      btn.addEventListener('click', toggle);
+      video.addEventListener('click', toggle);
       new IntersectionObserver(([entry]) => {
         seen = entry.isIntersecting;
         if (seen) run();
-        else if (!video.paused) { video.pause(); shot.classList.remove('paused'); }
+        else if (!video.paused) video.pause();
       }, { threshold: 0.35 }).observe(video);
     });
+
+    // ---------- Logo GD w karcie Geometry Dash: przy najechaniu (albo dotknięciu) kostka skacze jak w grze, z obrotem
+    // o 180°, i zostaje obrócona; kolejny skok zaczyna od tego obrotu. Skok zawsze kończy się do końca. ----------
+    {
+      const cube = $('.chan-gd .gd-cube');
+      let spin = 0;
+      let busy = false;
+      $('.chan-gd')?.addEventListener('pointerenter', () => {
+        if (busy || reduceMotion.matches || !cube?.animate) return;
+        busy = true;
+        const from = spin;
+        spin += 180;
+        cube.animate([
+          { transform: `rotate(${from}deg)`, easing: 'cubic-bezier(0.2, 0.6, 0.35, 1)' },
+          { transform: `translateY(-170px) rotate(${from + 90}deg)`, easing: 'cubic-bezier(0.65, 0, 0.8, 0.4)' },
+          { transform: `rotate(${spin}deg)` },
+        ], { duration: 640, fill: 'forwards' }).onfinish = () => { busy = false; };
+      });
+    }
 
     document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
 
@@ -761,7 +876,7 @@
       intro: '.hero .lead, .info-tabs, .panel:not([hidden]) > .panel-head',
       headings: '#o-nas .sub, .media-head h3',
       reveal: '.chan-grid > li, .media-head p',
-      spot: '.card:not(.clip), .steps > li, .rule-grid > li',
+      spot: '.server, .help, .tariff, .steps > li, .rule-grid > li',
       tilt: '.deck .social',
     });
 
@@ -824,6 +939,8 @@
       Motion.refresh();
     }
   </script>
-  <script src="particles.js?v=3f49ad9" defer></script>
+  <script src="particles.js?v=55ac747" defer></script>
+  <script src="rb.js?v=55ac747" defer></script>
+  <script src="rb-scanner.js?v=55ac747" defer></script>
 </body>
 </html>
