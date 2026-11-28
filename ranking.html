@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site.css?v=55ac747">
+  <link rel="stylesheet" href="site.css?v=2935606">
   <link rel="stylesheet" href="vendor/lenis.css">
   <style>
     /* Kolory, fonty, tło i górny pasek: site.css. Tu tylko nazwy używane przez tę stronę. */
@@ -345,7 +345,9 @@
 
     /* ---------- Boczny panel ---------- */
     .side { display: grid; gap: 16px; }
-    @media (min-width: 980px) { .side { position: sticky; top: 88px; } }
+    /* Przyklejony, ale nigdy ucięty: niższy od ekranu trzyma się 88 px od góry; wyższy jedzie razem z rankingiem,
+       aż pokaże się jego dół, i wtedy staje 16 px nad dolną krawędzią (--side-top liczy skrypt pod panelem). */
+    @media (min-width: 980px) { .side { position: sticky; top: var(--side-top, 88px); } }
     .info { display: grid; gap: 16px; }
     .card { padding: 24px 24px; border: 1px solid var(--panel-edge); border-radius: var(--radius); background: var(--panel); box-shadow: var(--panel-shadow); }
     .card h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; font-size: var(--fs-base); }
@@ -981,9 +983,9 @@
     <div class="wrap">
       <a class="site-brand" href="./" translate="no"><img src="img/icon.webp" alt="" width="32" height="32"><span>Entuzjaści Hopkostki</span></a>
       <ul class="site-links">
-        <li><a href="ranking" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#trophy-fill"></use></svg>Ranking</a></li>
-        <li><a href="event"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#calendar-dots"></use></svg>Eventy</a></li>
-        <li><a href="informacje"><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#info"></use></svg><span class="nav-long">Informacje</span><span class="nav-short">Info</span></a></li>
+        <li><a href="ranking" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#trophy-fill"></use></svg>Ranking</a></li>
+        <li><a href="event"><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#calendar-dots"></use></svg>Eventy</a></li>
+        <li><a href="informacje"><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#info"></use></svg><span class="nav-long">Informacje</span><span class="nav-short">Info</span></a></li>
         <li><a class="nav-join" href="https://discord.gg/FuqNCJhVYs" rel="noopener">Dołącz</a></li>
       </ul>
     </div>
@@ -1050,12 +1052,12 @@
         <section class="profile" id="profile" hidden aria-label="Profil" data-lenis-prevent></section>
         <div class="info">
           <section class="card" id="card-highlights" hidden>
-            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#calendar-dots"></use></svg>Rankingi tygodnia i miesiąca</h2>
+            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#calendar-dots"></use></svg>Rankingi tygodnia i miesiąca</h2>
             <dl class="kv" id="countdowns"></dl>
             <p id="highlights-text"></p>
           </section>
           <section class="card" id="card-archive" hidden>
-            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#trophy"></use></svg>Poprzedni zwycięzcy</h2>
+            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#trophy"></use></svg>Poprzedni zwycięzcy</h2>
             <div class="seg" role="tablist" aria-label="Archiwum">
               <button type="button" role="tab" data-archive="weeks" aria-selected="true">Tygodnie</button>
               <button type="button" role="tab" data-archive="months" aria-selected="false">Miesiące</button>
@@ -1064,15 +1066,15 @@
             <ol class="archive" id="archive-list"></ol>
           </section>
           <section class="card" id="card-xp" hidden>
-            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#lightning"></use></svg>Jak zdobywać XP</h2>
+            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#lightning"></use></svg>Jak zdobywać XP</h2>
             <ul class="ways" id="ways"></ul>
           </section>
           <section class="card" id="card-rewards" hidden>
-            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#gift"></use></svg>Nagrody za poziomy</h2>
+            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#gift"></use></svg>Nagrody za poziomy</h2>
             <ul class="rewards" id="rewards"></ul>
           </section>
           <section class="card">
-            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#terminal-window"></use></svg>Na Discordzie</h2>
+            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#terminal-window"></use></svg>Na Discordzie</h2>
             <div class="cmds">
               <div><code translate="no">/rank</code>Twoja karta poziomu</div>
               <div><code translate="no">/ranking</code>ranking na serwerze</div>
@@ -1080,11 +1082,20 @@
             </div>
           </section>
           <section class="card">
-            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#shield-check"></use></svg>Prywatność</h2>
+            <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#shield-check"></use></svg>Prywatność</h2>
             <p>Strona pokazuje pseudonim, avatar i statystyki aktywności osób, które zdobyły XP na serwerze. Nie chcesz tu być? Wpisz na serwerze <code translate="no">/prywatnosc</code> i wybierz <b>Ukryj mnie</b>. Twoje miejsce zostanie jako „Ukryta osoba”, bez pseudonimu, avatara i profilu.</p>
           </section>
         </div>
       </aside>
+      <script>
+        (() => {
+          const side = document.getElementById('side');
+          const fit = () => side.style.setProperty('--side-top', `${Math.min(88, Math.round(window.innerHeight - side.offsetHeight - 16))}px`);
+          fit();
+          if ('ResizeObserver' in window) new ResizeObserver(fit).observe(side);
+          addEventListener('resize', fit);
+        })();
+      </script>
     </div>
     <div class="backdrop" id="backdrop" hidden></div>
 
@@ -1106,7 +1117,7 @@
 
   <script>
     'use strict';
-    const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=55ac747#${name}"></use></svg>`;
+    const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#${name}"></use></svg>`;
     const BASE = ['localhost', '127.0.0.1'].includes(location.hostname)
       ? 'public'
       : 'https://ucjmbdogtzztrkorqzjq.supabase.co/functions/v1/hopkostki-bot/panel/public';
@@ -14833,7 +14844,7 @@
       requestAnimationFrame(() => requestAnimationFrame(() => tabs.classList.add('ink-ready')));
     })();
   </script>
-  <script src="motion.js?v=55ac747"></script>
+  <script src="motion.js?v=2935606"></script>
   <script>
     // Ruch jak na stronie głównej (motion.js): baner zwija się do kolumny przy przewijaniu, tytuł wjeżdża
     // słowo po słowie, liczby w nagłówku odliczają, lista i karty z boku wjeżdżają od dołu (React Bits).
@@ -14846,9 +14857,9 @@
       tilt: '.top3 .top',
     });
   </script>
-  <script src="particles.js?v=55ac747" defer></script>
-  <script src="rb.js?v=55ac747" defer></script>
-  <script src="rb-pillar.js?v=55ac747" defer></script>
-  <script src="rb-scanner.js?v=55ac747" defer></script>
+  <script src="particles.js?v=2935606" defer></script>
+  <script src="rb.js?v=2935606" defer></script>
+  <script src="rb-pillar.js?v=2935606" defer></script>
+  <script src="rb-scanner.js?v=2935606" defer></script>
 </body>
 </html>
