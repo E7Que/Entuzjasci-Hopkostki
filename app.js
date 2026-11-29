@@ -1,7 +1,7 @@
 'use strict';
 
 // Ikona z panel/public/icons.svg (Phosphor, zobacz skill „icons”); emoji w interfejsie panelu nie używamy.
-const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#${name}"></use></svg>`;
+const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=c3b20c2#${name}"></use></svg>`;
 
 // ---------- Stałe ----------
 const MINUTE = 60_000;
@@ -23,7 +23,7 @@ const RULE_ACTIONS = { alert: 'Alert', timeout: 'Timeout', kick: 'Kick', ban: 'B
 const PLACEHOLDERS = ['{uzytkownik}', '{nick}', '{moderator}', '{moderatorNick}', '{powod}', '{czas}', '{serwer}', '{sprawa}', '{typ}'];
 const ACTIVITY_LABELS = { custom: 'Własny opis', playing: 'Gra w', listening: 'Słucha', watching: 'Ogląda', competing: 'Rywalizuje w' };
 const PRESENCE_PLACEHOLDERS = ['{czlonkowie}', '{online}', '{serwer}', '{ostrzezenia}', '{sprawy}'];
-const VIEWS = ['pulpit', 'ustawienia', 'uprawnienia', 'czlonkowie', 'logi', 'bump', 'spolecznosc', 'automod', 'poziomy', 'eventy', 'tickety', 'glosowe', 'wiadomosci', 'serwerinfo', 'embedy', 'ostrzezenia', 'sprawy', 'bany', 'dostep'];
+const VIEWS = ['pulpit', 'statystyki', 'ustawienia', 'uprawnienia', 'czlonkowie', 'logi', 'bump', 'spolecznosc', 'automod', 'poziomy', 'eventy', 'tickety', 'glosowe', 'wiadomosci', 'serwerinfo', 'embedy', 'ostrzezenia', 'sprawy', 'bany', 'dostep'];
 const MEMBER_VARS = ['{uzytkownik}', '{nick}', '{serwer}', '{liczba}'];
 const TICKET_VARS = ['{uzytkownik}', '{nick}', '{numer}', '{typ}'];
 const BUMP_VARS = ['{uzytkownik}', '{nick}', '{liczba}', '{nastepny}', '{godzina}'];
@@ -368,7 +368,7 @@ function canEdit(view) {
 }
 const canSee = (view) => view !== 'dostep' || !state.me || state.me.full;
 // Części, w których prawie wszystko to dane z bota (bez dostępu nie ma czego pokazać).
-const DATA_VIEWS = ['sprawy', 'bany', 'wiadomosci'];
+const DATA_VIEWS = ['sprawy', 'bany', 'wiadomosci', 'statystyki'];
 const viewLabel = (view) => $(`#nav a[data-view="${view}"]`)?.textContent.trim() ?? view;
 
 function applyAccess() {
@@ -447,6 +447,7 @@ function route() {
   // Dane z bota tylko tam, gdzie wolno (inaczej bot i tak odmówi).
   const open = canEdit(state.view);
   if (state.view === 'pulpit') refreshStatus();
+  if (state.view === 'statystyki' && open) loadStats();
   if (state.view === 'ostrzezenia' && open) loadWarns();
   if (state.view === 'ustawienia') loadHistory();
   if (state.view === 'sprawy' && open) {
@@ -512,6 +513,660 @@ window.addEventListener('hashchange', () => {
   // Przycisk z /login otwarty w karcie, w której panel już działa (zmienia się tylko #, bez przeładowania).
   if (location.hash.startsWith('#login=')) boot();
   else route();
+});
+
+// ---------- Statystyki ----------
+// Wykresy w SVG pisane ręcznie (bez biblioteki), według skilla dataviz: wejścia w górę i wyjścia w dół od wspólnej
+// linii (jedna skala), liczba osób jako linia, aktywność jako słupki. Najechanie albo strzałki na wykresie pokazują
+// wartości; te same liczby są w tabeli pod wykresami. Kolory: zmienne --viz-* w style.css.
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const statsView = { range: '30', metric: 'messages', data: null, loading: false, refresh: null, frame: 0 };
+const memberLog = { kind: '', q: '', next: null, rows: [], loading: false, timer: null };
+const fmtNum = (n) => Number(n ?? 0).toLocaleString('pl-PL');
+const fmtHours = (h) => Number(h ?? 0).toLocaleString('pl-PL', { maximumFractionDigits: h >= 10 ? 0 : 1 });
+const keyDate = (key) => new Date(`${key}T12:00:00Z`);
+const dayText = (key, opts) => keyDate(key).toLocaleDateString('pl-PL', { timeZone: 'UTC', ...opts });
+const PREV_LABEL = { 7: 'poprzednich 7 dni', 30: 'poprzednich 30 dni', 90: 'poprzednich 90 dni', 365: 'poprzedniego roku' };
+const SOURCE_LABEL = { member: 'z listy członków', log: 'z logu', system: 'z wiadomości Discorda', invite: 'z zaproszeń' };
+const METRICS = {
+  messages: { unit: (n) => `${fmtNum(n)} ${plural(n, ['wiadomość', 'wiadomości', 'wiadomości'])} z XP`, axis: fmtNum },
+  voice: { unit: (n) => `${fmtHours(n)} h na głosowych`, axis: fmtHours },
+  active: { unit: (n) => `${fmtNum(n)} ${plural(n, ['aktywna osoba', 'aktywne osoby', 'aktywnych osób'])}`, axis: fmtNum },
+  onlineMax: { unit: (n) => `najwięcej online: ${fmtNum(n)}`, axis: fmtNum },
+};
+
+// Podpis przedziału: dzień („29 lis”), tydzień od poniedziałku albo miesiąc. long - do podpowiedzi i tabeli.
+function bucketLabel(key, unit, long = false) {
+  if (unit === 'month') return dayText(key, { month: long ? 'long' : 'short', year: 'numeric' });
+  if (unit === 'week') {
+    const end = new Date(keyDate(key).getTime() + 6 * DAY).toISOString().slice(0, 10);
+    return long ? `${dayText(key, { day: 'numeric', month: 'short' })} - ${dayText(end, { day: 'numeric', month: 'short', year: 'numeric' })}` : dayText(key, { day: 'numeric', month: 'short' });
+  }
+  return long ? dayText(key, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : dayText(key, { day: 'numeric', month: 'short' });
+}
+const dateOf = (ms) => new Date(ms).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
+
+function formatStay(ms) {
+  if (ms === null || ms === undefined) return '-';
+  if (ms < HOUR) return formatDuration(Math.max(1, Math.round(ms / MINUTE)), 'm');
+  if (ms < DAY) return formatDuration(Math.round(ms / HOUR), 'h');
+  if (ms < 60 * DAY) return formatDuration(Math.round(ms / DAY), 'd');
+  return formatDuration(Math.round(ms / (30 * DAY)), 'mo');
+}
+
+function svgEl(tag, attrs = {}, text) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [key, value] of Object.entries(attrs)) if (value !== null && value !== undefined) el.setAttribute(key, value);
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+// Krok osi: 1, 2 albo 5 razy potęga dziesięciu (dla liczb osób co najmniej 1).
+function niceStep(range, count = 4, min = 1) {
+  const raw = Math.max(range / count, min);
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const norm = raw / mag;
+  return Math.max(min, (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag);
+}
+// Słupek od linii bazowej y0 do y1: koniec z danymi zaokrąglony 4 px, przy linii bazowej prosto.
+function barPath(x, w, y0, y1) {
+  const h = Math.abs(y1 - y0);
+  if (h < 0.5) return '';
+  const r = Math.min(4, w / 2, h);
+  if (y1 < y0) return `M${x},${y0}V${y1 + r}A${r},${r} 0 0 1 ${x + r},${y1}H${x + w - r}A${r},${r} 0 0 1 ${x + w},${y1 + r}V${y0}Z`;
+  return `M${x},${y0}V${y1 - r}A${r},${r} 0 0 0 ${x + r},${y1}H${x + w - r}A${r},${r} 0 0 0 ${x + w},${y1 - r}V${y0}Z`;
+}
+// Które przedziały podpisać na osi X: tyle, ile się zmieści, zawsze z ostatnim (dziś).
+function xLabelEvery(n, width) {
+  const fit = Math.max(2, Math.floor(width / 64));
+  return Math.max(1, Math.ceil(n / fit));
+}
+
+// Wspólna obsługa podpowiedzi: najechanie, dotyk i strzałki na wykresie (fokus) pokazują ten sam przedział.
+function attachHover(box, { count, indexAt, show, hide }) {
+  let tip = $('.viz-tip', box);
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.className = 'viz-tip';
+    tip.hidden = true;
+    box.append(tip);
+  }
+  let active = -1;
+  const place = (i, x) => {
+    active = i;
+    tip.innerHTML = show(i);
+    tip.hidden = false;
+    const boxW = box.clientWidth;
+    const tipW = tip.offsetWidth;
+    let left = x + 14;
+    if (left + tipW > boxW) left = Math.max(0, x - tipW - 14);
+    tip.style.left = `${left}px`;
+    tip.style.top = '4px';
+  };
+  const off = () => {
+    active = -1;
+    tip.hidden = true;
+    hide();
+  };
+  box.onpointermove = (event) => {
+    const rect = box.getBoundingClientRect();
+    const i = indexAt(event.clientX - rect.left);
+    if (i < 0 || i >= count) return off();
+    place(i, event.clientX - rect.left);
+  };
+  box.onpointerleave = off;
+  box.onblur = off;
+  box.onfocus = () => place(count - 1, box.clientWidth - 20);
+  box.onkeydown = (event) => {
+    const keys = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity };
+    if (!(event.key in keys)) return;
+    event.preventDefault();
+    const step = keys[event.key];
+    const next = Number.isFinite(step) ? Math.min(count - 1, Math.max(0, (active < 0 ? count - 1 : active) + step)) : step < 0 ? 0 : count - 1;
+    place(next, Math.min(box.clientWidth - 20, Math.max(20, (next + 0.5) * (box.clientWidth / count))));
+  };
+  return { place, off };
+}
+
+function chartEmpty(box, text) {
+  box.innerHTML = `<div class="chart-empty">${esc(text)}</div>`;
+  box.removeAttribute('tabindex');
+  box.onpointermove = box.onpointerleave = box.onfocus = box.onblur = box.onkeydown = null;
+}
+
+// Wejścia (w górę) i wyjścia (w dół) w każdym przedziale, na jednej skali.
+function renderFlow(data) {
+  const box = $('#chart-flow');
+  const { series, unit } = data;
+  const n = series.length;
+  const W = Math.max(280, box.clientWidth || 640);
+  const H = 250;
+  const pad = { l: 34, r: 6, t: 18, b: 26 };
+  const plotW = W - pad.l - pad.r;
+  const plotH = H - pad.t - pad.b;
+  const joins = series.map((p) => p.joins);
+  const leaves = series.map((p) => (p.partialLeaves ? 0 : p.leaves));
+  const maxJ = Math.max(0, ...joins);
+  const maxL = Math.max(0, ...leaves);
+  if (!maxJ && !maxL) return chartEmpty(box, 'W tym okresie nikt nie wszedł ani nie wyszedł.');
+  const step = niceStep(maxJ + maxL, 5);
+  const top = Math.ceil(maxJ / step) * step || step;
+  const bottom = Math.ceil(maxL / step) * step;
+  const k = plotH / (top + bottom);
+  const y0 = pad.t + top * k;
+  const band = plotW / n;
+  const barW = Math.min(24, Math.max(2, band * 0.62));
+  const bx = (i) => pad.l + i * band + (band - barW) / 2;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': `Wejścia i wyjścia: ${fmtNum(data.totals.joins)} wejść, ${fmtNum(data.totals.leaves)} wyjść. Szczegóły w tabeli pod wykresami.` });
+  const grid = svgEl('g', { class: 'grid' });
+  for (let v = step; v <= top; v += step) {
+    const y = Math.round(y0 - v * k) + 0.5;
+    grid.append(svgEl('line', { x1: pad.l, x2: W - pad.r, y1: y, y2: y }));
+    svg.append(svgEl('text', { x: pad.l - 6, y: y + 4, 'text-anchor': 'end' }, fmtNum(v)));
+  }
+  for (let v = step; v <= bottom; v += step) {
+    const y = Math.round(y0 + v * k) + 0.5;
+    grid.append(svgEl('line', { x1: pad.l, x2: W - pad.r, y1: y, y2: y }));
+    svg.append(svgEl('text', { x: pad.l - 6, y: y + 4, 'text-anchor': 'end' }, fmtNum(v)));
+  }
+  svg.prepend(grid);
+  // Okres bez danych o wyjściach (przed pierwszym logiem): wyszarzony pas pod linią.
+  const noLeaves = series.findIndex((p) => !p.partialLeaves);
+  const gapEnd = noLeaves === -1 ? n : noLeaves;
+  if (gapEnd > 0 && bottom > 0) {
+    svg.append(svgEl('rect', { class: 'nodata', x: pad.l, y: y0 + 1, width: gapEnd * band, height: bottom * k - 1, rx: 4 }));
+    if (gapEnd * band > 150) svg.append(svgEl('text', { x: pad.l + 8, y: y0 + 16 }, 'brak danych o wyjściach'));
+  }
+  const bands = svgEl('g');
+  const bars = svgEl('g');
+  series.forEach((p, i) => {
+    bands.append(svgEl('rect', { class: 'hover-band', x: pad.l + i * band, y: pad.t, width: band, height: plotH, 'data-i': i }));
+    const up = barPath(bx(i), barW, y0 - 1, y0 - 1 - p.joins * k);
+    if (up) bars.append(svgEl('path', { class: `bar join${p.partialJoins ? ' partial' : ''}`, d: up }));
+    if (!p.partialLeaves) {
+      const down = barPath(bx(i), barW, y0 + 1, y0 + 1 + p.leaves * k);
+      if (down) bars.append(svgEl('path', { class: 'bar leave', d: down }));
+    }
+  });
+  svg.append(bands, bars);
+  svg.append(svgEl('line', { class: 'zero', x1: pad.l, x2: W - pad.r, y1: Math.round(y0) + 0.5, y2: Math.round(y0) + 0.5 }));
+  // Podpisy tylko przy największych wartościach - resztę mówią oś, podpowiedź i tabela.
+  const peakJ = joins.indexOf(maxJ);
+  if (maxJ > 0) svg.append(svgEl('text', { class: 'value', x: bx(peakJ) + barW / 2, y: y0 - 1 - maxJ * k - 5, 'text-anchor': 'middle' }, fmtNum(maxJ)));
+  const peakL = leaves.indexOf(maxL);
+  if (maxL > 0) svg.append(svgEl('text', { class: 'value', x: bx(peakL) + barW / 2, y: y0 + 1 + maxL * k + 13, 'text-anchor': 'middle' }, fmtNum(maxL)));
+  const every = xLabelEvery(n, plotW);
+  series.forEach((p, i) => {
+    if ((n - 1 - i) % every) return;
+    svg.append(svgEl('text', { x: pad.l + (i + 0.5) * band, y: H - 6, 'text-anchor': 'middle' }, bucketLabel(p.key, unit)));
+  });
+  box.innerHTML = '';
+  box.append(svg);
+  box.tabIndex = 0;
+  const bandEls = [...bands.children];
+  attachHover(box, {
+    count: n,
+    indexAt: (x) => Math.floor((x * (W / box.clientWidth) - pad.l) / band),
+    show: (i) => {
+      bandEls.forEach((el, j) => el.classList.toggle('on', j === i));
+      const p = series[i];
+      const joinRow = `<div class="t-row"><span class="key line join"></span><b>${fmtNum(p.joins)}</b><span>${plural(p.joins, ['wejście', 'wejścia', 'wejść'])}${p.partialJoins ? ' (tylko osoby, które zostały)' : ''}</span></div>`;
+      const leaveRow = p.partialLeaves
+        ? '<div class="t-row"><span class="key line leave"></span><span>wyjść: brak danych</span></div>'
+        : `<div class="t-row"><span class="key line leave"></span><b>${fmtNum(p.leaves)}</b><span>${plural(p.leaves, ['wyjście', 'wyjścia', 'wyjść'])}</span></div>`;
+      const net = !p.partialJoins && !p.partialLeaves ? `<div class="t-row"><span>bilans</span><b>${p.joins - p.leaves > 0 ? '+' : ''}${fmtNum(p.joins - p.leaves)}</b></div>` : '';
+      return `<div class="t-title">${esc(bucketLabel(p.key, unit, true))}</div>${joinRow}${leaveRow}${net}`;
+    },
+    hide: () => bandEls.forEach((el) => el.classList.remove('on')),
+  });
+}
+
+// Linia: liczba osób na koniec każdego przedziału (od kiedy wiadomo o wyjściach).
+function renderMembers(data) {
+  const box = $('#chart-members');
+  const { series, unit } = data;
+  const values = series.map((p) => p.members);
+  const known = values.filter((v) => v !== null);
+  if (!known.length) {
+    return chartEmpty(box, data.backfill.state === 'done' ? 'Liczba osób w czasie pojawi się, gdy bot zapisze pierwsze wyjścia.' : 'Liczba osób w czasie pojawi się, gdy wczyta się historia wejść i wyjść.');
+  }
+  const W = Math.max(260, box.clientWidth || 400);
+  const H = 200;
+  const pad = { l: 40, r: 34, t: 16, b: 26 };
+  const plotW = W - pad.l - pad.r;
+  const plotH = H - pad.t - pad.b;
+  const min = Math.min(...known);
+  const max = Math.max(...known);
+  const step = niceStep(Math.max(1, max - min), 4);
+  let lo = Math.floor(min / step) * step;
+  let hi = Math.ceil(max / step) * step;
+  if (lo === hi) hi = lo + step;
+  if (hi - max < step / 4) hi += step;
+  if (min - lo < step / 4 && lo >= step) lo -= step;
+  const n = series.length;
+  const x = (i) => pad.l + (n === 1 ? plotW / 2 : (i * plotW) / (n - 1));
+  const y = (v) => pad.t + plotH - ((v - lo) / (hi - lo)) * plotH;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': `Liczba osób na serwerze: teraz ${fmtNum(known.at(-1))}. Szczegóły w tabeli pod wykresami.` });
+  const grid = svgEl('g', { class: 'grid' });
+  for (let v = lo; v <= hi + 0.001; v += step) {
+    const yy = Math.round(y(v)) + 0.5;
+    grid.append(svgEl('line', { x1: pad.l, x2: W - pad.r, y1: yy, y2: yy }));
+    svg.append(svgEl('text', { x: pad.l - 6, y: yy + 4, 'text-anchor': 'end' }, fmtNum(v)));
+  }
+  svg.append(grid);
+  let d = '';
+  let pen = false;
+  values.forEach((v, i) => {
+    if (v === null) {
+      pen = false;
+      return;
+    }
+    d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+    pen = true;
+  });
+  svg.append(svgEl('path', { class: 'line', d }));
+  const last = values.length - 1 - [...values].reverse().findIndex((v) => v !== null);
+  const first = values.findIndex((v) => v !== null);
+  svg.append(svgEl('circle', { class: 'dot', cx: x(last), cy: y(values[last]), r: 4 }));
+  svg.append(svgEl('text', { class: 'value', x: x(last) + 7, y: y(values[last]) + 4 }, fmtNum(values[last])));
+  if (first !== last && Math.abs(x(first) - x(last)) > 60) svg.append(svgEl('text', { class: 'value', x: x(first), y: y(values[first]) - 8, 'text-anchor': 'start' }, fmtNum(values[first])));
+  const every = xLabelEvery(n, plotW);
+  series.forEach((p, i) => {
+    if ((n - 1 - i) % every) return;
+    svg.append(svgEl('text', { x: x(i), y: H - 6, 'text-anchor': i === n - 1 ? 'end' : 'middle' }, bucketLabel(p.key, unit)));
+  });
+  const cross = svgEl('line', { class: 'cross', y1: pad.t, y2: pad.t + plotH, visibility: 'hidden' });
+  const hot = svgEl('circle', { class: 'dot', r: 4, visibility: 'hidden' });
+  svg.append(cross, hot);
+  box.innerHTML = '';
+  box.append(svg);
+  box.tabIndex = 0;
+  attachHover(box, {
+    count: n,
+    indexAt: (px) => {
+      const sx = px * (W / box.clientWidth);
+      return n === 1 ? 0 : Math.round(((sx - pad.l) / plotW) * (n - 1));
+    },
+    show: (i) => {
+      const v = values[i];
+      cross.setAttribute('x1', x(i));
+      cross.setAttribute('x2', x(i));
+      cross.setAttribute('visibility', 'visible');
+      if (v !== null) {
+        hot.setAttribute('cx', x(i));
+        hot.setAttribute('cy', y(v));
+        hot.setAttribute('visibility', 'visible');
+      } else hot.setAttribute('visibility', 'hidden');
+      const label = unit === 'day' ? bucketLabel(series[i].key, unit, true) : `koniec okresu ${bucketLabel(series[i].key, unit, true)}`;
+      return `<div class="t-title">${esc(label)}</div><div class="t-row"><span class="key line violet"></span>${v === null ? '<span>brak danych</span>' : `<b>${fmtNum(v)}</b><span>${plural(v, ['osoba', 'osoby', 'osób'])}</span>`}</div>`;
+    },
+    hide: () => {
+      cross.setAttribute('visibility', 'hidden');
+      hot.setAttribute('visibility', 'hidden');
+    },
+  });
+}
+
+// Słupki aktywności z poziomów (albo najwięcej osób online) - jedna wartość naraz.
+function renderActivity(data) {
+  const box = $('#chart-activity');
+  const { series, unit } = data;
+  const metric = statsView.metric;
+  const since = metric === 'onlineMax' ? null : data.levelsSince;
+  const lastDay = (p) => (unit === 'day' ? p.key : new Date(keyDate(p.key).getTime() + (unit === 'week' ? 6 : 30) * DAY).toISOString().slice(0, 10));
+  const values = series.map((p) => {
+    if (metric === 'onlineMax') return p.onlineMax;
+    if (!since || lastDay(p) < since) return null;
+    return metric === 'voice' ? p.voice / 60 : p[metric];
+  });
+  const known = values.filter((v) => v !== null);
+  if (!known.length || Math.max(...known) <= 0) {
+    return chartEmpty(box, metric === 'onlineMax' ? 'Najwięcej osób online bot zapisuje od dziś, co 10 minut.' : 'Brak aktywności z poziomów w tym okresie.');
+  }
+  const W = Math.max(260, box.clientWidth || 400);
+  const H = 200;
+  const pad = { l: 40, r: 6, t: 18, b: 26 };
+  const plotW = W - pad.l - pad.r;
+  const plotH = H - pad.t - pad.b;
+  const max = Math.max(...known);
+  const step = niceStep(max, 4, metric === 'voice' ? 0.5 : 1);
+  const top = Math.ceil(max / step) * step;
+  const n = series.length;
+  const band = plotW / n;
+  const barW = Math.min(24, Math.max(2, band * 0.62));
+  const bx = (i) => pad.l + i * band + (band - barW) / 2;
+  const y = (v) => pad.t + plotH - (v / top) * plotH;
+  const fmt = METRICS[metric];
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Aktywność w czasie. Szczegóły w tabeli pod wykresami.' });
+  const grid = svgEl('g', { class: 'grid' });
+  for (let v = step; v <= top + step / 1000; v += step) {
+    const yy = Math.round(y(v)) + 0.5;
+    grid.append(svgEl('line', { x1: pad.l, x2: W - pad.r, y1: yy, y2: yy }));
+    svg.append(svgEl('text', { x: pad.l - 6, y: yy + 4, 'text-anchor': 'end' }, fmt.axis(v)));
+  }
+  svg.append(grid);
+  const firstKnown = values.findIndex((v) => v !== null);
+  if (firstKnown > 0 && firstKnown * band > 120) {
+    svg.append(svgEl('rect', { class: 'nodata', x: pad.l, y: pad.t, width: firstKnown * band, height: plotH, rx: 4 }));
+    svg.append(svgEl('text', { x: pad.l + 8, y: pad.t + 16 }, metric === 'onlineMax' ? 'jeszcze bez odczytów' : 'przed startem poziomów'));
+  }
+  const bands = svgEl('g');
+  const bars = svgEl('g');
+  values.forEach((v, i) => {
+    bands.append(svgEl('rect', { class: 'hover-band', x: pad.l + i * band, y: pad.t, width: band, height: plotH }));
+    if (v) bars.append(svgEl('path', { class: 'bar violet', d: barPath(bx(i), barW, pad.t + plotH, y(v)) }));
+  });
+  svg.append(bands, bars);
+  const base = Math.round(pad.t + plotH) + 0.5;
+  svg.append(svgEl('line', { class: 'zero', x1: pad.l, x2: W - pad.r, y1: base, y2: base }));
+  const peak = values.indexOf(max);
+  svg.append(svgEl('text', { class: 'value', x: bx(peak) + barW / 2, y: y(max) - 5, 'text-anchor': 'middle' }, fmt.axis(max)));
+  const every = xLabelEvery(n, plotW);
+  series.forEach((p, i) => {
+    if ((n - 1 - i) % every) return;
+    svg.append(svgEl('text', { x: pad.l + (i + 0.5) * band, y: H - 6, 'text-anchor': 'middle' }, bucketLabel(p.key, unit)));
+  });
+  box.innerHTML = '';
+  box.append(svg);
+  box.tabIndex = 0;
+  const bandEls = [...bands.children];
+  attachHover(box, {
+    count: n,
+    indexAt: (x) => Math.floor((x * (W / box.clientWidth) - pad.l) / band),
+    show: (i) => {
+      bandEls.forEach((el, j) => el.classList.toggle('on', j === i));
+      const v = values[i];
+      return `<div class="t-title">${esc(bucketLabel(series[i].key, unit, true))}</div><div class="t-row"><span class="key line violet"></span>${v === null ? '<span>brak danych</span>' : `<span>${esc(fmt.unit(v))}</span>`}</div>`;
+    },
+    hide: () => bandEls.forEach((el) => el.classList.remove('on')),
+  });
+}
+
+function kpi(label, value, sub = '') {
+  return `<div class="kpi"><span class="kpi-label">${esc(label)}</span><b class="kpi-value">${value}</b>${sub ? `<span class="kpi-sub">${sub}</span>` : ''}</div>`;
+}
+// Zmiana względem poprzedniego okresu: strzałka, znak i kolor (dobrze / źle zależy od tego, co rośnie).
+function delta(change, upIsGood, what) {
+  if (change === 0) return `<span class="kpi-delta flat">bez zmian</span> ${what}`;
+  const good = change > 0 === upIsGood;
+  return `<span class="kpi-delta ${good ? 'good' : 'bad'}">${uiIcon(change > 0 ? 'trend-up' : 'trend-down')}${change > 0 ? '+' : ''}${fmtNum(change)}</span> ${what}`;
+}
+
+function renderKpis(data) {
+  const t = data.totals;
+  const prev = t.prev;
+  const prevWhat = PREV_LABEL[data.range] ? `względem ${PREV_LABEL[data.range]}` : '';
+  const leavesFrom = data.complete.leavesSince && data.complete.leavesSince > Date.parse(`${data.from}T00:00:00`) ? data.complete.leavesSince : null;
+  const membersSub = [
+    data.online !== null && data.online !== undefined ? `online teraz: ${fmtNum(data.online)}` : '',
+    t.membersStart !== null && t.membersNow !== null ? delta(t.membersNow - t.membersStart, true, `od ${esc(dayText(data.from, { day: 'numeric', month: 'short' }))}`) : '',
+  ].filter(Boolean).join('<br>');
+  const stayedPct = t.joins ? Math.round((t.stayed / t.joins) * 100) : null;
+  $('#stats-kpis').innerHTML = [
+    kpi('Osoby na serwerze', t.membersNow === null ? '-' : fmtNum(t.membersNow), membersSub),
+    kpi('Weszło', fmtNum(t.joins), prev?.joinsComplete && prevWhat ? delta(t.joins - prev.joins, true, prevWhat) : t.people < t.joins ? `${fmtNum(t.people)} ${plural(t.people, ['osoba', 'różne osoby', 'różnych osób'])}, część weszła kilka razy` : ''),
+    kpi('Wyszło', fmtNum(t.leaves), leavesFrom ? `liczone od ${esc(dateOf(leavesFrom))}` : prev?.leavesComplete && prevWhat ? delta(t.leaves - prev.leaves, false, prevWhat) : ''),
+    kpi('Bilans', `${t.net > 0 ? '+' : ''}${fmtNum(t.net)}`, 'wejścia minus wyjścia'),
+    kpi('Zostało z nowych', stayedPct === null ? '-' : `${stayedPct}%`, t.joins ? `${fmtNum(t.stayed)} z ${fmtNum(t.joins)} wejść` : 'nikt nie wszedł'),
+  ].join('');
+}
+
+function renderStay(data) {
+  const t = data.totals;
+  const box = $('#stats-stay');
+  if (!t.joins) {
+    box.innerHTML = '<p class="muted">W tym okresie nikt nie wszedł na serwer.</p>';
+    return;
+  }
+  const part = (n, cls, label) => {
+    if (!n) return '';
+    const pct = Math.round((n / t.joins) * 100);
+    return `<span class="${cls}" style="flex:${n} 1 0" title="${esc(`${label}: ${fmtNum(n)} (${pct}%)`)}">${pct >= 12 ? `${pct}%` : ''}</span>`;
+  };
+  const partial = data.complete.joinsSince && data.complete.joinsSince > Date.parse(`${data.from}T00:00:00`);
+  box.innerHTML = `
+    <div class="stay-bar" role="img" aria-label="${esc(`Z ${t.joins} wejść ${t.stayed} osób zostało, ${t.left} wyszło`)}">${part(t.stayed, 'join', 'Zostały')}${part(t.left, 'leave', 'Wyszły')}</div>
+    <ul class="viz-legend"><li><span class="key bar join"></span>Zostały (${fmtNum(t.stayed)})</li><li><span class="key bar leave"></span>Wyszły (${fmtNum(t.left)})</li></ul>
+    <ul class="stay-facts">
+      <li>W ciągu doby wyszło: <b>${fmtNum(t.leftDay)}</b>, w ciągu tygodnia: <b>${fmtNum(t.leftWeek)}</b></li>
+      ${t.medianStay !== null ? `<li>Połowa osób, które wyszły, była na serwerze krócej niż <b>${esc(formatStay(t.medianStay))}</b></li>` : ''}
+      ${t.returning ? `<li>Wróciło po wcześniejszym wyjściu: <b>${fmtNum(t.returning)}</b></li>` : ''}
+      ${t.peak?.joins ? `<li>Najwięcej wejść: <b>${fmtNum(t.peak.joins)}</b> (${esc(bucketLabel(t.peak.key, data.unit, true))})</li>` : ''}
+    </ul>
+    ${partial ? `<p class="muted small chart-note">Przed ${esc(dateOf(data.complete.joinsSince))} bot zna tylko osoby, które dalej są na serwerze, więc z tamtych wejść nikt nie wyszedł.</p>` : ''}`;
+}
+
+function renderInviters(data) {
+  const list = data.inviters ?? [];
+  const box = $('#stats-inviters');
+  if (!list.length) {
+    box.innerHTML = '<li class="muted">W tym okresie bot nie ustalił, kto kogo zaprosił.</li>';
+    return;
+  }
+  const max = Math.max(...list.map((i) => i.joins));
+  box.innerHTML = list
+    .map(
+      (i) => `<li>
+        <span class="who"><img src="${esc(i.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'"><span title="${esc(i.id)}">${esc(i.name ?? i.id)}</span></span>
+        <span class="track" aria-hidden="true"><i style="width:${Math.max(4, Math.round((i.joins / max) * 100))}%"></i></span>
+        <span class="fig">${fmtNum(i.joins)} <small>(${fmtNum(i.stayed)} ${plural(i.stayed, ['została', 'zostały', 'zostało'])})</small></span>
+      </li>`,
+    )
+    .join('');
+}
+
+function renderStatsTable(data) {
+  const fmtOr = (v, f = fmtNum) => (v === null || v === undefined ? '-' : f(v));
+  const levels = (p) => data.levelsSince && (data.unit === 'day' ? p.key : p.key.slice(0, 7)) >= (data.unit === 'day' ? data.levelsSince : data.levelsSince.slice(0, 7));
+  const rows = [...data.series]
+    .reverse()
+    .map(
+      (p) => `<tr><td>${esc(bucketLabel(p.key, data.unit, true))}</td><td>${fmtNum(p.joins)}${p.partialJoins ? '*' : ''}</td><td>${p.partialLeaves ? '-' : fmtNum(p.leaves)}</td><td>${fmtOr(p.members)}</td>
+        <td>${levels(p) ? fmtNum(p.messages) : '-'}</td><td>${levels(p) ? fmtHours(p.voice / 60) : '-'}</td><td>${levels(p) ? fmtNum(p.active) : '-'}</td><td>${fmtOr(p.onlineMax)}</td></tr>`,
+    )
+    .join('');
+  $('#stats-table').innerHTML = `<thead><tr><th>Okres</th><th>Wejścia</th><th>Wyjścia</th><th>Osób na koniec</th><th>Wiadomości z XP</th><th>Godziny na głosowych</th><th>Aktywne osoby</th><th>Najwięcej online</th></tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr><td colspan="8" class="muted small">* tylko osoby, które dalej są na serwerze. „-” to brak danych z tego okresu.</td></tr></tfoot>`;
+}
+
+function renderNotes(data) {
+  const from = Date.parse(`${data.from}T00:00:00`);
+  const { joinsSince, leavesSince } = data.complete;
+  const notes = [];
+  if (joinsSince && joinsSince > from) notes.push(`Jaśniejsze słupki (przed ${dateOf(joinsSince)}): tylko osoby, które dalej są na serwerze. Daty ich wejść bot zna z listy członków.`);
+  if (!joinsSince) notes.push('Wszystkie wejścia pochodzą na razie z listy członków, więc widać tylko osoby, które dalej są na serwerze.');
+  if (leavesSince && leavesSince > from) notes.push(`Wyjścia bot zna od ${dateOf(leavesSince)}, od kiedy działa log wejść i wyjść.`);
+  $('#flow-note').textContent = notes.join(' ');
+  $('#members-note').textContent = leavesSince && leavesSince > from ? `Liczba osób jest znana od ${dateOf(leavesSince)}. Wcześniej brakuje danych o wyjściach.` : '';
+  const activity = {
+    messages: 'Liczą się wiadomości, za które było XP, więc spam i wiadomości pisane jedna po drugiej odpadają.',
+    voice: 'Czas na kanałach głosowych, za który było XP.',
+    active: 'Osoby, które w danym okresie dostały jakiekolwiek XP.',
+    onlineMax: 'Najwięcej osób online w ciągu doby, z odczytów co 10 minut.',
+  }[statsView.metric];
+  $('#activity-note').textContent = `${activity}${statsView.metric !== 'onlineMax' && data.levelsSince ? ` Dane od ${dateOf(Date.parse(`${data.levelsSince}T12:00:00Z`))}, kiedy ruszyły poziomy.` : ''}`;
+}
+
+function renderBackfill(data) {
+  const b = data.backfill;
+  const box = $('#stats-backfill');
+  const channels = (b.channels ?? []).filter((c) => c.scanned || c.error);
+  const where = channels.map((c) => `#${c.name}`).join(', ');
+  if (b.state === 'done') {
+    box.hidden = true;
+    const parts = (b.channels ?? []).map((c) => (c.error ? `#${c.name} (${c.error})` : `#${c.name} (${fmtNum(c.scanned)} ${plural(c.scanned, ['wiadomość', 'wiadomości', 'wiadomości'])})`));
+    const fromMembers = b.members !== null && b.members !== undefined ? 'listy członków' : '';
+    const fromChannels = parts.length ? `${parts.length === 1 ? 'kanału' : 'kanałów'} ${parts.join(', ')}` : '';
+    $('#history-source').innerHTML = `Starsza historia pochodzi z ${esc([fromMembers, fromChannels].filter(Boolean).join(' i ') || 'listy członków')}. Nowe wejścia i wyjścia bot zapisuje na bieżąco.${state.me?.full ? ' <button type="button" class="btn ghost small" id="stats-rescan">Wczytaj jeszcze raz</button>' : ''}`;
+    return;
+  }
+  $('#history-source').textContent = '';
+  box.hidden = false;
+  box.innerHTML =
+    b.state === 'waiting'
+      ? 'Bot zaraz zacznie wczytywać historię wejść i wyjść: listę członków i kanały z logami. Wykresy uzupełnią się same, nie trzeba odświeżać.<span class="progress"><i></i></span>'
+      : `Bot wczytuje historię wejść i wyjść${where ? ` z ${esc(where)}` : ''}. Przejrzał już ${fmtNum(b.scanned)} ${plural(b.scanned, ['wiadomość', 'wiadomości', 'wiadomości'])} i znalazł ${fmtNum(b.found)} ${plural(b.found, ['wpis', 'wpisy', 'wpisów'])}. Wykresy uzupełnią się same.<span class="progress"><i></i></span>`;
+}
+
+function renderStats() {
+  const data = statsView.data;
+  if (!data) return;
+  renderKpis(data);
+  renderFlow(data);
+  renderMembers(data);
+  renderActivity(data);
+  renderStay(data);
+  renderInviters(data);
+  renderStatsTable(data);
+  renderNotes(data);
+  renderBackfill(data);
+  const unitText = { day: 'dziennie', week: 'tygodniowo', month: 'miesięcznie' }[data.unit];
+  $('#stats-range-note').textContent = `${bucketLabel(data.from, 'day', true)} - dziś, ${unitText}`;
+}
+
+async function loadStats() {
+  if (statsView.loading) return;
+  statsView.loading = true;
+  $('#stats-body').classList.add('loading');
+  try {
+    statsView.data = await api(`/stats?range=${encodeURIComponent(statsView.range)}`);
+    renderStats();
+  } catch (error) {
+    toast(error.message, 'error');
+  } finally {
+    statsView.loading = false;
+    $('#stats-body').classList.remove('loading');
+  }
+  // Póki historia się wczytuje, odświeżamy co 20 s (tylko na tej zakładce).
+  clearTimeout(statsView.refresh);
+  if (statsView.data && statsView.data.backfill.state !== 'done') {
+    statsView.refresh = setTimeout(() => {
+      if (state.view === 'statystyki' && document.visibilityState === 'visible') {
+        loadStats();
+        loadMemberHistory(true);
+      }
+    }, 20_000);
+  }
+  if (!memberLog.rows.length && !memberLog.loading) loadMemberHistory(true);
+}
+
+function setPressed(group, button) {
+  $$('button', group).forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+}
+$('#stats-range').addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-range]');
+  if (!button || button.dataset.range === statsView.range) return;
+  statsView.range = button.dataset.range;
+  setPressed($('#stats-range'), button);
+  loadStats();
+});
+$('#stats-metric').addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-metric]');
+  if (!button) return;
+  statsView.metric = button.dataset.metric;
+  setPressed($('#stats-metric'), button);
+  if (statsView.data) {
+    renderActivity(statsView.data);
+    renderNotes(statsView.data);
+  }
+});
+// Szerokość karty się zmienia (obrót telefonu, okno): wykresy rysujemy od nowa z tych samych danych.
+if ('ResizeObserver' in window) {
+  let lastWidth = 0;
+  new ResizeObserver(([entry]) => {
+    const width = Math.round(entry.contentRect.width);
+    if (!statsView.data || width === lastWidth || state.view !== 'statystyki') return;
+    lastWidth = width;
+    cancelAnimationFrame(statsView.frame);
+    statsView.frame = requestAnimationFrame(() => {
+      renderFlow(statsView.data);
+      renderMembers(statsView.data);
+      renderActivity(statsView.data);
+    });
+  }).observe($('#chart-flow'));
+}
+
+// Historia wejść i wyjść: filtr, wyszukiwanie (nazwa albo ID) i „Pokaż starsze”.
+function historyRow(e) {
+  const u = e.user;
+  const who = `<div class="who"><img src="${esc(u.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'"><div><button type="button" data-history-user="${esc(u.id)}" title="Pokaż tylko tę osobę">${esc(u.name ?? u.username ?? u.id)}</button>${u.bot ? '<span class="tag">bot</span>' : ''}<span class="note">${u.username && u.username !== u.name ? `@${esc(u.username)} · ` : ''}${esc(u.id)}</span></div></div>`;
+  const kind = e.kind === 'join' ? '<span class="kind"><span class="key join"></span>Wejście</span>' : '<span class="kind"><span class="key leave"></span>Wyjście</span>';
+  const details = [];
+  if (e.kind === 'join') {
+    if (e.inviter) details.push(`Zaprosił(a) <strong>${esc(e.inviter.name ?? e.inviter.id)}</strong>${e.code ? ` <span class="muted">(${esc(e.code)})</span>` : ''}`);
+    else if (e.code) details.push(`Własny link serwera <span class="muted">(${esc(e.code)})</span>`);
+    if (e.memberCount) details.push(`<span class="muted">osób na serwerze po wejściu: ${fmtNum(e.memberCount)}</span>`);
+    if (e.here === true) details.push('<span class="tag">jest na serwerze</span>');
+    if (e.here === false) details.push('<span class="tag">nie ma na serwerze</span>');
+  } else {
+    if (e.reason === 'kick') details.push('<span class="tag">wyrzucenie</span>');
+    if (e.reason === 'ban') details.push('<span class="tag">ban</span>');
+    if (e.joinedAt) details.push(`Na serwerze przez ${esc(formatStay(e.at - e.joinedAt))}`);
+  }
+  if (SOURCE_LABEL[e.source]) details.push(`<span class="note">${SOURCE_LABEL[e.source]}</span>`);
+  return `<tr><td data-label="Osoba">${who}</td><td data-label="Co">${kind}</td><td data-label="Kiedy" class="nowrap">${esc(shortDate(e.at))}<span class="note">${esc(relTime(e.at))}</span></td><td data-label="Szczegóły">${details.join(' ') || '<span class="muted">-</span>'}</td></tr>`;
+}
+
+function renderMemberHistory() {
+  const table = $('#history-table');
+  if (!memberLog.rows.length) {
+    table.innerHTML = `<tbody><tr><td class="empty">${memberLog.q || memberLog.kind ? 'Nic nie pasuje do wyszukiwania.' : 'Historia jest jeszcze pusta - bot ją właśnie wczytuje.'}</td></tr></tbody>`;
+  } else {
+    table.innerHTML = `<thead><tr><th>Osoba</th><th>Co</th><th>Kiedy</th><th>Szczegóły</th></tr></thead><tbody>${memberLog.rows.map(historyRow).join('')}</tbody>`;
+  }
+  $('#history-more').hidden = !memberLog.next;
+}
+
+async function loadMemberHistory(reset = false) {
+  if (memberLog.loading) return;
+  memberLog.loading = true;
+  const params = new URLSearchParams({ limit: '50' });
+  if (memberLog.kind) params.set('kind', memberLog.kind);
+  if (memberLog.q) params.set('q', memberLog.q);
+  if (!reset && memberLog.next) params.set('before', memberLog.next);
+  try {
+    const page = await api(`/stats/events?${params}`);
+    memberLog.rows = reset ? page.events : [...memberLog.rows, ...page.events];
+    memberLog.next = page.next;
+    renderMemberHistory();
+  } catch (error) {
+    toast(error.message, 'error');
+  } finally {
+    memberLog.loading = false;
+  }
+}
+
+$('#history-kind').addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-kind]');
+  if (!button) return;
+  memberLog.kind = button.dataset.kind;
+  setPressed($('#history-kind'), button);
+  loadMemberHistory(true);
+});
+$('#history-search').addEventListener('input', (event) => {
+  clearTimeout(memberLog.timer);
+  memberLog.timer = setTimeout(() => {
+    memberLog.q = event.target.value.trim();
+    loadMemberHistory(true);
+  }, 300);
+});
+$('#history-more').addEventListener('click', () => loadMemberHistory(false));
+$('#history-card').addEventListener('click', async (event) => {
+  const user = event.target.closest('[data-history-user]');
+  if (user) {
+    $('#history-search').value = user.dataset.historyUser;
+    memberLog.q = user.dataset.historyUser;
+    loadMemberHistory(true);
+    return;
+  }
+  if (event.target.closest('#stats-rescan')) {
+    try {
+      await api('/stats/backfill', { method: 'POST' });
+      toast('Bot wczyta historię od nowa przy najbliższym przebiegu (do minuty).');
+      setTimeout(loadStats, 1500);
+    } catch (error) {
+      toast(error.message, 'error');
+    }
+  }
 });
 
 // ---------- Status / pulpit ----------

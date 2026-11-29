@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site.css?v=2935606">
+  <link rel="stylesheet" href="site.css?v=c3b20c2">
   <link rel="stylesheet" href="vendor/lenis.css">
   <style>
     [hidden] { display: none !important; }
@@ -244,9 +244,9 @@
     <div class="wrap">
       <a class="site-brand" href="./" translate="no"><img src="img/icon.webp" alt="" width="32" height="32"><span>Entuzjaści Hopkostki</span></a>
       <ul class="site-links">
-        <li><a href="ranking"><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#trophy"></use></svg>Ranking</a></li>
-        <li><a href="event" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#calendar-dots-fill"></use></svg>Eventy</a></li>
-        <li><a href="informacje"><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#info"></use></svg><span class="nav-long">Informacje</span><span class="nav-short">Info</span></a></li>
+        <li><a href="ranking"><svg class="i" aria-hidden="true"><use href="icons.svg?v=c3b20c2#trophy"></use></svg>Ranking</a></li>
+        <li><a href="event" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons.svg?v=c3b20c2#calendar-dots-fill"></use></svg>Eventy</a></li>
+        <li><a href="informacje"><svg class="i" aria-hidden="true"><use href="icons.svg?v=c3b20c2#info"></use></svg><span class="nav-long">Informacje</span><span class="nav-short">Info</span></a></li>
         <li><a class="nav-join" href="https://discord.gg/FuqNCJhVYs" rel="noopener">Dołącz</a></li>
       </ul>
     </div>
@@ -267,11 +267,11 @@
 
       <aside class="side">
         <section class="card" id="card-account" hidden>
-          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#user"></use></svg>Twoje konto</h2>
+          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=c3b20c2#user"></use></svg>Twoje konto</h2>
           <div id="account-body"></div>
         </section>
         <section class="card">
-          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#info"></use></svg>Jak to działa</h2>
+          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=c3b20c2#info"></use></svg>Jak to działa</h2>
           <ol class="how">
             <li><b>Zaloguj się przez Discord.</b> Strona widzi tylko Twoją nazwę i avatar.</li>
             <li><b>Zapisz się na event.</b> Od tej chwili liczy się Twój postęp.</li>
@@ -280,7 +280,7 @@
           </ol>
         </section>
         <section class="card">
-          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#terminal-window"></use></svg>Na Discordzie</h2>
+          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=c3b20c2#terminal-window"></use></svg>Na Discordzie</h2>
           <div class="cmds">
             <div><code translate="no">/polacz</code>logowanie bez przeglądarki</div>
             <div><code translate="no">/rank</code>Twoja karta poziomu</div>
@@ -288,7 +288,7 @@
           </div>
         </section>
         <section class="card">
-          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#shield-check"></use></svg>Prywatność</h2>
+          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=c3b20c2#shield-check"></use></svg>Prywatność</h2>
           <p>Lista zapisanych pokazuje pseudonim, avatar i postęp. Osoby ukryte komendą <code translate="no">/prywatnosc</code> widać jako „Ukryta osoba”. Logowanie zostaje tylko w tej przeglądarce, a „Wyloguj” je kończy.</p>
         </section>
       </aside>
@@ -335,7 +335,7 @@
     const OAUTH_KEY = 'ranking-oauth';
     const ct = { data: null, selected: saved.get(CT_KEY), session: saved.get(SESSION_KEY), busy: false, flash: null, error: null, shown: '', due: 0, msgTimer: 0, loaded: false };
     const CT_STATUS = { live: 'trwa', upcoming: 'wkrótce', ended: 'zakończony' };
-    const icon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=2935606#${name}"></use></svg>`;
+    const icon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=c3b20c2#${name}"></use></svg>`;
     const CT_TYPES = { invites: { icon: icon('user-plus') }, messages: { icon: icon('chat-circle') }, mixed: { icon: icon('users') } };
     // Formy: biernik („zaproś 3 osoby”), dopełniacz („brakuje 1 osoby”).
     const CT_UNITS = {
@@ -923,7 +923,7 @@
   <script src="vendor/gsap.min.js"></script>
   <script src="vendor/ScrollTrigger.min.js"></script>
   <script src="vendor/lenis.min.js"></script>
-  <script src="motion.js?v=2935606"></script>
+  <script src="motion.js?v=c3b20c2"></script>
   <script>
     // Ruch jak na stronie głównej (motion.js): baner zwija się do kolumny przy przewijaniu, tytuł wjeżdża
     // słowo po słowie, eventy i karty z boku wjeżdżają od dołu, a karta pod kursorem dostaje światło (React Bits).
@@ -937,9 +937,9 @@
   </script>
   <!-- Gwiazdy z połączeniami i miękkie poświaty jak na stronie głównej i w rankingu. Biorą --accent, --accent-2
        i --glow-*, więc po wyborze eventu przyjmują jego kolory (Motion.paint wysyła wtedy zdarzenie rb:theme). -->
-  <script src="particles.js?v=2935606" defer></script>
-  <script src="rb.js?v=2935606" defer></script>
-  <script src="rb-aurora.js?v=2935606" defer></script>
-  <script src="rb-scanner.js?v=2935606" defer></script>
+  <script src="particles.js?v=c3b20c2" defer></script>
+  <script src="rb.js?v=c3b20c2" defer></script>
+  <script src="rb-aurora.js?v=c3b20c2" defer></script>
+  <script src="rb-scanner.js?v=c3b20c2" defer></script>
 </body>
 </html>
