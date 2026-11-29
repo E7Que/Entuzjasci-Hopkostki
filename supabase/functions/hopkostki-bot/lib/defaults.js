@@ -410,6 +410,7 @@ export const DEFAULT_CONFIG = {
     channelId: '',
     loginDays: 7,
     roles: {
+      statystyki: [],
       ustawienia: [],
       uprawnienia: [],
       czlonkowie: [],

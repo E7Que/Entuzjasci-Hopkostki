@@ -2,7 +2,8 @@
 // - konfiguracja aplikacji (rejestracja komend, adres Interactions Endpoint),
 // - zdejmowanie wygasłych tymczasowych banów i usuwanie wygasłych ostrzeżeń,
 // - reakcje 🫓 pod odpowiedziami na wiadomości o karach (zapas, gdyby sesja gateway coś przegapiła),
-// - przypominajka o bumpie, przypomnienia (/przypomnij), koniec konkursów, czyszczenie pamięci wiadomości.
+// - przypominajka o bumpie, przypomnienia (/przypomnij), koniec konkursów, czyszczenie pamięci wiadomości,
+// - statystyki: dzienny odczyt liczby osób i jednorazowe uzupełnienie historii wejść i wyjść (stats.js).
 
 import { commandDefinitions, fillCommandPermissions } from './commands.js';
 import { getApp, resolveGuildId, expireTempBan, logExpiredWarns } from './moderation.js';
@@ -18,6 +19,7 @@ import { sendDueReminders, finishDueGiveaways } from './community.js';
 import { pruneBannerAssets } from './serverInfo.js';
 import { voiceXpTick, highlightsTick, firstPlaceTick, levelProfilesTick, levelAccentTick, xpEventsTick, winnersArchiveTick } from './levels.js';
 import { healthTick } from './health.js';
+import { statsTick } from './stats.js';
 
 const SETUP_EVERY_MS = 10 * 60_000;
 const PAGES_PER_CHANNEL = 5;
@@ -167,6 +169,7 @@ export async function runCron(bot, { force = false } = {}) {
     report.firstPlace = await step('firstPlace', () => firstPlaceTick(bot));
     report.levelProfiles = await step('levelProfiles', () => levelProfilesTick(bot));
     report.levelAccents = await step('levelAccents', () => levelAccentTick(bot));
+    report.stats = await step('stats', () => statsTick(bot));
     await step('prune', async () => {
       await bot.store.pruneModMessages(30);
       await bot.store.pruneMessageCache(7);

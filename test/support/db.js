@@ -31,6 +31,7 @@ const ASSETS = new URL('../../supabase/migrations/20261116090000_bot_assets.sql'
 const CONTESTS = new URL('../../supabase/migrations/20261124100000_bot_contests.sql', import.meta.url);
 const CONTESTS_QUALIFIED = new URL('../../supabase/migrations/20261124110000_bot_contests_qualified.sql', import.meta.url);
 const CONTESTS_DRAW = new URL('../../supabase/migrations/20261124120000_bot_contests_draw.sql', import.meta.url);
+const MEMBER_STATS = new URL('../../supabase/migrations/20261129120000_bot_member_stats.sql', import.meta.url);
 const withoutCron = (sql) => sql.split(/^select cron\.schedule/m)[0];
 const withoutGrants = (sql) => sql.replace(/revoke .*? from anon, authenticated;/g, '');
 let shared = null;
@@ -64,6 +65,7 @@ async function database() {
       await db.exec(withoutGrants(fs.readFileSync(CONTESTS, 'utf8')));
       await db.exec(withoutGrants(fs.readFileSync(CONTESTS_QUALIFIED, 'utf8')));
       await db.exec(withoutGrants(fs.readFileSync(CONTESTS_DRAW, 'utf8')));
+      await db.exec(withoutGrants(fs.readFileSync(MEMBER_STATS, 'utf8')));
       return db;
     })();
   }
@@ -76,7 +78,7 @@ export async function createTestStore() {
     truncate bot.warns, bot.cases, bot.temp_bans, bot.mod_messages, bot.channel_cursors, bot.notes,
       bot.voice_states, bot.temp_voice, bot.sent_messages, bot.tickets, bot.message_cache, bot.bumps,
       bot.reminders, bot.giveaways, bot.afk, bot.member_profiles, bot.invite_joins, bot.panel_sessions, bot.levels, bot.level_daily, bot.level_event_xp, bot.appeals, bot.config_history, bot.level_winners, bot.login_attempts, bot.assets,
-      bot.contest_scores, bot.contest_entries, bot.member_links restart identity cascade;
+      bot.contest_scores, bot.contest_entries, bot.member_links, bot.member_events, bot.guild_daily restart identity cascade;
     update bot.config set data = '{}'::jsonb;
     delete from bot.state where key not in ('cron_secret', 'cron_lock');
     update bot.state set value = to_jsonb('1970-01-01T00:00:00Z'::text) where key = 'cron_lock';

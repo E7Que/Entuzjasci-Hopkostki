@@ -53,6 +53,7 @@
       </div>
       <nav id="nav">
         <a href="#pulpit" data-view="pulpit"><span>Pulpit</span></a>
+        <a href="#statystyki" data-view="statystyki"><span>Statystyki</span></a>
         <a href="#ustawienia" data-view="ustawienia"><span>Ustawienia</span></a>
         <a href="#uprawnienia" data-view="uprawnienia"><span>Uprawnienia</span></a>
         <a href="#czlonkowie" data-view="czlonkowie"><span>Nowe osoby</span></a>
@@ -127,6 +128,89 @@
       </section>
 
       <!-- USTAWIENIA -->
+      <!-- STATYSTYKI -->
+      <section id="view-statystyki" class="view">
+        <header class="view-head">
+          <h2>Statystyki</h2>
+          <p class="muted">Kto wchodzi na serwer, kto z niego wychodzi, ile osób jest na serwerze i jak bardzo są aktywne.</p>
+        </header>
+        <div class="stats-filters">
+          <div class="seg" id="stats-range" role="group" aria-label="Zakres statystyk">
+            <button type="button" data-range="7" aria-pressed="false">7 dni</button>
+            <button type="button" data-range="30" aria-pressed="true">30 dni</button>
+            <button type="button" data-range="90" aria-pressed="false">90 dni</button>
+            <button type="button" data-range="365" aria-pressed="false">Rok</button>
+            <button type="button" data-range="all" aria-pressed="false">Od początku</button>
+          </div>
+          <span class="muted small" id="stats-range-note" aria-live="polite"></span>
+        </div>
+        <div id="stats-backfill" class="stats-backfill" hidden></div>
+        <div id="stats-body" class="stats-body">
+          <div class="stats-kpis" id="stats-kpis"></div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Wejścia i wyjścia</h3>
+              <ul class="viz-legend" aria-label="Legenda">
+                <li><span class="key bar join"></span>Wejścia</li>
+                <li><span class="key bar leave"></span>Wyjścia</li>
+              </ul>
+            </div>
+            <div class="chart" id="chart-flow"></div>
+            <p class="muted small chart-note" id="flow-note"></p>
+          </div>
+          <div class="grid two stats-pair">
+            <div class="card">
+              <div class="card-head"><h3>Liczba osób na serwerze</h3></div>
+              <div class="chart" id="chart-members"></div>
+              <p class="muted small chart-note" id="members-note"></p>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h3>Aktywność</h3>
+                <div class="seg small" id="stats-metric" role="group" aria-label="Co pokazać na wykresie aktywności">
+                  <button type="button" data-metric="messages" aria-pressed="true">Wiadomości</button>
+                  <button type="button" data-metric="voice" aria-pressed="false">Głosowe</button>
+                  <button type="button" data-metric="active" aria-pressed="false">Aktywne osoby</button>
+                  <button type="button" data-metric="onlineMax" aria-pressed="false">Online</button>
+                </div>
+              </div>
+              <div class="chart" id="chart-activity"></div>
+              <p class="muted small chart-note" id="activity-note"></p>
+            </div>
+          </div>
+          <div class="grid two stats-pair">
+            <div class="card">
+              <div class="card-head"><h3>Nowe osoby z tego okresu</h3></div>
+              <div id="stats-stay"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Kto najwięcej zaprasza</h3></div>
+              <ol class="meter-list" id="stats-inviters"></ol>
+            </div>
+          </div>
+          <details class="card stats-table-card">
+            <summary>Dane z wykresów w tabeli</summary>
+            <div class="table-wrap"><table class="table compact" id="stats-table"></table></div>
+          </details>
+        </div>
+        <div class="card" id="history-card">
+          <div class="card-head">
+            <h3>Historia wejść i wyjść</h3>
+            <div class="history-tools">
+              <div class="seg small" id="history-kind" role="group" aria-label="Rodzaj wpisów">
+                <button type="button" data-kind="" aria-pressed="true">Wszystko</button>
+                <button type="button" data-kind="join" aria-pressed="false">Wejścia</button>
+                <button type="button" data-kind="leave" aria-pressed="false">Wyjścia</button>
+              </div>
+              <input type="search" id="history-search" placeholder="Nazwa albo ID" aria-label="Szukaj osoby w historii" autocomplete="off" spellcheck="false" maxlength="64">
+            </div>
+          </div>
+          <div class="table-wrap"><table class="table history-table" id="history-table"></table></div>
+          <div class="history-more"><button type="button" class="btn ghost small" id="history-more" hidden>Pokaż starsze</button></div>
+          <p class="muted small chart-note" id="history-source"></p>
+        </div>
+      </section>
+
       <section id="view-ustawienia" class="view">
         <header class="view-head">
           <h2>Ustawienia</h2>
@@ -1290,6 +1374,7 @@
           <div class="card">
             <h3>Które role odblokowują które części panelu</h3>
             <div class="access-roles">
+              <div class="field"><span>Statystyki</span><div data-picker-slot="cfg:panelAccess.roles.statystyki"></div></div>
               <div class="field"><span>Ustawienia</span><div data-picker-slot="cfg:panelAccess.roles.ustawienia"></div></div>
               <div class="field"><span>Uprawnienia komend</span><div data-picker-slot="cfg:panelAccess.roles.uprawnienia"></div></div>
               <div class="field"><span>Nowe osoby</span><div data-picker-slot="cfg:panelAccess.roles.czlonkowie"></div></div>

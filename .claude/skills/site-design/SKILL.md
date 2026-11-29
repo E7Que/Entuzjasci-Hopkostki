@@ -211,6 +211,14 @@ jumps when it resizes. Scroll-linked drift ignores height-only resizes for the s
 - Coloured buttons that set their own hover background also set their hover text colour: the general
   `.btn:hover` turns text light, which made the white TikTok button unreadable on hover.
 
+- Panel charts (tab Statystyki, `app.js` section „Statystyki”) are hand-written inline SVG following the
+  `dataviz` skill: one axis per chart (joins up and leaves down from one baseline share a scale; member count
+  and activity are separate charts), bars at most 24px wide with a 4px rounded data end, 2px lines, hairline
+  solid grid, labels only on the peak values, a tooltip on hover and on arrow keys, and every value also in the
+  table under the charts. Colours are validated with the dataviz palette script against the card surface
+  `#0b1716`: joins `#1ba9b5`, leaves `#e76624`, members and activity `#9887ef` (`--viz-*` in `style.css`).
+  Do not reuse status green/red for series; they only mark a good or bad change in the KPI tiles.
+
 ## Copy
 
 - Plain Polish, short sentences, sentence case, no full stop in titles or buttons.

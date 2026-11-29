@@ -82,6 +82,13 @@ W panelu są:
   i ostatnie sprawy. Przycisk „Sprawdź i zarejestruj komendy” wymusza konfigurację od razu.
 - **Ustawienia:** kanał logów, kanał ogłoszeń, role moderatorów, DM, dopisek o odwołaniach, emoji reakcji,
   status i rotujące opisy bota oraz hasło panelu.
+- **Statystyki:** wejścia i wyjścia z serwera (dziennie, tygodniowo albo miesięcznie), liczba osób w czasie,
+  aktywność z poziomów, kto najwięcej zaprasza, ile nowych osób zostaje i historia wejść i wyjść z wyszukiwarką.
+  Nowe wejścia i wyjścia bot zapisuje na bieżąco (tabela `bot.member_events`). Starszą historię wczytuje sam,
+  raz, w tle: z listy członków (data dołączenia każdej osoby, która jest na serwerze), z wykrytych zaproszeń
+  i z historii kanałów: logu wejść i wyjść (embedy tego bota i innych botów logujących, np. Carl-bota),
+  domyślnego kanału logów, wiadomości systemowych „X dołączył(a)” i kanałów o nazwach w rodzaju
+  „historia-dołączeń”. Liczbę osób i najwięcej osób online cron zapisuje co 10 minut (`bot.guild_daily`).
 - **Uprawnienia:** dla każdej komendy możesz nadpisać domyślne uprawnienie Discorda i ograniczyć ją do
   wybranych ról - plus tabela pokazująca na żywo, która rola może użyć której komendy, i uprawnienia ról
   w samym Discordzie (np. odebranie wyrzucania).
@@ -250,7 +257,7 @@ Zamknięty ticket **nie jest usuwany** - zostaje jako archiwum:
 
 ### Intencje Discorda
 
-Powitania, autorole i log wejść/wyjść potrzebują intencji **Server Members**, a zapis rozmów w ticketach, logi
+Powitania, autorole, log wejść/wyjść i statystyki (więc w praktyce zawsze) potrzebują intencji **Server Members**, a zapis rozmów w ticketach, logi
 wiadomości i rozpoznawanie udanego bumpa - **Message Content**. Bot włącza je sam (wersje „limited” dla botów na mniej niż 100 serwerach) po zapisaniu ustawień; jeśli
 się nie uda, panel pokaże, gdzie włączyć je ręcznie (Developer Portal → Bot → Privileged Gateway Intents).
 

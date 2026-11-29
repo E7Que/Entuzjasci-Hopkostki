@@ -73,16 +73,16 @@ test('powitanie, pożegnanie i log wejść z ostrzeżeniem o młodym koncie', as
   assert.equal(s.discord.state.channels.get(WELCOME).length, 2, 'inne serwery ignorowane');
 });
 
-test('intencje: bot sam włącza „Server Members” (limited), gdy są włączone funkcje członków', async () => {
+test('intencje: bot sam włącza „Server Members” (limited) - statystyki wejść i wyjść potrzebują jej zawsze', async () => {
   const s = await setup();
-  let state = await ensureIntentFlags(s.bot, await s.store.getConfig());
-  assert.equal(state.members, false);
-  assert.ok(!s.discord.state.calls.some((c) => c.method === 'PATCH' && c.path === '/applications/@me'), 'nic nie włączamy bez potrzeby');
-
-  const config = await s.store.updateConfig({ members: { welcome: { enabled: true } } });
-  state = await ensureIntentFlags(s.bot, config);
+  const state = await ensureIntentFlags(s.bot, await s.store.getConfig());
   assert.equal(state.members, true);
   assert.equal(s.discord.state.appFlags & MEMBERS_LIMITED, MEMBERS_LIMITED);
+  // Drugi raz już nic nie zmienia.
+  const patches = () => s.discord.state.calls.filter((c) => c.method === 'PATCH' && c.path === '/applications/@me').length;
+  const before = patches();
+  await ensureIntentFlags(s.bot, await s.store.getConfig());
+  assert.equal(patches(), before);
 });
 
 test('cron: autorole dla osób z ostatniej doby, które jej nie mają (co 5 minut)', async () => {

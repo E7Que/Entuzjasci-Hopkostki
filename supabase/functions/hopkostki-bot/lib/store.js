@@ -260,6 +260,42 @@ function mapGiveaway(r) {
 }
 
 // configTtlMs: jak długo trzymać konfigurację w pamięci (mniej zapytań = szybsza odpowiedź dla Discorda).
+// ---------- Wejścia i wyjścia (statystyki) ----------
+const MEMBER_EVENT_WINDOW_MS = 10 * 60_000;
+const textOrNull = (value) => (value === undefined || value === null || value === '' ? null : String(value).slice(0, 200));
+
+// Jedna partia zdarzeń bez dubli w niej samej: to samo wejście (albo wyjście) tej samej osoby w odstępie do
+// 10 minut, bez zdarzenia przeciwnego pomiędzy, łączymy w jeden wpis (brakujące pola z drugiego).
+export function dedupeMemberEvents(list) {
+  const clean = (list ?? [])
+    .map((e) => ({
+      user_id: textOrNull(e.userId),
+      kind: e.kind,
+      at: Number(e.at),
+      source: textOrNull(e.source) ?? 'live',
+      username: textOrNull(e.username),
+      display_name: textOrNull(e.displayName),
+      avatar: textOrNull(e.avatar),
+      is_bot: Boolean(e.bot),
+      inviter_id: textOrNull(e.inviterId),
+      invite_code: textOrNull(e.inviteCode),
+      member_count: Number.isInteger(e.memberCount) ? e.memberCount : null,
+    }))
+    .filter((e) => /^\d{5,25}$/.test(e.user_id ?? '') && (e.kind === 'join' || e.kind === 'leave') && Number.isFinite(e.at) && e.at > 0)
+    .sort((a, b) => (a.user_id === b.user_id ? a.at - b.at : a.user_id < b.user_id ? -1 : 1));
+  const out = [];
+  for (const e of clean) {
+    const prev = out.at(-1);
+    if (prev && prev.user_id === e.user_id && prev.kind === e.kind && e.at - prev.at < MEMBER_EVENT_WINDOW_MS) {
+      for (const key of ['username', 'display_name', 'avatar', 'inviter_id', 'invite_code', 'member_count']) prev[key] ??= e[key];
+      prev.is_bot ||= e.is_bot;
+      continue;
+    }
+    out.push(e);
+  }
+  return out.map((e) => ({ ...e, at: new Date(e.at).toISOString() }));
+}
+
 export function createStore(query, { configTtlMs = 10_000 } = {}) {
   const one = async (text, params) => (await query(text, params))[0] ?? null;
   let configCache = null;
@@ -1713,6 +1749,202 @@ export function createStore(query, { configTtlMs = 10_000 } = {}) {
         [userId ?? null],
       );
       return rows.length;
+    },
+
+    // ---------- Wejścia i wyjścia (statystyki) ----------
+    // Zapis bez dubli między źródłami: to samo wejście (albo wyjście) tej samej osoby w odstępie do 10 minut,
+    // bez zdarzenia przeciwnego pomiędzy, uzupełnia istniejący wpis (kto zaprosił, nazwa, awatar, liczba osób).
+    async addMemberEvents(list) {
+      const rows = dedupeMemberEvents(list);
+      if (!rows.length) return { inserted: 0, updated: 0 };
+      const row = await one(
+        `with input as (
+           select * from jsonb_to_recordset($1::text::jsonb) as x(user_id text, kind text, at timestamptz, source text, username text,
+             display_name text, avatar text, is_bot boolean, inviter_id text, invite_code text, member_count int)
+         ),
+         matched as (
+           select i.*, (
+             select e.id from bot.member_events e
+             where e.user_id = i.user_id and e.kind = i.kind and abs(extract(epoch from (e.at - i.at))) < $2::int
+               and not exists (
+                 select 1 from bot.member_events o
+                 where o.user_id = i.user_id and o.kind <> i.kind and o.at > least(e.at, i.at) and o.at < greatest(e.at, i.at))
+             order by abs(extract(epoch from (e.at - i.at))) limit 1
+           ) as match_id
+           from input i
+         ),
+         upd as (
+           update bot.member_events e set
+             username = coalesce(e.username, m.username),
+             display_name = coalesce(e.display_name, m.display_name),
+             avatar = coalesce(e.avatar, m.avatar),
+             inviter_id = coalesce(e.inviter_id, m.inviter_id),
+             invite_code = coalesce(e.invite_code, m.invite_code),
+             member_count = coalesce(e.member_count, m.member_count),
+             is_bot = e.is_bot or coalesce(m.is_bot, false)
+           from matched m where m.match_id = e.id
+           returning e.id
+         ),
+         ins as (
+           insert into bot.member_events (user_id, kind, at, source, username, display_name, avatar, is_bot, inviter_id, invite_code, member_count)
+           select user_id, kind, at, source, username, display_name, avatar, coalesce(is_bot, false), inviter_id, invite_code, member_count
+           from matched where match_id is null order by at
+           returning id
+         )
+         select (select count(*)::int from ins) as inserted, (select count(*)::int from upd) as updated`,
+        [JSON.stringify(rows), MEMBER_EVENT_WINDOW_MS / 1000],
+      );
+      return { inserted: row?.inserted ?? 0, updated: row?.updated ?? 0 };
+    },
+
+    // Wszystkie zdarzenia do wykresów, rosnąco po czasie (kilka tysięcy krótkich wierszy).
+    async memberEventTimeline() {
+      const rows = await query(
+        `select user_id, kind, (extract(epoch from at) * 1000)::float8 as at, is_bot, source from bot.member_events order by at, id`,
+      );
+      return rows.map((r) => ({ userId: r.user_id, kind: r.kind, at: Number(r.at), bot: Boolean(r.is_bot), source: r.source }));
+    },
+
+    // Historia wejść i wyjść (najnowsze najpierw): filtr rodzaju, wyszukiwanie po ID albo nazwie, kursor „ms_id”.
+    async memberEventsPage({ kind = '', q = '', before = '', limit = 50 } = {}) {
+      const [beforeMs, beforeId] = String(before ?? '').split('_');
+      const cursor = Number.isFinite(Number(beforeMs)) && beforeMs !== '' && /^\d+$/.test(beforeId ?? '') ? [new Date(Number(beforeMs)).toISOString(), beforeId] : [null, null];
+      const rows = await query(
+        `select e.id::text as id, e.user_id, e.kind, (extract(epoch from e.at) * 1000)::float8 as at, e.source, e.is_bot, e.member_count,
+           coalesce(e.display_name, p.global_name, l.display_name, nm.display_name) as display_name,
+           coalesce(e.username, p.username, l.user_tag, nm.username) as username,
+           coalesce(e.avatar, p.avatar, l.avatar, nm.avatar) as avatar,
+           coalesce(e.inviter_id, ij.inviter_id) as inviter_id,
+           coalesce(e.invite_code, ij.code) as code,
+           case when e.kind = 'leave' then (
+             select (extract(epoch from max(j.at)) * 1000)::float8 from bot.member_events j
+             where j.user_id = e.user_id and j.kind = 'join' and j.at <= e.at
+               and not exists (select 1 from bot.member_events x where x.user_id = e.user_id and x.kind = 'leave' and x.at > j.at and x.at < e.at)
+           ) end as joined_at,
+           case when e.kind = 'join' then not exists (
+             select 1 from bot.member_events x where x.user_id = e.user_id and x.kind = 'leave' and x.at > e.at
+           ) end as here,
+           case when e.kind = 'leave' then (
+             select c.type from bot.cases c where c.user_id = e.user_id and c.type in ('ban', 'kick')
+               and abs(extract(epoch from (c.created_at - e.at))) < 300 order by c.created_at desc limit 1
+           ) end as reason
+         from bot.member_events e
+         left join bot.member_profiles p on p.user_id = e.user_id
+         left join bot.levels l on l.user_id = e.user_id
+         -- Nazwa z innego wpisu tej osoby (np. wyjście bez nazwy wyświetlanej, a przy wejściu była).
+         left join lateral (
+           select x.display_name, x.username, x.avatar from bot.member_events x
+           where x.user_id = e.user_id and x.id <> e.id and (x.display_name is not null or x.username is not null)
+           order by (x.display_name is not null) desc, x.at desc limit 1
+         ) nm on true
+         left join lateral (
+           select ij.inviter_id, ij.code from bot.invite_joins ij
+           where e.kind = 'join' and ij.user_id = e.user_id and abs(extract(epoch from (ij.joined_at - e.at))) < 900
+           order by abs(extract(epoch from (ij.joined_at - e.at))) limit 1
+         ) ij on true
+         where ($1::text = '' or e.kind = $1::text)
+           and ($2::text = '' or e.user_id = $2::text or e.username ilike '%' || $2::text || '%' or e.display_name ilike '%' || $2::text || '%'
+             or p.username ilike '%' || $2::text || '%' or p.global_name ilike '%' || $2::text || '%' or l.display_name ilike '%' || $2::text || '%')
+           and ($3::timestamptz is null or (e.at, e.id) < ($3::timestamptz, $4::bigint))
+         order by e.at desc, e.id desc
+         limit $5::int`,
+        [kind, q, cursor[0], cursor[1], limit],
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        userId: r.user_id,
+        kind: r.kind,
+        at: Number(r.at),
+        source: r.source,
+        bot: Boolean(r.is_bot),
+        memberCount: r.member_count ?? null,
+        displayName: r.display_name ?? null,
+        username: r.username ?? null,
+        avatar: r.avatar ?? null,
+        inviterId: r.inviter_id ?? null,
+        code: r.code ?? null,
+        joinedAt: r.joined_at === null || r.joined_at === undefined ? null : Number(r.joined_at),
+        here: r.here === null || r.here === undefined ? null : Boolean(r.here),
+        reason: r.reason ?? null,
+      }));
+    },
+
+    // Kto zaprosił osoby, które weszły od danej chwili: liczba wejść i ile z tych osób dalej jest na serwerze.
+    async topInviters({ from = 0, limit = 8 } = {}) {
+      const rows = await query(
+        `with joins as (
+           select e.user_id, e.at, coalesce(e.inviter_id, (
+             select ij.inviter_id from bot.invite_joins ij
+             where ij.user_id = e.user_id and abs(extract(epoch from (ij.joined_at - e.at))) < 900
+             order by abs(extract(epoch from (ij.joined_at - e.at))) limit 1)) as inviter_id
+           from bot.member_events e
+           where e.kind = 'join' and not e.is_bot and e.at >= $1::timestamptz
+         )
+         select j.inviter_id, count(*)::int as joins,
+           count(*) filter (where not exists (
+             select 1 from bot.member_events l where l.user_id = j.user_id and l.kind = 'leave' and l.at > j.at))::int as stayed
+         from joins j where j.inviter_id is not null and j.inviter_id <> j.user_id
+         group by j.inviter_id order by joins desc, stayed desc, j.inviter_id limit $2::int`,
+        [new Date(Math.max(0, from)).toISOString(), limit],
+      );
+      return rows.map((r) => ({ userId: r.inviter_id, joins: r.joins, stayed: r.stayed }));
+    },
+
+    // Nazwa i awatar osób (np. zapraszających): z profili, rankingu albo ostatniego zdarzenia wejścia/wyjścia.
+    async userCards(ids) {
+      const list = [...new Set((ids ?? []).filter(Boolean))];
+      if (!list.length) return {};
+      const rows = await query(
+        `select u.id, coalesce(p.global_name, l.display_name, ev.display_name) as display_name,
+           coalesce(p.username, l.user_tag, ev.username) as username, coalesce(p.avatar, l.avatar, ev.avatar) as avatar
+         from jsonb_array_elements_text($1::text::jsonb) u(id)
+         left join bot.member_profiles p on p.user_id = u.id
+         left join bot.levels l on l.user_id = u.id
+         left join lateral (
+           select e.username, e.display_name, e.avatar from bot.member_events e
+           where e.user_id = u.id and (e.username is not null or e.display_name is not null) order by e.at desc limit 1
+         ) ev on true`,
+        [JSON.stringify(list)],
+      );
+      return Object.fromEntries(rows.map((r) => [r.id, { displayName: r.display_name ?? null, username: r.username ?? null, avatar: r.avatar ?? null }]));
+    },
+
+    async inviteJoinsAll() {
+      const rows = await query('select user_id, inviter_id, code, (extract(epoch from joined_at) * 1000)::float8 as joined_at from bot.invite_joins order by joined_at');
+      return rows.map((r) => ({ userId: r.user_id, inviterId: r.inviter_id ?? null, code: r.code ?? null, joinedAt: Number(r.joined_at) }));
+    },
+
+    // Dzienny odczyt: ostatnia liczba osób i najwięcej osób online w ciągu doby.
+    async saveGuildDaily({ day, members, online = null }) {
+      await query(
+        `insert into bot.guild_daily as g (day, members, online_max, updated_at) values ($1::date, $2::int, $3::int, now())
+         on conflict (day) do update set members = coalesce(excluded.members, g.members),
+           online_max = greatest(coalesce(g.online_max, 0), coalesce(excluded.online_max, 0)), updated_at = now()`,
+        [day, members ?? null, online ?? null],
+      );
+    },
+
+    async guildDailySince(day) {
+      const rows = await query(`select to_char(day, 'YYYY-MM-DD') as day, members, online_max from bot.guild_daily where day >= $1::date order by day`, [day]);
+      return rows.map((r) => ({ day: r.day, members: r.members ?? null, onlineMax: r.online_max ?? null }));
+    },
+
+    // Aktywność z poziomów w przedziałach (dzień / tydzień od poniedziałku / miesiąc): wiadomości i reakcje, za które
+    // było XP, minuty na głosowych i liczba różnych aktywnych osób.
+    async levelActivity({ from, unit = 'day' }) {
+      const bucket = unit === 'week' ? `date_trunc('week', day::timestamp)::date` : unit === 'month' ? `date_trunc('month', day::timestamp)::date` : 'day';
+      const rows = await query(
+        `select to_char(${bucket}, 'YYYY-MM-DD') as key, coalesce(sum(messages), 0)::int as messages, coalesce(sum(voice_minutes), 0)::int as voice,
+           coalesce(sum(reactions), 0)::int as reactions,
+           count(distinct user_id) filter (where xp > 0 or messages > 0 or voice_minutes > 0 or reactions > 0)::int as active
+         from bot.level_daily where day >= $1::date group by 1 order by 1`,
+        [from],
+      );
+      return rows.map((r) => ({ key: r.key, messages: r.messages, voice: r.voice, reactions: r.reactions, active: r.active }));
+    },
+
+    async levelDailyStart() {
+      return (await one(`select to_char(min(day), 'YYYY-MM-DD') as day from bot.level_daily`))?.day ?? null;
     },
 
     async stats() {

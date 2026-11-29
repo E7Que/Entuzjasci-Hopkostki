@@ -147,7 +147,7 @@ test('logi głosowe: wejście, przejście i wyjście', async () => {
   );
 });
 
-test('intencje sesji: dziennik zdarzeń przy logach, treść wiadomości i członkowie tylko z flagami aplikacji', async () => {
+test('intencje sesji: dziennik zdarzeń przy logach, treść wiadomości tylko z flagą aplikacji, członkowie zawsze (statystyki)', async () => {
   const s = await setup();
   const base = (1 << 0) | (1 << 7) | (1 << 9);
   assert.equal(await sessionIntents(s.bot), base | (1 << 2), 'bez flag aplikacji - bez uprzywilejowanych');
@@ -155,7 +155,8 @@ test('intencje sesji: dziennik zdarzeń przy logach, treść wiadomości i czło
   s.bot.cache.delete('app');
   assert.equal(await sessionIntents(s.bot), base | (1 << 2) | (1 << 1) | (1 << 15));
   await s.store.updateConfig({ logs: { enabled: false } });
-  assert.equal(await sessionIntents(s.bot), base);
+  // Bez logów zostaje lista członków - statystyki wejść i wyjść w panelu liczą się zawsze.
+  assert.equal(await sessionIntents(s.bot), base | (1 << 1));
 });
 
 test('nowe konto: ping @here poniżej progu, wybrane role zamiast @here, starsze konto bez pingu', async () => {

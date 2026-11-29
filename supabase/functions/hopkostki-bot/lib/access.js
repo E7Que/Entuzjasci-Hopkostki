@@ -23,6 +23,7 @@ export const SITE_ORIGINS = ['https://enho.pl', 'https://www.enho.pl', 'https://
 
 // Części panelu, które można odblokować rolami (kolejność jak w menu panelu).
 export const PANEL_SECTIONS = {
+  statystyki: 'Statystyki',
   ustawienia: 'Ustawienia',
   uprawnienia: 'Uprawnienia komend',
   czlonkowie: 'Nowe osoby',
@@ -46,6 +47,7 @@ const ALL_SECTIONS = Object.keys(PANEL_SECTIONS);
 // Klucze konfiguracji należące do części panelu - zapis z panelu zmienia tylko odblokowane części.
 // panelAccess (kto ma dostęp do czego) zmienia wyłącznie pełny dostęp.
 export const SECTION_CONFIG_KEYS = {
+  statystyki: [],
   ustawienia: ['modLogChannelId', 'alerts', 'announceChannelId', 'modRoleIds', 'mentionTarget', 'dmUsers', 'dmShowModerator', 'appealText', 'appeals', 'replyReaction', 'presence', 'site'],
   uprawnienia: ['commandPermissions'],
   czlonkowie: ['members'],

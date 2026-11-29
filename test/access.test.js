@@ -79,7 +79,7 @@ test('/login: tylko na wybranym kanale i z rolą; login i hasło widzi tylko ta 
   assert.match(password, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
   const text = first.reply.embeds[0].description;
   assert.match(text, /✅ \*\*Możesz zmieniać:\*\* Tickety/);
-  assert.match(text, /🔒 \*\*Tylko podgląd:\*\* Ustawienia, Uprawnienia komend/);
+  assert.match(text, /🔒 \*\*Tylko podgląd:\*\* Statystyki, Ustawienia, Uprawnienia komend/);
   assert.match(text, /\*\*Ważny do:\*\* <t:\d+:f>/);
   assert.equal(first.reply.components[0].components[0].url, `${PANEL_URL}#login=dfgbh65&haslo=${password}`);
 
@@ -215,7 +215,7 @@ test('pełny dostęp: właściciel i hasło panelu (nie samo uprawnienie Adminis
   const list = await (await s.call('/access/logins', { session: owner.token })).json();
   assert.deepEqual(
     list.logins.map((x) => [x.login, x.full, x.sections.length, x.sessions]).sort(),
-    [['dfgbh65', false, 1, 2], ['hurownik_og', false, 1, 1], ['wlasciciel', true, 17, 1]],
+    [['dfgbh65', false, 1, 2], ['hurownik_og', false, 1, 1], ['wlasciciel', true, 18, 1]],
   );
   assert.ok(list.logins.every((x) => !('tokenHash' in x) && !('token_hash' in x)));
 

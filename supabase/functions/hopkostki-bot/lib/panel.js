@@ -20,6 +20,7 @@ import { commandIdMap, fillServerInfoSections, saveBannerAsset, sendServerInfo, 
 import { sanitizeConfig } from './configSchema.js';
 import { ContestError, contestDetails, drawContest, oauthStatus } from './contests.js';
 import { discordCommandPermissions } from './discordCommandPerms.js';
+import { memberEventsPage, memberStats, restartBackfill } from './stats.js';
 
 // Wersja kodu: funkcja na Supabase importuje bota z GitHuba pod adresem z pełnym SHA commita.
 const SOURCE_SHA = (import.meta.url.match(/\/([0-9a-f]{40})\//) ?? [])[1] ?? null;
@@ -71,6 +72,8 @@ const ROUTE_SECTIONS = [
   [/^\/tempbans(\/|$)/, 'bany'],
   [/^\/levels(\/|$)/, 'poziomy'],
   [/^\/contests(\/|$)/, 'eventy'],
+  [/^\/stats$/, 'statystyki'],
+  [/^\/stats\/events$/, 'statystyki'],
 ];
 function requiredSection(path) {
   const match = ROUTE_SECTIONS.find(([pattern]) => pattern.test(path));
@@ -525,6 +528,17 @@ export async function handlePanel(bot, { method, path, query = {}, body = {}, au
   const loginMatch = /^\/access\/logins\/(\d+)$/.exec(path);
   if (method === 'DELETE' && loginMatch) {
     if (!(await store.deletePanelLogins({ id: Number(loginMatch[1]), kind: 'login' }))) return fail(404, 'Nie ma takiego loginu');
+    return ok({ ok: true });
+  }
+
+  // Statystyki: wykresy wejść, wyjść, liczby osób i aktywności oraz historia wejść i wyjść.
+  // Wczytanie historii od nowa (POST /stats/backfill) tylko z pełnym dostępem.
+  if (method === 'GET' && path === '/stats') return ok(await memberStats(bot, { range: query.range }));
+  if (method === 'GET' && path === '/stats/events') {
+    return ok(await memberEventsPage(bot, { kind: query.kind, q: query.q, before: query.before, limit: query.limit }));
+  }
+  if (method === 'POST' && path === '/stats/backfill') {
+    await restartBackfill(bot);
     return ok({ ok: true });
   }
 

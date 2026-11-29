@@ -17,14 +17,17 @@ const SWEEP_WINDOW_MS = 24 * 60 * 60_000;
 export const membersIntentOn = (app) => Boolean((app?.flags ?? 0) & (FLAG.MEMBERS | FLAG.MEMBERS_LIMITED));
 export const contentIntentOn = (app) => Boolean((app?.flags ?? 0) & (FLAG.CONTENT | FLAG.CONTENT_LIMITED));
 
+// Statystyki w panelu (wejścia i wyjścia z serwera) liczą się zawsze, więc intencja jest potrzebna zawsze;
+// lista warunków zostaje, żeby było widać, co jeszcze z niej korzysta.
 export function membersFeaturesOn(config) {
+  const stats = true;
   const m = config.members;
   // Poziomy: auto reset po wyjściu z serwera i import z rankingu (lista członków).
   const levels = config.levels.enabled && config.levels.autoReset;
   // Automoderacja: anty-rajd liczy wejścia na serwer.
   const raid = config.automod.enabled && config.automod.raid.enabled;
   // Eventy zaproszeń: kto kogo zaprosił i kto wyszedł z serwera (GUILD_MEMBER_ADD/REMOVE).
-  return m.autoRole.enabled || m.welcome.enabled || m.goodbye.enabled || joinLogsOn(config) || profileLogsOn(config) || levels || raid || inviteContestPlanned(config);
+  return stats || m.autoRole.enabled || m.welcome.enabled || m.goodbye.enabled || joinLogsOn(config) || profileLogsOn(config) || levels || raid || inviteContestPlanned(config);
 }
 
 // Treść cudzych wiadomości: zapis ticketów, logi usuniętych/edytowanych wiadomości, embed DISBOARD przy bumpie.
