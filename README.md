@@ -343,7 +343,7 @@ wpisujesz w przeglądarce.
 | `/notatka dodaj uzytkownik tresc` · `/notatka lista uzytkownik` | Prywatne notatki moderacji o osobie. |
 | `/info uzytkownik` | Karta użytkownika: konto, role, kary, ostrzeżenia, notatki. |
 | `/serwer` · `/avatar [uzytkownik]` | Informacje o serwerze / awatar w dużym rozmiarze. |
-| `/nick uzytkownik [nowy_nick]` | Zmiana pseudonimu. Bez nowego pseudonimu reset na `User(DD/MM/RRRR#N)`: dzień wejścia na serwer i która to osoba tego dnia. |
+| `/nick uzytkownik [nowy_nick] [wyczysc]` | Zmiana pseudonimu. Bez nowego pseudonimu reset na `User(DD/MM/RRRR#N)`: dzień wejścia na serwer i która to osoba tego dnia. `wyczysc:True` usuwa pseudonim (widać zwykłą nazwę z konta Discord). |
 | `/rola dodaj/usun uzytkownik rola` | Nadanie/odebranie roli (z kontrolą hierarchii). |
 | `/ogloszenie tytul tresc [kolor] [kanal] [oznacz] [obrazek]` | Ogłoszenie w ładnym embedzie. |
 | `/clear ilosc [uzytkownik] [filtr] [tekst]` · `/slowmode sekundy [kanal]` | Czyszczenie wiadomości (filtry: boty, ludzie, linki, załączniki, tekst) / tryb powolny. |

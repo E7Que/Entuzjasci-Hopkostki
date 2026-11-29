@@ -365,6 +365,10 @@ test('/nick bez nowego pseudonimu: User(dzień wejścia#która osoba tego dnia)'
   // Pierwsza osoba dnia, bez historii: #1.
   await s.send(commandPayload('nick', [opt('uzytkownik', 'target', 6)], { permissions: ALL_MOD, members: { target: { roles: [], joined_at: '2026-07-14T21:59:00Z' } } }));
   assert.deepEqual(s.discord.state.calls.filter((c) => c.method === 'PATCH' && c.path === '/guilds/g1/members/target').at(-1).body, { nick: 'User(14/07/2026#1)' });
+  // wyczysc:True usuwa pseudonim (zwykła nazwa z konta), nawet gdy podano też nowy.
+  await s.send(commandPayload('nick', [opt('uzytkownik', 'target', 6), opt('nowy_nick', 'Hopek'), opt('wyczysc', true, 5)], { permissions: ALL_MOD, members }));
+  assert.deepEqual(s.discord.state.calls.filter((c) => c.method === 'PATCH' && c.path === '/guilds/g1/members/target').at(-1).body, { nick: null });
+  assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /Usunięto pseudonim/);
 });
 
 test('/serwer pokazuje statystyki moderacji tylko moderatorom, /info ma przyciski widoków', async () => {

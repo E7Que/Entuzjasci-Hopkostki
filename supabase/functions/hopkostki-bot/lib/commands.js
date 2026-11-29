@@ -574,12 +574,22 @@ const nick = {
     options: [
       user('uzytkownik', '👤 Komu zmienić pseudonim', true),
       str('nowy_nick', '🏷️ Nowy pseudonim (puste = reset na User(data wejścia#która osoba tego dnia))', { max_length: 32 }),
+      { type: T.BOOLEAN, name: 'wyczysc', description: '🧹 Usuń pseudonim całkiem - widać wtedy zwykłą nazwę z konta Discord' },
     ],
   },
   async execute(ix, bot) {
     const { target, targetMember } = await ensureTarget(ix, bot, 'nick');
-    const given = ix.opt('nowy_nick') ?? null;
+    // wyczysc:True - bez pseudonimu (zwykła nazwa z konta), ma pierwszeństwo przed nowym pseudonimem.
+    const clear = ix.opt('wyczysc') === true;
+    const given = clear ? null : (ix.opt('nowy_nick') ?? null);
     let nickname = given;
+    if (clear) {
+      await bot.discord.patch(`/guilds/${ix.guildId}/members/${target.id}`, { nick: null }, { reason: `Nick: ${ix.user.username}` });
+      await sendModLog(bot, await bot.store.getConfig(), {
+        embeds: [embeds.simpleEmbed('info', '✏️ Zmiana pseudonimu', `**Użytkownik:** <@${target.id}>\n**Nowy:** brak (nazwa z konta Discord)\n**Moderator:** <@${ix.user.id}>`)],
+      });
+      return ix.edit({ embeds: [embeds.successEmbed(`Usunięto pseudonim <@${target.id}>, widać teraz nazwę z konta Discord.`)] });
+    }
     if (!given) {
       // Reset: „User(DD/MM/RRRR#N)” - dzień wejścia na serwer i która to osoba tego dnia.
       const joined = targetMember?.joined_at ?? (await bot.discord.get(`/guilds/${ix.guildId}/members/${target.id}`).catch(() => null))?.joined_at;
