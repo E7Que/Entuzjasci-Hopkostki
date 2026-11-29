@@ -1754,6 +1754,9 @@ export function createStore(query, { configTtlMs = 10_000 } = {}) {
     // ---------- Wejścia i wyjścia (statystyki) ----------
     // Zapis bez dubli między źródłami: to samo wejście (albo wyjście) tej samej osoby w odstępie do 10 minut,
     // bez zdarzenia przeciwnego pomiędzy, uzupełnia istniejący wpis (kto zaprosił, nazwa, awatar, liczba osób).
+    // Wiadomość systemowa Discorda o dołączeniu przychodzi dopiero po akceptacji regulaminu - nawet kilka dni
+    // po wejściu - więc łączy się z wcześniejszym wejściem tej osoby z ostatnich 7 dni. Wpis dostaje
+    // wcześniejszą z dwóch dat (prawdziwe wejście).
     async addMemberEvents(list) {
       const rows = dedupeMemberEvents(list);
       if (!rows.length) return { inserted: 0, updated: 0 };
@@ -1765,7 +1768,10 @@ export function createStore(query, { configTtlMs = 10_000 } = {}) {
          matched as (
            select i.*, (
              select e.id from bot.member_events e
-             where e.user_id = i.user_id and e.kind = i.kind and abs(extract(epoch from (e.at - i.at))) < $2::int
+             where e.user_id = i.user_id and e.kind = i.kind
+               and (abs(extract(epoch from (e.at - i.at))) < $2::int
+                 or (i.kind = 'join' and i.source = 'system' and e.source <> 'system' and e.at <= i.at and e.at > i.at - interval '7 days')
+                 or (i.kind = 'join' and e.source = 'system' and i.source <> 'system' and i.at <= e.at and i.at > e.at - interval '7 days'))
                and not exists (
                  select 1 from bot.member_events o
                  where o.user_id = i.user_id and o.kind <> i.kind and o.at > least(e.at, i.at) and o.at < greatest(e.at, i.at))
@@ -1775,6 +1781,7 @@ export function createStore(query, { configTtlMs = 10_000 } = {}) {
          ),
          upd as (
            update bot.member_events e set
+             at = least(e.at, m.at),
              username = coalesce(e.username, m.username),
              display_name = coalesce(e.display_name, m.display_name),
              avatar = coalesce(e.avatar, m.avatar),

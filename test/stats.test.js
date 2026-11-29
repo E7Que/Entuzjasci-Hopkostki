@@ -100,12 +100,25 @@ test('zapis zdarzeń bez dubli między źródłami, ponowne wejście po wyjściu
     { userId: C, kind: 'join', at: t, source: 'log' },
     { userId: C, kind: 'join', at: t + 1000, source: 'system', displayName: 'Ce' },
   ]);
-  const rows = await store.query('select user_id, kind, source, username, avatar, inviter_id, invite_code, member_count, display_name from bot.member_events order by at, id');
+  const rows = await store.query(`select user_id, kind, source, username, avatar, inviter_id, invite_code, member_count, display_name from bot.member_events where user_id in ('${A}', '${C}') order by at, id`);
   assert.equal(rows.length, 4);
   const first = rows.find((r) => r.user_id === A && r.source === 'log');
   assert.deepEqual([first.username, first.avatar, first.inviter_id, first.invite_code, first.member_count], ['kostka', 'hash', B, 'kod1', 500]);
   assert.deepEqual(rows.filter((r) => r.user_id === A).map((r) => r.kind), ['join', 'leave', 'join']);
   assert.equal(rows.find((r) => r.user_id === C).display_name, 'Ce');
+  // Wiadomość systemowa przychodzi po akceptacji regulaminu (tu 3 dni po wejściu): to samo wejście.
+  await store.addMemberEvents([{ userId: D, kind: 'join', at: t, source: 'member' }]);
+  assert.deepEqual(await store.addMemberEvents([{ userId: D, kind: 'join', at: t + 3 * DAY, source: 'system', displayName: 'Dee' }]), { inserted: 0, updated: 1 });
+  // Odwrotna kolejność (najpierw wiadomość systemowa): wpis dostaje wcześniejszą datę.
+  await store.addMemberEvents([{ userId: B, kind: 'join', at: t + 20 * 60_000, source: 'system' }]);
+  assert.deepEqual(await store.addMemberEvents([{ userId: B, kind: 'join', at: t, source: 'invite', inviterId: C }]), { inserted: 0, updated: 1 });
+  const merged = await store.query(`select user_id, (extract(epoch from at) * 1000)::float8 as at, display_name, inviter_id from bot.member_events where user_id in ($1, $2) order by user_id`, [B, D]);
+  assert.deepEqual(merged.map((r) => [r.user_id, Number(r.at)]), [[B, t], [D, t]]);
+  assert.equal(merged.find((r) => r.user_id === D).display_name, 'Dee');
+  // Wiadomość systemowa sprzed wejścia z listy członków to inne (wcześniejsze) wejście - osobny wpis.
+  const E = '555555555555555555';
+  await store.addMemberEvents([{ userId: E, kind: 'join', at: t, source: 'system' }]);
+  assert.deepEqual(await store.addMemberEvents([{ userId: E, kind: 'join', at: t + 2 * DAY, source: 'member' }]), { inserted: 1, updated: 0 });
   // Złe dane odpadają.
   assert.deepEqual(await store.addMemberEvents([{ userId: 'x', kind: 'join', at: t }, { userId: A, kind: 'ban', at: t }, { userId: A, kind: 'join', at: NaN }]), { inserted: 0, updated: 0 });
 });
