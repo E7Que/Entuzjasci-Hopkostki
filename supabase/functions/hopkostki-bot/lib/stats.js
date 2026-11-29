@@ -142,6 +142,15 @@ export async function recordMemberLeave(bot, data) {
   await bot.store.addMemberEvents([{ userId: user.id, kind: 'leave', at: Date.now(), source: 'live', ...userFields(user) }]);
 }
 
+// Pseudonim po resecie (/nick bez nowego pseudonimu): „User(DD/MM/RRRR#N)” - dzień wejścia na serwer (czas
+// polski) i która to osoba tego dnia według historii wejść (bez botów).
+export async function joinNickname(bot, userId, joinedAt) {
+  const day = dayKey(joinedAt);
+  const n = await bot.store.joinOrdinal({ userId, from: warsawMidnight(day), before: joinedAt });
+  const [y, m, d] = day.split('-');
+  return `User(${d}/${m}/${y}#${n})`;
+}
+
 // ---------- Cron: dzienny odczyt i uzupełnianie historii ----------
 
 // Co 10 minut: liczba osób i osób online (najwięcej w ciągu doby).

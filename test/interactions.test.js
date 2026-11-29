@@ -341,6 +341,32 @@ test('/nick zmienia pseudonim, /ogloszenie nie pozwala na @everyone bez uprawnie
   assert.deepEqual(post.allowed_mentions, { parse: [] });
 });
 
+test('/nick bez nowego pseudonimu: User(dzień wejścia#która osoba tego dnia)', async () => {
+  const s = await setup();
+  const store = s.bot.store;
+  // Wejście 5 listopada 2026 o 11:00 czasu polskiego (10:00 UTC). Tego dnia wcześniej weszły 3 inne osoby
+  // (jedna o 0:30 czasu polskiego, czyli jeszcze 4 listopada w UTC); nie liczą się: poprzedni dzień, bot
+  // i wcześniejsze wejście tej samej osoby.
+  await store.addMemberEvents([
+    { userId: '700000000000000001', kind: 'join', at: Date.parse('2026-11-04T23:30:00Z'), source: 'system' },
+    { userId: '700000000000000002', kind: 'join', at: Date.parse('2026-11-05T00:30:00Z'), source: 'log' },
+    { userId: '700000000000000003', kind: 'join', at: Date.parse('2026-11-05T09:00:00Z'), source: 'member' },
+    { userId: '700000000000000004', kind: 'join', at: Date.parse('2026-11-04T22:30:00Z'), source: 'log' },
+    { userId: '700000000000000005', kind: 'join', at: Date.parse('2026-11-05T08:00:00Z'), source: 'live', bot: true },
+    { userId: 'target', kind: 'join', at: Date.parse('2026-11-05T07:00:00Z'), source: 'log' },
+    { userId: 'target', kind: 'leave', at: Date.parse('2026-11-05T07:30:00Z'), source: 'log' },
+    { userId: '700000000000000006', kind: 'join', at: Date.parse('2026-11-05T12:00:00Z'), source: 'log' },
+  ]);
+  const members = { target: { roles: ['r-member'], joined_at: '2026-11-05T10:00:00.000000+00:00' } };
+  await s.send(commandPayload('nick', [opt('uzytkownik', 'target', 6)], { permissions: ALL_MOD, members }));
+  const patch = s.discord.state.calls.filter((c) => c.method === 'PATCH' && c.path === '/guilds/g1/members/target').at(-1);
+  assert.deepEqual(patch.body, { nick: 'User(05/11/2026#4)' });
+  assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /User\(05\/11\/2026#4\)/);
+  // Pierwsza osoba dnia, bez historii: #1.
+  await s.send(commandPayload('nick', [opt('uzytkownik', 'target', 6)], { permissions: ALL_MOD, members: { target: { roles: [], joined_at: '2026-07-14T21:59:00Z' } } }));
+  assert.deepEqual(s.discord.state.calls.filter((c) => c.method === 'PATCH' && c.path === '/guilds/g1/members/target').at(-1).body, { nick: 'User(14/07/2026#1)' });
+});
+
 test('/serwer pokazuje statystyki moderacji tylko moderatorom, /info ma przyciski widoków', async () => {
   const s = await setup();
   await s.send(commandPayload('serwer', [], { roles: [], permissions: '0' }));

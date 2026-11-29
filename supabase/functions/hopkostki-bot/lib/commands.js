@@ -23,6 +23,7 @@ import { COMMUNITY_COMMANDS } from './communityCommands.js';
 import { LEVEL_COMMANDS } from './levelCommands.js';
 import { CONTEST_COMMANDS } from './contests.js';
 import { PANEL_SECTIONS, PANEL_URL, issueLogin } from './access.js';
+import { joinNickname } from './stats.js';
 
 // ---------- Budowanie opcji ----------
 const T = { SUB: 1, STRING: 3, INTEGER: 4, BOOLEAN: 5, USER: 6, CHANNEL: 7, ROLE: 8 };
@@ -572,19 +573,27 @@ const nick = {
     ...GUILD_ONLY,
     options: [
       user('uzytkownik', '👤 Komu zmienić pseudonim', true),
-      str('nowy_nick', '🏷️ Nowy pseudonim (puste = przywróć oryginalną nazwę)', { max_length: 32 }),
+      str('nowy_nick', '🏷️ Nowy pseudonim (puste = reset na User(data wejścia#która osoba tego dnia))', { max_length: 32 }),
     ],
   },
   async execute(ix, bot) {
-    const { target } = await ensureTarget(ix, bot, 'nick');
-    const nickname = ix.opt('nowy_nick') ?? null;
+    const { target, targetMember } = await ensureTarget(ix, bot, 'nick');
+    const given = ix.opt('nowy_nick') ?? null;
+    let nickname = given;
+    if (!given) {
+      // Reset: „User(DD/MM/RRRR#N)” - dzień wejścia na serwer i która to osoba tego dnia.
+      const joined = targetMember?.joined_at ?? (await bot.discord.get(`/guilds/${ix.guildId}/members/${target.id}`).catch(() => null))?.joined_at;
+      const joinedAt = Date.parse(joined ?? '');
+      if (!Number.isFinite(joinedAt)) throw new ReplyError('Nie wiem, kiedy ta osoba weszła na serwer. Podaj nowy pseudonim ręcznie.');
+      nickname = await joinNickname(bot, target.id, joinedAt);
+    }
     await bot.discord.patch(`/guilds/${ix.guildId}/members/${target.id}`, { nick: nickname }, { reason: `Nick: ${ix.user.username}` });
     await sendModLog(bot, await bot.store.getConfig(), {
       embeds: [
-        embeds.simpleEmbed('info', '✏️ Zmiana pseudonimu', `**Użytkownik:** <@${target.id}>\n**Nowy:** ${nickname ? `\`${nickname}\`` : '*(reset)*'}\n**Moderator:** <@${ix.user.id}>`),
+        embeds.simpleEmbed('info', '✏️ Zmiana pseudonimu', `**Użytkownik:** <@${target.id}>\n**Nowy:** \`${nickname}\`${given ? '' : ' (reset)'}\n**Moderator:** <@${ix.user.id}>`),
       ],
     });
-    return ix.edit({ embeds: [embeds.successEmbed(nickname ? `<@${target.id}> ma teraz pseudonim **${nickname}**.` : `Zresetowano pseudonim <@${target.id}>.`)] });
+    return ix.edit({ embeds: [embeds.successEmbed(given ? `<@${target.id}> ma teraz pseudonim **${nickname}**.` : `Zresetowano pseudonim <@${target.id}> na **${nickname}**.`)] });
   },
 };
 

@@ -1804,6 +1804,16 @@ export function createStore(query, { configTtlMs = 10_000 } = {}) {
       return { inserted: row?.inserted ?? 0, updated: row?.updated ?? 0 };
     },
 
+    // Która to osoba danego dnia: 1 + inne osoby (bez botów), które weszły od początku tej doby do chwili wejścia.
+    async joinOrdinal({ userId, from, before }) {
+      const row = await one(
+        `select count(distinct user_id)::int as n from bot.member_events
+         where kind = 'join' and not is_bot and user_id <> $1::text and at >= $2::timestamptz and at < $3::timestamptz`,
+        [userId, new Date(from).toISOString(), new Date(before).toISOString()],
+      );
+      return (row?.n ?? 0) + 1;
+    },
+
     // Wszystkie zdarzenia do wykresów, rosnąco po czasie (kilka tysięcy krótkich wierszy).
     async memberEventTimeline() {
       const rows = await query(
