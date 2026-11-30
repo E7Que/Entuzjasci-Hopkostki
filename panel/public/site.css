@@ -209,12 +209,13 @@ body { overflow-x: clip; }
   .btn-primary:hover { background: var(--accent-hover); color: var(--on-accent); }
   .btn-quiet:hover { background: var(--surface); color: var(--text); }
   .site-foot a:hover { color: var(--text); }
-  .foot-copy:hover { background: var(--raised-hover); color: var(--text); }
+  .foot-copy:hover { color: var(--text); }
+  .foot-copy:hover .foot-tip { opacity: 1; translate: 0 0; }
   .site-links .nav-join:hover { background: var(--accent-hover); color: var(--on-accent); }
   .btn:hover::after { background-position: 100% 100%; }
 }
 
-/* Stopka: o serwerze, strony, kontakt (adres e-mail z przyciskiem „Kopiuj” - motion.js) i Discord; na dole rok
+/* Stopka: o serwerze, strony, kontakt (adres e-mail kopiowany kliknięciem - motion.js) i Discord; na dole rok
    i panel moderacji. Bez własnego tła - pod stopką zostaje Scanner strony; ciemna poświata pod tekstem trzyma
    czytelność, gdy przez stopkę przechodzi jasna linia skanera. */
 .site-foot { margin-top: var(--sp-24); padding: var(--sp-12) 0 var(--sp-8); color: var(--faint); font-size: var(--fs-sm); text-shadow: 0 0 2px rgb(5 11 11 / 0.9), 0 1px 10px rgb(5 11 11 / 0.85); }
@@ -228,17 +229,30 @@ body { overflow-x: clip; }
 .foot-col a { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 28px; }
 .foot-col a .i { margin: 0; }
 .site-foot .foot-col a[aria-current="page"] { color: var(--text); }
-.foot-mail { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); }
+/* Adres e-mail kopiuje się kliknięciem, bez osobnego przycisku (prośba właściciela). Kursor albo fokus z klawiatury
+   pokazuje dymek „Kliknij, aby skopiować”, po kliknięciu dymek mówi „Skopiowano” przez 2 s (też na telefonie). */
 .foot-copy {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 var(--sp-3);
-  font: inherit; font-size: var(--fs-xs); font-weight: 600; color: var(--muted);
-  background: var(--raised); border: 0; border-radius: var(--r-sm); cursor: pointer;
-  transition: background-color .2s, color .2s, transform .15s;
+  position: relative; display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 28px; padding: 0;
+  font: inherit; color: var(--muted); text-align: start; text-shadow: inherit;
+  background: none; border: 0; border-radius: var(--r-sm); cursor: pointer; transition: color .2s;
 }
-.foot-copy .i { width: 1.1em; height: 1.1em; margin: 0; }
-.foot-copy:active { transform: scale(.97); }
-.foot-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.foot-copy.done { color: var(--ok); }
+.foot-copy .i { margin: 0; }
+.foot-copy [data-copy-shown] { -webkit-user-select: text; user-select: text; }
+.foot-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.foot-tip {
+  position: absolute; left: -6px; bottom: calc(100% + 8px); z-index: 2;
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+  font-size: var(--fs-xs); font-weight: 600; line-height: 1.3; white-space: nowrap; color: var(--text); text-shadow: none;
+  background: var(--raised-hover); border-radius: var(--r-sm); box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.9);
+  opacity: 0; translate: 0 4px; pointer-events: none; transition: opacity .15s ease-out, translate .15s ease-out;
+}
+.foot-tip::after { content: ''; position: absolute; top: 100%; left: 10px; border: 5px solid transparent; border-top-color: var(--raised-hover); }
+.foot-tip .i { width: 1.1em; height: 1.1em; }
+.foot-copy:focus-visible .foot-tip, .foot-copy.shown .foot-tip { opacity: 1; translate: 0 0; }
+.foot-copy.done .foot-tip { color: var(--ok); }
+@media (prefers-reduced-motion: reduce) {
+  .foot-tip { transition-property: opacity; }
+}
 .foot-base { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-6); margin-top: var(--sp-10); padding-top: var(--sp-6); border-top: 1px solid rgb(228 244 242 / 0.08); }
 @media (max-width: 760px) {
   .foot-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-8) var(--sp-6); }

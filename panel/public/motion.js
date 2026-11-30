@@ -572,10 +572,10 @@
   // Rok w stopce („© 2026 Entuzjaści Hopkostki”) zawsze bieżący.
   document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
 
-  // Stopka: „Kopiuj” przy adresie e-mail (data-copy-text; data-copy na stronie Informacje to osobny przycisk adresu
-  // GDPS). Schowek przeglądarki, bez niego (stara przeglądarka, brak zgody) kopiowanie przez ukryte pole tekstowe,
-  // a gdy i to nie wyjdzie, adres zostaje zaznaczony do skopiowania ręcznie. Na 2 s przycisk pokazuje wynik,
-  // a czytnik ekranu go ogłasza.
+  // Stopka: adres e-mail kopiuje się kliknięciem (data-copy-text; data-copy na stronie Informacje to osobny przycisk
+  // adresu GDPS). Schowek przeglądarki, bez niego (stara przeglądarka, brak zgody) kopiowanie przez ukryte pole
+  // tekstowe, a gdy i to nie wyjdzie, adres zostaje zaznaczony do skopiowania ręcznie. Dymek nad adresem
+  // (data-copy-label) pokazuje wynik przez 2 s, także bez kursora (telefon), a czytnik ekranu go ogłasza.
   async function copyText(text) {
     try {
       await navigator.clipboard.writeText(text);
@@ -595,27 +595,27 @@
   }
   document.querySelectorAll('[data-copy-text]').forEach((btn) => {
     const text = btn.dataset.copyText;
-    const label = btn.querySelector('span');
-    const use = btn.querySelector('use');
+    const label = btn.querySelector('[data-copy-label]');
+    const use = btn.querySelector('[data-copy-icon] use');
     const base = { text: label?.textContent ?? '', icon: use?.getAttribute('href') ?? '' };
-    const box = btn.closest('.site-foot') ?? document;
-    const status = box.querySelector('[data-copy-status]');
+    const status = (btn.closest('.site-foot') ?? document).querySelector('[data-copy-status]');
     let timer = 0;
     btn.addEventListener('click', async () => {
       const ok = await copyText(text);
       if (!ok) {
-        const link = box.querySelector(`a[href="mailto:${text}"]`);
-        if (link) getSelection()?.selectAllChildren(link);
+        const shown = btn.querySelector('[data-copy-shown]');
+        if (shown) getSelection()?.selectAllChildren(shown);
       }
-      if (label) label.textContent = ok ? 'Skopiowano' : 'Zaznaczono';
+      if (label) label.textContent = ok ? 'Skopiowano' : 'Zaznaczono, skopiuj ręcznie';
       if (use && ok) use.setAttribute('href', base.icon.replace(/#.*$/, '#check'));
+      btn.classList.add('shown');
       btn.classList.toggle('done', ok);
       if (status) status.textContent = ok ? `Skopiowano adres ${text}` : `Adres ${text} zaznaczony, skopiuj go ręcznie`;
       clearTimeout(timer);
       timer = setTimeout(() => {
+        btn.classList.remove('shown', 'done');
         if (label) label.textContent = base.text;
         if (use) use.setAttribute('href', base.icon);
-        btn.classList.remove('done');
         if (status) status.textContent = '';
       }, 2000);
     });

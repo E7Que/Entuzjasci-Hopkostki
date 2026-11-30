@@ -206,9 +206,11 @@ jumps when it resizes. Scroll-linked drift ignores height-only resizes for the s
   Call `Motion.init({...})` on a new page. Everything is visible without JS and static under reduced motion.
 - Footer (same markup on every public page): brand with a one-line description of the server; "Strony" with all
   four main pages (Strona główna, Ranking poziomów, Eventy serwera, Informacje), the current one marked
-  `aria-current="page"`; "Kontakt" with support@enho.pl (mailto) plus a "Kopiuj" button (`data-copy-text`,
-  handled in motion.js: clipboard, fallback copy, else selects the address; "Skopiowano" for 2 s, announced via
-  `[data-copy-status]`) and the Discord invite; bottom row "© <year> Entuzjaści Hopkostki" (year filled in by
+  `aria-current="page"`; "Kontakt" with support@enho.pl and the Discord invite. The address itself copies on
+  click, with no separate "Kopiuj" button (owner's request): hover or keyboard focus shows a tooltip "Kliknij, aby
+  skopiować" above it, a click or tap copies (`data-copy-text`, motion.js: clipboard, fallback copy, else selects
+  the address) and the tooltip says "Skopiowano" for 2 s, announced via `[data-copy-status]`. Copying on hover
+  alone is impossible (browsers allow clipboard writes only after a click); bottom row "© <year> Entuzjaści Hopkostki" (year filled in by
   motion.js) and "Panel moderacji". Three columns, two at 760 px (description full width), one at 420 px with
   the pages in two columns. No background of its own: the page's Scanner shows through, and a dark text halo
   keeps the text legible over its bright lines. `data-copy` (a selector) is the GDPS address button on
