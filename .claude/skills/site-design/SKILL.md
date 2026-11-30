@@ -106,10 +106,11 @@ panels as AI slop). Only the events page (`/event`) recolours itself with the se
 - 404: LiquidChrome (owner's pick, "tło 2") in the banner's cyan, darker on the left behind the text. No Scanner
   band at the bottom (owner removed it there). The page fits one screen and does not scroll (owner's request):
   body is a full-height flex column, and a script locks scrolling (`html.no-scroll`, also no rubber-band bounce)
-  whenever everything fits, at most minus the footer's bottom padding. Short phones get a tighter layout (smaller
-  secondary buttons, footer keeps only the panel link, the others are buttons above), landscape phones get tighter
-  spacing, and only a screen still too low for the content falls back to scrolling. Footer text has a dark halo
-  for legibility over the bright chrome. Any unknown address (e.g. `/oo`) is replaced with `.../404` (owner's
+  whenever everything fits, at most minus the footer's bottom padding. On phones the footer keeps only Kontakt
+  and the bottom row (the pages are buttons above). Short phones get a tighter layout (smaller secondary buttons,
+  no column headings), the smallest (320 x 568) keep only the e-mail and the panel link (Discord is "Dołącz" in the
+  top bar), landscape phones get tighter spacing, and only a screen still too low for the content falls back to
+  scrolling. Any unknown address (e.g. `/oo`) is replaced with `.../404` (owner's
   request, `location.replace` in the head script, page hidden until it moves); `/event`, `/ranking`, `/panel`
   (any letter case, with `?`/`#` kept) still go to their `.html` pages.
 - Bottom of the landing, ranking and events pages: Scanner waves (owner's "tło 4") in `var(--accent)` /
@@ -203,8 +204,15 @@ jumps when it resizes. Scroll-linked drift ignores height-only resizes for the s
   sections slide up once, numbers count up (whole numbers, fixed width), the card under the cursor gets a light
   and tilts slightly, main buttons have a moving star border, a glare and a slight magnet pull, clicks spark.
   Call `Motion.init({...})` on a new page. Everything is visible without JS and static under reduced motion.
-- Footer: "© <year> Entuzjaści Hopkostki" (year filled in by motion.js) and links; every page links the other
-  main pages (Strona główna, Ranking poziomów, Eventy serwera, Informacje) except itself.
+- Footer (same markup on every public page): brand with a one-line description of the server; "Strony" with all
+  four main pages (Strona główna, Ranking poziomów, Eventy serwera, Informacje), the current one marked
+  `aria-current="page"`; "Kontakt" with support@enho.pl (mailto) plus a "Kopiuj" button (`data-copy-text`,
+  handled in motion.js: clipboard, fallback copy, else selects the address; "Skopiowano" for 2 s, announced via
+  `[data-copy-status]`) and the Discord invite; bottom row "© <year> Entuzjaści Hopkostki" (year filled in by
+  motion.js) and "Panel moderacji". Three columns, two at 760 px (description full width), one at 420 px with
+  the pages in two columns. No background of its own: the page's Scanner shows through, and a dark text halo
+  keeps the text legible over its bright lines. `data-copy` (a selector) is the GDPS address button on
+  Informacje, do not reuse it for plain text.
 - Icons are referenced as `icons.svg?v=dev#name` everywhere (HTML and JS strings, also app.js): publishing
   swaps `dev` for the commit, so a browser never keeps an old sprite without newly added icons (that showed
   up as an empty "O nas" tab icon and an empty pause button).

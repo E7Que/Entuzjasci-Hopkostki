@@ -49,15 +49,18 @@
     /* Lekka ciemna warstwa nad chromem w tle trzyma czytelność tekstu. */
     .lost-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(5 11 11 / 0.85) 0%, rgb(5 11 11 / 0.7) 55%, rgb(5 11 11 / 0.15) 100%); }
     .lost p.lead { color: var(--text); }
-    /* Stopka leży też na jasnym chromie (prawa strona tła jest najmniej przyciemniona): ciemna poświata pod
-       tekstem trzyma czytelność bez dokładania paska na dole. */
-    .site-foot { text-shadow: 0 0 2px rgb(5 11 11 / 0.9), 0 1px 10px rgb(5 11 11 / 0.85); }
+    /* Telefon: strona główna, Ranking i Eventy są już przyciskami wyżej, więc stopka jest krótsza - zostaje kontakt
+       (e-mail z „Kopiuj”, Discord) i dolny pasek z panelem moderacji. */
     @media (max-width: 640px) {
       .lost h1 { font-size: var(--fs-4xl); }
       .lost .cta-row .btn { flex: 1 1 100%; }
+      .site-foot .foot-about, .site-foot nav.foot-col { display: none; }
+      .site-foot .foot-grid { grid-template-columns: minmax(0, 1fr); }
+      .site-foot { padding: var(--sp-6) 0; }
+      .site-foot .foot-base { margin-top: var(--sp-4); padding-top: var(--sp-4); }
     }
     /* Niższy telefon (np. iPhone SE, iPhone 13, mniejsze Androidy): ciaśniej, żeby całość mieściła się bez
-       przewijania. Ranking i Eventy są już przyciskami wyżej, więc w stopce zostaje tylko Panel moderacji. */
+       przewijania. */
     @media (max-width: 640px) and (max-height: 760px) {
       main.below-nav { padding-top: 80px; }
       .lost { padding: var(--sp-4) 0; }
@@ -65,19 +68,29 @@
       .lost .cta-row { gap: var(--sp-2); }
       .lost .cta-row .btn-big:not(.btn-primary) { min-height: 44px; border-radius: var(--r-sm); font-size: var(--fs-base); }
       .site-foot { padding: var(--sp-4) 0; }
-      .site-foot nav a:not([href="panel"]) { display: none; }
+      .site-foot .foot-h { display: none; }
+      .site-foot .foot-col ul { gap: 0; }
+      .site-foot .foot-base { margin-top: var(--sp-3); padding-top: var(--sp-3); }
     }
     /* Bardzo wąski telefon (320 px): trochę mniejszy tytuł, żeby wszystko zmieściło się na ekranie. */
     @media (max-width: 340px) {
       .lost h1 { font-size: var(--fs-3xl); }
     }
-    /* Telefon poziomo albo bardzo niskie okno: mniej odstępów, przyciski zostają w rzędzie. */
+    /* Najmniejszy telefon (320 × 568): w stopce zostaje e-mail i panel moderacji. Discord jest w pasku u góry
+       („Dołącz”). */
+    @media (max-width: 340px) and (max-height: 600px) {
+      .site-foot .foot-col li:not(.foot-mail), .site-foot .foot-base > span { display: none; }
+      .site-foot .foot-base { margin-top: var(--sp-2); padding-top: 0; border-top: 0; }
+    }
+    /* Telefon poziomo albo bardzo niskie okno: mniej odstępów, przyciski zostają w rzędzie, w stopce tylko kontakt. */
     @media (max-height: 480px) {
       main.below-nav { padding-top: 80px; }
       .lost { padding: var(--sp-2) 0; }
       .lost p.lead { margin: var(--sp-2) 0 var(--sp-4); }
       .site-foot { padding: var(--sp-3) 0; }
-      .site-foot nav a:not([href="panel"]) { display: none; }
+      .site-foot .foot-about, .site-foot nav.foot-col { display: none; }
+      .site-foot .foot-grid { grid-template-columns: minmax(0, 1fr); }
+      .site-foot .foot-base { margin-top: var(--sp-3); padding-top: var(--sp-3); }
     }
   </style>
 </head>
@@ -110,14 +123,37 @@
   </main>
 
   <footer class="site-foot">
-    <div class="wrap">
-      <span translate="no">© <span data-year>2026</span> Entuzjaści Hopkostki</span>
-      <nav aria-label="Strony">
-        <a href="ranking">Ranking poziomów</a>
-        <a href="event">Eventy serwera</a>
-        <a href="informacje">Informacje</a>
-        <a href="panel">Panel moderacji</a>
+    <div class="wrap foot-grid">
+      <div class="foot-about">
+        <a class="foot-brand" href="./" translate="no"><img src="img/icon.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><span>Entuzjaści Hopkostki</span></a>
+        <p>Polski serwer o Geometry Dash na Discordzie. Poziomy, eventy z nagrodami i własny serwer GDPS.</p>
+      </div>
+      <nav class="foot-col" aria-label="Strony">
+        <h2 class="foot-h">Strony</h2>
+        <ul>
+          <li><a href="./">Strona główna</a></li>
+          <li><a href="ranking">Ranking poziomów</a></li>
+          <li><a href="event">Eventy serwera</a></li>
+          <li><a href="informacje">Informacje</a></li>
+        </ul>
       </nav>
+      <div class="foot-col">
+        <h2 class="foot-h">Kontakt</h2>
+        <ul>
+          <li class="foot-mail">
+            <a href="mailto:support@enho.pl"><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#envelope-simple"></use></svg>support@enho.pl</a>
+            <button type="button" class="foot-copy" data-copy-text="support@enho.pl" aria-label="Kopiuj adres support@enho.pl"><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#copy"></use></svg><span>Kopiuj</span></button>
+          </li>
+          <li><a href="https://discord.gg/FuqNCJhVYs" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 5.3A16.6 16.6 0 0 0 15.5 4l-.5 1a15.4 15.4 0 0 0-6 0L8.5 4a16.6 16.6 0 0 0-4.1 1.3C1.8 9.2 1.1 13 1.4 16.7a16.7 16.7 0 0 0 5.1 2.6l1.1-1.8c-.6-.2-1.2-.5-1.7-.8l.4-.3a11.9 11.9 0 0 0 11.4 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a16.6 16.6 0 0 0 5.1-2.6c.4-4.3-.7-8.1-3-11.4zM8.7 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>Serwer na Discordzie</a></li>
+        </ul>
+        <span class="sr-only" aria-live="polite" data-copy-status></span>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="foot-base">
+        <span translate="no">© <span data-year>2026</span> Entuzjaści Hopkostki</span>
+        <a href="panel">Panel moderacji</a>
+      </div>
     </div>
   </footer>
 

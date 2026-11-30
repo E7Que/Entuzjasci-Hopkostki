@@ -1104,14 +1104,37 @@
   <!-- Dół strony: fale ze skanera React Bits (plik „tło 4”) w kolorach strony, od nad stopką do samego końca. -->
   <div class="page-scan" aria-hidden="true" data-rb="Scanner" data-from=".site-foot" data-lift="380" data-props='{"color1":"var(--accent)","color2":"var(--accent-2)","color3":"#e6fdff","speed":0.5,"sweepSpeed":0.25,"sweepWidth":1.6,"trail":0.5,"ripple":0.22,"bandDensity":11,"glow":0.8,"brightness":1.3,"scanDirection":"vertical","colorSpread":0.7,"scanline":true,"scanlineIntensity":0.5,"mouseInteraction":true,"clickEffect":"ping","dpr":1.5}'></div>
   <footer class="site-foot">
-    <div class="wrap">
-      <span translate="no">© <span data-year>2026</span> Entuzjaści Hopkostki</span>
-      <nav aria-label="Strony">
-        <a href="./">Strona główna</a>
-        <a href="event">Eventy serwera</a>
-        <a href="informacje">Informacje</a>
-        <a href="https://discord.gg/FuqNCJhVYs" rel="noopener">Serwer na Discordzie</a>
+    <div class="wrap foot-grid">
+      <div class="foot-about">
+        <a class="foot-brand" href="./" translate="no"><img src="img/icon.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><span>Entuzjaści Hopkostki</span></a>
+        <p>Polski serwer o Geometry Dash na Discordzie. Poziomy, eventy z nagrodami i własny serwer GDPS.</p>
+      </div>
+      <nav class="foot-col" aria-label="Strony">
+        <h2 class="foot-h">Strony</h2>
+        <ul>
+          <li><a href="./">Strona główna</a></li>
+          <li><a href="ranking" aria-current="page">Ranking poziomów</a></li>
+          <li><a href="event">Eventy serwera</a></li>
+          <li><a href="informacje">Informacje</a></li>
+        </ul>
       </nav>
+      <div class="foot-col">
+        <h2 class="foot-h">Kontakt</h2>
+        <ul>
+          <li class="foot-mail">
+            <a href="mailto:support@enho.pl"><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#envelope-simple"></use></svg>support@enho.pl</a>
+            <button type="button" class="foot-copy" data-copy-text="support@enho.pl" aria-label="Kopiuj adres support@enho.pl"><svg class="i" aria-hidden="true"><use href="icons.svg?v=dev#copy"></use></svg><span>Kopiuj</span></button>
+          </li>
+          <li><a href="https://discord.gg/FuqNCJhVYs" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 5.3A16.6 16.6 0 0 0 15.5 4l-.5 1a15.4 15.4 0 0 0-6 0L8.5 4a16.6 16.6 0 0 0-4.1 1.3C1.8 9.2 1.1 13 1.4 16.7a16.7 16.7 0 0 0 5.1 2.6l1.1-1.8c-.6-.2-1.2-.5-1.7-.8l.4-.3a11.9 11.9 0 0 0 11.4 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a16.6 16.6 0 0 0 5.1-2.6c.4-4.3-.7-8.1-3-11.4zM8.7 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>Serwer na Discordzie</a></li>
+        </ul>
+        <span class="sr-only" aria-live="polite" data-copy-status></span>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="foot-base">
+        <span translate="no">© <span data-year>2026</span> Entuzjaści Hopkostki</span>
+        <a href="panel">Panel moderacji</a>
+      </div>
     </div>
   </footer>
 

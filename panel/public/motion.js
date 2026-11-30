@@ -572,6 +572,55 @@
   // Rok w stopce („© 2026 Entuzjaści Hopkostki”) zawsze bieżący.
   document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
 
+  // Stopka: „Kopiuj” przy adresie e-mail (data-copy-text; data-copy na stronie Informacje to osobny przycisk adresu
+  // GDPS). Schowek przeglądarki, bez niego (stara przeglądarka, brak zgody) kopiowanie przez ukryte pole tekstowe,
+  // a gdy i to nie wyjdzie, adres zostaje zaznaczony do skopiowania ręcznie. Na 2 s przycisk pokazuje wynik,
+  // a czytnik ekranu go ogłasza.
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+      document.body.append(area);
+      area.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      area.remove();
+      return ok;
+    }
+  }
+  document.querySelectorAll('[data-copy-text]').forEach((btn) => {
+    const text = btn.dataset.copyText;
+    const label = btn.querySelector('span');
+    const use = btn.querySelector('use');
+    const base = { text: label?.textContent ?? '', icon: use?.getAttribute('href') ?? '' };
+    const box = btn.closest('.site-foot') ?? document;
+    const status = box.querySelector('[data-copy-status]');
+    let timer = 0;
+    btn.addEventListener('click', async () => {
+      const ok = await copyText(text);
+      if (!ok) {
+        const link = box.querySelector(`a[href="mailto:${text}"]`);
+        if (link) getSelection()?.selectAllChildren(link);
+      }
+      if (label) label.textContent = ok ? 'Skopiowano' : 'Zaznaczono';
+      if (use && ok) use.setAttribute('href', base.icon.replace(/#.*$/, '#check'));
+      btn.classList.toggle('done', ok);
+      if (status) status.textContent = ok ? `Skopiowano adres ${text}` : `Adres ${text} zaznaczony, skopiuj go ręcznie`;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (label) label.textContent = base.text;
+        if (use) use.setAttribute('href', base.icon);
+        btn.classList.remove('done');
+        if (status) status.textContent = '';
+      }, 2000);
+    });
+  });
+
   // Pasek nawigacji jedzie razem z przewijaniem: w dół chowa się wolniej niż strona (40% przewinięcia), w górę po
   // 12 px płynnie wraca cały; zatrzymany w połowie dojeżdża do bliższego końca. Przyklejone części stron
   // (data-nav-hidden-top) jadą razem z nim: pasek filtrów rankingu chowa się i wraca razem z nawigacją ("hide"),
