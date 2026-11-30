@@ -947,7 +947,7 @@
             <label class="field"><span>Kanał wyników (ktoś się dostał, losowanie)</span><select data-path="contests.logChannelId" data-channel-select="none"></select></label>
             <label class="field"><span>Rola z pingiem przy wynikach</span><select data-path="contests.pingRoleId" data-role-select="none"></select></label>
           </div>
-          <p class="muted small">Na kanał ogłoszeń bot wysyła zwykłe ogłoszenie z @everyone, gdy event rusza: nazwa, opis, zadanie, nagroda, losowanie i koniec eventu. Każde ogłoszenie brzmi trochę inaczej. Zapowiedź przed startem albo ponowne ogłoszenie wyślesz przyciskiem „Ogłoś teraz” przy evencie.</p>
+          <p class="muted small">Na kanał ogłoszeń bot wysyła zwykłe ogłoszenie z @everyone, gdy event rusza (nazwa, opis, zadanie, nagroda, losowanie i koniec eventu), a po losowaniu ogłasza, kto wygrał (zwycięzcy, nagroda i od kiedy odbiór). Co ogłaszać, wybierasz osobno w każdym evencie. Informacja, kto się dostał, trafia tylko na kanał wyników. Każde ogłoszenie brzmi trochę inaczej. Zapowiedź przed startem wyślesz przyciskiem „Ogłoś teraz” przy evencie, a po końcu eventu ten sam przycisk ogłasza zwycięzców.</p>
           <div class="banner warn hidden" id="ct-warning"></div>
           <div class="ct-oauth" id="ct-oauth"></div>
         </div>
@@ -974,8 +974,10 @@
                   <select id="ct-claim-unit" aria-label="Jednostka czasu"><option value="h">godzinach</option><option value="d" selected>dniach</option><option value="w">tygodniach</option><option value="mo">miesiącach</option></select>
                 </div>
               </div>
+              <label class="field" id="ct-announce-field"><span>Ogłoszenia z @everyone na kanale ogłoszeń</span>
+                <select id="ct-announce-mode"><option value="both">Start eventu i zwycięzcy</option><option value="start">Tylko start eventu</option><option value="results">Tylko zwycięzcy losowania</option><option value="none">Bez ogłoszeń</option></select>
+              </label>
             </div>
-            <label class="toggle"><input type="checkbox" id="ct-announce" checked><span></span>Ogłoś start na kanale ogłoszeń (@everyone)</label>
             <div class="field"><span>Opis (opcjonalnie) - formatowanie jak na Discordzie</span>
               <div class="md-tools" id="ct-desc-tools" role="toolbar" aria-label="Formatowanie opisu">
                 <button type="button" data-md="**" title="Pogrubienie (**tekst**)"><b>B</b></button>

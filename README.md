@@ -206,9 +206,14 @@ przepada, a ponowny zapis liczy od nowa); po końcu eventu i po wylosowaniu już
 - **Ogłoszenie eventu**: na **kanale ogłoszeń o eventach** (domyślnie bot sam wybiera kanał „ogłoszenia enh”)
   bot wysyła zwykłe ogłoszenie tekstowe z `@everyone`, gdy event rusza: nazwa, opis, zadanie, nagroda, losowanie,
   odbiór nagrody, koniec eventu i przycisk „Zapisz się na event”. Kolejne ogłoszenia lekko się różnią (kilka wersji
-  zdań). Każdy event można wyciszyć (bez ogłoszenia startu) albo ogłosić ręcznie przyciskiem „Ogłoś teraz” -
-  przed startem to zapowiedź z datą startu. Event, który ruszył ponad 6 godzin temu, nie dostaje już ogłoszenia
-  startu samo (ręcznie - tak).
+  zdań). Ręcznie przyciskiem „Ogłoś teraz” - przed startem to zapowiedź z datą startu. Event, który ruszył ponad
+  6 godzin temu, nie dostaje już ogłoszenia startu samo (ręcznie - tak).
+- **Ogłoszenie zwycięzców**: po losowaniu (samym albo z panelu) bot wysyła na ten sam kanał ogłoszeń zwykły tekst
+  z `@everyone`: kto wygrał (ping dla zwycięzców), nagroda, od kiedy odbiór i wśród ilu osób losowano, z przyciskiem
+  „Zobacz event”. Raz na losowanie - ponowne losowanie (np. zwycięzca się nie zgłosił) to nowe ogłoszenie. Po końcu
+  eventu przycisk „Ogłoś zwycięzców” wysyła je jeszcze raz. Na ogłoszenia trafia tylko, kto wygrał - kto się dostał,
+  bot pisze na kanale wyników. W każdym evencie menu „Ogłoszenia z @everyone” wybiera, co ogłaszać: start
+  i zwycięzców, tylko start, tylko zwycięzców albo nic.
 - **Wygląd** (opcjonalny): kolor główny i drugi kolor (gradient - nagłówek eventu, paski postępu, akcenty strony)
   oraz **baner** wgrany w panelu (zmniejszany w przeglądarce, PNG/JPG/WebP/GIF do 3 MB, najlepiej 1600×500 px).
   Na stronie baner eventu zastępuje baner serwera w nagłówku; ikona serwera i ikona typu eventu zostają. Bez
