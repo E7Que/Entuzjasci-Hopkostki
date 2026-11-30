@@ -1,7 +1,7 @@
 'use strict';
 
 // Ikona z panel/public/icons.svg (Phosphor, zobacz skill „icons”); emoji w interfejsie panelu nie używamy.
-const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=c3b20c2#${name}"></use></svg>`;
+const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=fea813b#${name}"></use></svg>`;
 
 // ---------- Stałe ----------
 const MINUTE = 60_000;
@@ -2720,6 +2720,15 @@ $('#ev-list').addEventListener('click', (event) => {
 
 // ---------- Eventy (strona rankingu): zapis → warunek → „Dostałeś się!” ----------
 const ctList = () => state.draft?.contests?.list ?? [];
+// Odbiór nagrody jak w ogłoszeniach bota: „po 2 tygodniach od losowania” / „od końca eventu”.
+const CT_CLAIM_UNITS = { h: ['godzinie', 'godzinach'], d: ['dniu', 'dniach'], w: ['tygodniu', 'tygodniach'], mo: ['miesiącu', 'miesiącach'] };
+function ctClaimText(c) {
+  const claim = c.claimAfter;
+  if (!claim?.amount || !CT_CLAIM_UNITS[claim.unit]) return '';
+  const [one, many] = CT_CLAIM_UNITS[claim.unit];
+  return `po ${claim.amount} ${claim.amount === 1 ? one : many} od ${c.drawWinners > 0 ? 'losowania' : 'końca eventu'}`;
+}
+const ctDrawWhen = (c) => (c.drawMode === 'date' && c.drawAt ? esc(evDate(Date.parse(c.drawAt))) : c.drawMode === 'auto' ? 'samo po końcu' : 'ręcznie');
 const ctInt = (sel, min, max, fallback) => {
   const n = Math.floor(Number($(sel).value));
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
@@ -2818,6 +2827,7 @@ function ctSyncForm() {
   ctSyncLook();
   $('#ct-age-field').hidden = invites <= 0;
   $('#ct-draw-winners-field').hidden = $('#ct-draw-mode').value === 'none';
+  $('#ct-draw-at-field').hidden = $('#ct-draw-mode').value !== 'date';
   const req = ctRequirement({ invites, messages });
   $('#ct-hint').textContent = invites || messages
     ? `Osoba loguje się na stronie, klika „Zapisz się”, a potem musi ${req} - liczy się od chwili zapisu (najwcześniej od startu). Po spełnieniu warunku strona pokazuje „Dostałeś się!”, a bot ogłasza to na kanale ogłoszeń.${invites ? ' Liczą się tylko osoby, które zostaną na serwerze, nie były tu wcześniej i mają konto starsze niż podana liczba dni.' : ''}${messages ? ' Wiadomości liczą się tak jak XP w poziomach (cooldown, bez spamu).' : ''}`
@@ -2843,8 +2853,14 @@ function ctFill(c, { copy = false } = {}) {
   $('#ct-age').value = String(c.minAccountDays ?? 7);
   $('#ct-prize').value = c.prize ?? '';
   $('#ct-desc').value = c.description ?? '';
-  $('#ct-draw-mode').value = c.drawWinners > 0 ? (c.drawMode === 'auto' ? 'auto' : 'manual') : 'none';
+  $('#ct-draw-mode').value = c.drawWinners > 0 ? (['auto', 'date'].includes(c.drawMode) ? c.drawMode : 'manual') : 'none';
   $('#ct-draw-winners').value = String(c.drawWinners > 0 ? c.drawWinners : 1);
+  // Termin losowania: zapisany albo (przy kopii i nowym evencie) koniec eventu.
+  const drawAt = !copy && c.drawMode === 'date' && c.drawAt ? Date.parse(c.drawAt) : end;
+  $('#ct-draw-at').value = localInput(drawAt);
+  $('#ct-claim-amount').value = String(c.claimAfter?.amount ?? 0);
+  $('#ct-claim-unit').value = c.claimAfter?.unit ?? 'd';
+  $('#ct-announce').checked = c.announce !== false;
   ctLook = { color: c.color ?? '', color2: c.color2 ?? '', banner: c.banner ?? '' };
   ctPreview();
   ctSyncForm();
@@ -2875,6 +2891,9 @@ function renderContests() {
   if (cfg.enabled && list.some((c) => c.invites > 0 && Date.parse(c.endsAt) > Date.now()) && state.guild.bot && state.guild.bot.membersIntent === false) {
     warn.push('<strong>Potrzebna intencja „Server Members”</strong> - bot włącza ją sam po zapisaniu ustawień; bez niej nie zobaczy wejść z zaproszeń.');
   }
+  if (cfg.enabled && cfg.announceChannelId && state.guild.bot?.missingPing?.length) {
+    warn.push(`<strong>Bot nie ma uprawnienia „${esc(state.guild.bot.missingPing[0])}”</strong> - ogłoszenia eventów przyjdą bez powiadomienia @everyone.`);
+  }
   $('#ct-warning').innerHTML = warn.join('<br>');
   $('#ct-warning').classList.toggle('hidden', !warn.length);
   const now = Date.now();
@@ -2887,12 +2906,13 @@ function renderContests() {
             <div class="ev-main">
               <div><span class="ct-swatch" style="background:linear-gradient(90deg, ${ctColors(c).join(', ')})" title="Kolory eventu"></span><strong>${esc(c.name)}</strong> <span class="ev-status">${label}</span>${c.banner ? ` <span class="muted small" title="Własny baner na stronie eventów">${uiIcon('image')}baner</span>` : ''}</div>
               <div class="muted small">${esc(evDate(Date.parse(c.startsAt)))} - ${esc(evDate(Date.parse(c.endsAt)))}</div>
-              <div class="muted small">${uiIcon('target')}Warunek: ${esc(ctRequirement(c))}${c.prize ? ` ${uiIcon('gift')}${esc(c.prize)}` : ''}${c.drawWinners > 0 ? ` ${uiIcon('dice-five')}losowanie: ${c.drawWinners} ${plural(c.drawWinners, ['zwycięzca', 'zwycięzców', 'zwycięzców'])} (${c.drawMode === 'auto' ? 'samo po końcu' : 'ręcznie'})` : ''}</div>
+              <div class="muted small">${uiIcon('target')}Warunek: ${esc(ctRequirement(c))}${c.prize ? ` ${uiIcon('gift')}${esc(c.prize)}` : ''}${c.drawWinners > 0 ? ` ${uiIcon('dice-five')}losowanie: ${c.drawWinners} ${plural(c.drawWinners, ['zwycięzca', 'zwycięzców', 'zwycięzców'])} (${ctDrawWhen(c)})` : ''}${ctClaimText(c) ? ` ${uiIcon('hourglass')}odbiór ${esc(ctClaimText(c))}` : ''}${c.announce === false ? ` ${uiIcon('megaphone')}bez ogłoszenia startu` : ''}</div>
             </div>
             <div class="ev-actions">
               <button type="button" class="btn ghost small" data-ct-people="${id}">Zapisani</button>
               <button type="button" class="btn ghost small" data-ct-edit="${id}">Edytuj</button>
               <button type="button" class="btn ghost small" data-ct-dup="${id}" title="Nowy event z tymi samymi ustawieniami">Duplikuj</button>
+              ${cls !== 'done' ? `<button type="button" class="btn ghost small" data-ct-announce="${id}" title="Zwykłe ogłoszenie z @everyone na kanale ogłoszeń o eventach">Ogłoś teraz</button>` : ''}
               ${cls === 'live' ? `<button type="button" class="btn ghost small" data-ct-end="${id}">Zakończ teraz</button>` : ''}
               <button type="button" class="btn danger small" data-ct-del="${i}">Usuń</button>
             </div>
@@ -3106,6 +3126,14 @@ $('#ct-add').addEventListener('click', () => {
   const list = [...ctList()];
   const editing = ctEditId ? list.findIndex((c) => c.id === ctEditId) : -1;
   if (end <= Date.now() && editing < 0) return toast('Ten termin już minął.', 'error');
+  const drawMode = $('#ct-draw-mode').value;
+  const drawAt = Date.parse($('#ct-draw-at').value);
+  if (drawMode === 'date') {
+    if (!Number.isFinite(drawAt)) return toast('Podaj termin losowania.', 'error');
+    if (drawAt < start) return toast('Losowanie może być najwcześniej na starcie eventu.', 'error');
+    if (drawAt > end + 92 * DAY) return toast('Losowanie może być najpóźniej 92 dni po końcu eventu.', 'error');
+  }
+  const claimAmount = ctInt('#ct-claim-amount', 0, 1000, 0);
   const data = {
     name: $('#ct-name').value.replace(/\s+/g, ' ').trim().slice(0, 80) || 'Event',
     startsAt: new Date(start).toISOString(),
@@ -3115,8 +3143,11 @@ $('#ct-add').addEventListener('click', () => {
     minAccountDays: ctInt('#ct-age', 0, 365, 7),
     prize: $('#ct-prize').value.replace(/\s+/g, ' ').trim().slice(0, 200),
     description: $('#ct-desc').value.trim().slice(0, 1500),
-    drawWinners: $('#ct-draw-mode').value === 'none' ? 0 : ctInt('#ct-draw-winners', 1, 50, 1),
-    drawMode: $('#ct-draw-mode').value === 'auto' ? 'auto' : 'manual',
+    drawWinners: drawMode === 'none' ? 0 : ctInt('#ct-draw-winners', 1, 50, 1),
+    drawMode: ['auto', 'date'].includes(drawMode) ? drawMode : 'manual',
+    drawAt: drawMode === 'date' ? new Date(drawAt).toISOString() : null,
+    claimAfter: claimAmount ? { amount: claimAmount, unit: $('#ct-claim-unit').value } : null,
+    announce: $('#ct-announce').checked,
     color: ctLook.color,
     color2: ctLook.color2,
     banner: ctLook.banner,
@@ -3142,7 +3173,27 @@ $('#ct-add').addEventListener('click', () => {
   markDirty();
   toast(message);
 });
-$('#ct-list').addEventListener('click', (event) => {
+$('#ct-list').addEventListener('click', async (event) => {
+  // „Ogłoś teraz”: bot ogłasza zapisaną wersję eventu na kanale z zapisanych ustawień.
+  const announce = event.target.closest('[data-ct-announce]');
+  if (announce) {
+    const saved = (state.config?.contests?.list ?? []).find((x) => x.id === announce.dataset.ctAnnounce);
+    if (!saved) return toast('Najpierw zapisz zmiany (przycisk na dole ekranu), potem ogłoś event.', 'error');
+    const channelId = state.config?.contests?.announceChannelId;
+    if (!channelId) return toast('Wybierz kanał ogłoszeń o eventach i zapisz zmiany.', 'error');
+    const name = state.guild.channels.find((x) => x.id === channelId)?.name ?? channelId;
+    if (!confirm(`Wysłać ogłoszenie eventu „${saved.name}” z @everyone na #${name}?`)) return;
+    announce.disabled = true;
+    try {
+      await api(`/contests/${encodeURIComponent(saved.id)}/announce`, { method: 'POST' });
+      toast(`Wysłano ogłoszenie na #${name}.`);
+    } catch (error) {
+      toast(error.message, 'error');
+    } finally {
+      announce.disabled = false;
+    }
+    return;
+  }
   const del = event.target.closest('[data-ct-del]');
   if (del) {
     const list = [...ctList()];

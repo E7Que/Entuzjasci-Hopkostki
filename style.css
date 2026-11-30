@@ -864,3 +864,7 @@ select.chip-add:hover { border-color: var(--accent); }
   .history-tools, .history-tools input[type=search] { width: 100%; }
 }
 .history-more:has(> [hidden]) { display: none; }
+
+/* Eventy: „odbiór nagrody po” - liczba i jednostka w jednym wierszu. */
+#ct-claim-field { grid-column: 1 / -1; }
+.ct-claim-row { display: grid; grid-template-columns: minmax(70px, 110px) minmax(0, 1fr); gap: .5rem; max-width: 380px; }

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=c3b20c2">
+  <link rel="stylesheet" href="style.css?v=fea813b">
 </head>
 <body>
   <div id="login-gate" class="login-gate">
@@ -943,9 +943,11 @@
         <div class="card">
           <label class="toggle"><input type="checkbox" data-path="contests.enabled"><span></span>Włącz eventy</label>
           <div class="grid two tight">
-            <label class="field"><span>Kanał ogłoszeń (ktoś się dostał)</span><select data-path="contests.logChannelId" data-channel-select="none"></select></label>
-            <label class="field"><span>Rola z pingiem przy ogłoszeniu</span><select data-path="contests.pingRoleId" data-role-select="none"></select></label>
+            <label class="field"><span>Kanał ogłoszeń o eventach (@everyone)</span><select data-path="contests.announceChannelId" data-channel-select="none"></select></label>
+            <label class="field"><span>Kanał wyników (ktoś się dostał, losowanie)</span><select data-path="contests.logChannelId" data-channel-select="none"></select></label>
+            <label class="field"><span>Rola z pingiem przy wynikach</span><select data-path="contests.pingRoleId" data-role-select="none"></select></label>
           </div>
+          <p class="muted small">Na kanał ogłoszeń bot wysyła zwykłe ogłoszenie z @everyone, gdy event rusza: nazwa, opis, zadanie, nagroda, losowanie i koniec eventu. Każde ogłoszenie brzmi trochę inaczej. Zapowiedź przed startem albo ponowne ogłoszenie wyślesz przyciskiem „Ogłoś teraz” przy evencie.</p>
           <div class="banner warn hidden" id="ct-warning"></div>
           <div class="ct-oauth" id="ct-oauth"></div>
         </div>
@@ -962,10 +964,18 @@
               <label class="field"><span>Warunek: napisać wiadomości (0 = bez)</span><input type="number" id="ct-messages" min="0" max="1000000" value="0" inputmode="numeric"></label>
               <label class="field" id="ct-age-field"><span>Zaproszone konto ma co najmniej (dni)</span><input type="number" id="ct-age" min="0" max="365" value="7" inputmode="numeric"></label>
               <label class="field"><span>Losowanie nagród</span>
-                <select id="ct-draw-mode"><option value="none">Bez losowania</option><option value="manual">Ręcznie - przycisk „Losuj” w panelu</option><option value="auto">Samo po końcu eventu</option></select>
+                <select id="ct-draw-mode"><option value="none">Bez losowania</option><option value="manual">Ręcznie - przycisk „Losuj” w panelu</option><option value="auto">Samo po końcu eventu</option><option value="date">W wybranym terminie</option></select>
               </label>
               <label class="field" id="ct-draw-winners-field"><span>Ilu zwycięzców</span><input type="number" id="ct-draw-winners" min="1" max="50" value="1" inputmode="numeric"></label>
+              <label class="field" id="ct-draw-at-field"><span>Termin losowania</span><input type="datetime-local" id="ct-draw-at"></label>
+              <div class="field" id="ct-claim-field"><span>Odbiór nagrody po (0 = bez tej informacji)</span>
+                <div class="ct-claim-row">
+                  <input type="number" id="ct-claim-amount" min="0" max="1000" value="0" inputmode="numeric" aria-label="Po ilu">
+                  <select id="ct-claim-unit" aria-label="Jednostka czasu"><option value="h">godzinach</option><option value="d" selected>dniach</option><option value="w">tygodniach</option><option value="mo">miesiącach</option></select>
+                </div>
+              </div>
             </div>
+            <label class="toggle"><input type="checkbox" id="ct-announce" checked><span></span>Ogłoś start na kanale ogłoszeń (@everyone)</label>
             <div class="field"><span>Opis (opcjonalnie) - formatowanie jak na Discordzie</span>
               <div class="md-tools" id="ct-desc-tools" role="toolbar" aria-label="Formatowanie opisu">
                 <button type="button" data-md="**" title="Pogrubienie (**tekst**)"><b>B</b></button>
@@ -976,9 +986,9 @@
                 <button type="button" data-md="`" title="Kod (`tekst`)">&lt;/&gt;</button>
                 <button type="button" data-md-line="# " title="Nagłówek (# tekst)">H</button>
                 <button type="button" data-md-line="- " title="Lista (- tekst)">•</button>
-                <button type="button" data-md-line="> " title="Cytat (> tekst)" aria-label="Cytat"><svg class="i" aria-hidden="true"><use href="icons.svg?v=c3b20c2#quotes"></use></svg></button>
+                <button type="button" data-md-line="> " title="Cytat (> tekst)" aria-label="Cytat"><svg class="i" aria-hidden="true"><use href="icons.svg?v=fea813b#quotes"></use></svg></button>
                 <button type="button" data-md-line="-# " title="Mały tekst - stopka (-# tekst)"><small>-#</small></button>
-                <button type="button" data-md-link title="Link ([tekst](https://…))" aria-label="Link"><svg class="i" aria-hidden="true"><use href="icons.svg?v=c3b20c2#link"></use></svg></button>
+                <button type="button" data-md-link title="Link ([tekst](https://…))" aria-label="Link"><svg class="i" aria-hidden="true"><use href="icons.svg?v=fea813b#link"></use></svg></button>
               </div>
               <textarea id="ct-desc" rows="4" maxlength="1500" placeholder="Zasady i nagrody - widać je na stronie nad postępem. Zaznacz tekst i kliknij przycisk powyżej, żeby go sformatować. Emoji z serwera: wklej np. <:nazwa:123…>."></textarea>
               <div class="md-preview rich" id="ct-desc-preview" hidden></div>
@@ -1013,7 +1023,7 @@
         </div>
 
         <div class="card" id="ct-people-card" hidden>
-          <div class="card-head"><h3 id="ct-people-title">Zapisani</h3><div class="bulk-row"><button type="button" class="btn small" id="ct-draw-btn" hidden><svg class="i" aria-hidden="true"><use href="icons.svg?v=c3b20c2#dice-five"></use></svg>Losuj zwycięzców</button><button type="button" class="btn ghost small" id="ct-people-refresh">Odśwież</button></div></div>
+          <div class="card-head"><h3 id="ct-people-title">Zapisani</h3><div class="bulk-row"><button type="button" class="btn small" id="ct-draw-btn" hidden><svg class="i" aria-hidden="true"><use href="icons.svg?v=fea813b#dice-five"></use></svg>Losuj zwycięzców</button><button type="button" class="btn ghost small" id="ct-people-refresh">Odśwież</button></div></div>
           <p class="muted small" id="ct-draw-note" hidden></p>
           <p class="muted small" id="ct-people-note"></p>
           <div class="table-wrap"><table class="table compact form-cards" id="ct-people"></table></div>
@@ -1420,6 +1430,6 @@
   </div>
   <div id="toast" class="toast"></div>
 
-  <script src="app.js?v=c3b20c2"></script>
+  <script src="app.js?v=fea813b"></script>
 </body>
 </html>
