@@ -209,14 +209,45 @@ body { overflow-x: clip; }
   .btn-primary:hover { background: var(--accent-hover); color: var(--on-accent); }
   .btn-quiet:hover { background: var(--surface); color: var(--text); }
   .site-foot a:hover { color: var(--text); }
+  .foot-copy:hover { background: var(--raised-hover); color: var(--text); }
   .site-links .nav-join:hover { background: var(--accent-hover); color: var(--on-accent); }
   .btn:hover::after { background-position: 100% 100%; }
 }
 
-.site-foot { margin-top: var(--sp-24); padding: var(--sp-8) 0 var(--sp-10); color: var(--faint); font-size: var(--fs-sm); }
-.site-foot .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-6); }
-.site-foot nav { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-6); }
-.site-foot a { color: var(--muted); text-decoration: none; }
+/* Stopka: o serwerze, strony, kontakt (adres e-mail z przyciskiem „Kopiuj” - motion.js) i Discord; na dole rok
+   i panel moderacji. Bez własnego tła - pod stopką zostaje Scanner strony; ciemna poświata pod tekstem trzyma
+   czytelność, gdy przez stopkę przechodzi jasna linia skanera. */
+.site-foot { margin-top: var(--sp-24); padding: var(--sp-12) 0 var(--sp-8); color: var(--faint); font-size: var(--fs-sm); text-shadow: 0 0 2px rgb(5 11 11 / 0.9), 0 1px 10px rgb(5 11 11 / 0.85); }
+.site-foot a { color: var(--muted); text-decoration: none; transition: color .2s; }
+.foot-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--sp-8) var(--sp-12); align-items: start; }
+.site-foot .foot-brand { display: inline-flex; align-items: center; gap: var(--sp-3); color: var(--text); font-family: var(--display); font-weight: 700; font-size: var(--fs-base); }
+.foot-brand img { width: 28px; height: 28px; border-radius: var(--r-sm); }
+.foot-about p { margin: var(--sp-3) 0 0; max-width: 36ch; color: var(--muted); line-height: 1.55; text-wrap: pretty; }
+.foot-h { margin: 0 0 var(--sp-3); font-family: var(--display); font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.foot-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.foot-col a { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 28px; }
+.foot-col a .i { margin: 0; }
+.site-foot .foot-col a[aria-current="page"] { color: var(--text); }
+.foot-mail { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); }
+.foot-copy {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 var(--sp-3);
+  font: inherit; font-size: var(--fs-xs); font-weight: 600; color: var(--muted);
+  background: var(--raised); border: 0; border-radius: var(--r-sm); cursor: pointer;
+  transition: background-color .2s, color .2s, transform .15s;
+}
+.foot-copy .i { width: 1.1em; height: 1.1em; margin: 0; }
+.foot-copy:active { transform: scale(.97); }
+.foot-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.foot-copy.done { color: var(--ok); }
+.foot-base { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-6); margin-top: var(--sp-10); padding-top: var(--sp-6); border-top: 1px solid rgb(228 244 242 / 0.08); }
+@media (max-width: 760px) {
+  .foot-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-8) var(--sp-6); }
+  .foot-about { grid-column: 1 / -1; }
+}
+@media (max-width: 420px) {
+  .foot-grid { grid-template-columns: minmax(0, 1fr); }
+  nav.foot-col ul { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--sp-4); }
+}
 
 /* Tło: grafit #171b23 i pole punktów z React Bits Particles (particles.js, WebGL2): punkty migoczą, łączą się liniami,
    uciekają przed kursorem, a kliknięcie puszcza falę. Płótno leży pod treścią i nie łapie kliknięć. */

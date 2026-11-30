@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site.css?v=fea813b">
+  <link rel="stylesheet" href="site.css?v=ae3a0b2">
   <link rel="stylesheet" href="vendor/lenis.css">
   <style>
     [hidden] { display: none !important; }
@@ -244,9 +244,9 @@
     <div class="wrap">
       <a class="site-brand" href="./" translate="no"><img src="img/icon.webp" alt="" width="32" height="32"><span>Entuzjaści Hopkostki</span></a>
       <ul class="site-links">
-        <li><a href="ranking"><svg class="i" aria-hidden="true"><use href="icons.svg?v=fea813b#trophy"></use></svg>Ranking</a></li>
-        <li><a href="event" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons.svg?v=fea813b#calendar-dots-fill"></use></svg>Eventy</a></li>
-        <li><a href="informacje"><svg class="i" aria-hidden="true"><use href="icons.svg?v=fea813b#info"></use></svg><span class="nav-long">Informacje</span><span class="nav-short">Info</span></a></li>
+        <li><a href="ranking"><svg class="i" aria-hidden="true"><use href="icons.svg?v=ae3a0b2#trophy"></use></svg>Ranking</a></li>
+        <li><a href="event" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons.svg?v=ae3a0b2#calendar-dots-fill"></use></svg>Eventy</a></li>
+        <li><a href="informacje"><svg class="i" aria-hidden="true"><use href="icons.svg?v=ae3a0b2#info"></use></svg><span class="nav-long">Informacje</span><span class="nav-short">Info</span></a></li>
         <li><a class="nav-join" href="https://discord.gg/FuqNCJhVYs" rel="noopener">Dołącz</a></li>
       </ul>
     </div>
@@ -267,11 +267,11 @@
 
       <aside class="side">
         <section class="card" id="card-account" hidden>
-          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=fea813b#user"></use></svg>Twoje konto</h2>
+          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=ae3a0b2#user"></use></svg>Twoje konto</h2>
           <div id="account-body"></div>
         </section>
         <section class="card">
-          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=fea813b#info"></use></svg>Jak to działa</h2>
+          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=ae3a0b2#info"></use></svg>Jak to działa</h2>
           <ol class="how">
             <li><b>Zaloguj się przez Discord.</b> Strona widzi tylko Twoją nazwę i avatar.</li>
             <li><b>Zapisz się na event.</b> Od tej chwili liczy się Twój postęp.</li>
@@ -280,7 +280,7 @@
           </ol>
         </section>
         <section class="card">
-          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=fea813b#terminal-window"></use></svg>Na Discordzie</h2>
+          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=ae3a0b2#terminal-window"></use></svg>Na Discordzie</h2>
           <div class="cmds">
             <div><code translate="no">/polacz</code>logowanie bez przeglądarki</div>
             <div><code translate="no">/rank</code>Twoja karta poziomu</div>
@@ -288,7 +288,7 @@
           </div>
         </section>
         <section class="card">
-          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=fea813b#shield-check"></use></svg>Prywatność</h2>
+          <h2><svg class="i" aria-hidden="true"><use href="icons.svg?v=ae3a0b2#shield-check"></use></svg>Prywatność</h2>
           <p>Lista zapisanych pokazuje pseudonim, avatar i postęp. Osoby ukryte komendą <code translate="no">/prywatnosc</code> widać jako „Ukryta osoba”. Logowanie zostaje tylko w tej przeglądarce, a „Wyloguj” je kończy.</p>
         </section>
       </aside>
@@ -298,14 +298,37 @@
   <!-- Dół strony: fale ze skanera React Bits (plik „tło 4”) w kolorach strony, od nad stopką do samego końca. -->
   <div class="page-scan" aria-hidden="true" data-rb="Scanner" data-from=".site-foot" data-lift="380" data-props='{"color1":"var(--accent)","color2":"var(--accent-2)","color3":"#e6fdff","speed":0.5,"sweepSpeed":0.25,"sweepWidth":1.6,"trail":0.5,"ripple":0.22,"bandDensity":11,"glow":0.8,"brightness":1.3,"scanDirection":"vertical","colorSpread":0.7,"scanline":true,"scanlineIntensity":0.5,"mouseInteraction":true,"clickEffect":"ping","dpr":1.5}'></div>
   <footer class="site-foot">
-    <div class="wrap">
-      <span translate="no">© <span data-year>2026</span> Entuzjaści Hopkostki</span>
-      <nav aria-label="Strony">
-        <a href="./">Strona główna</a>
-        <a href="ranking">Ranking poziomów</a>
-        <a href="informacje">Informacje</a>
-        <a href="https://discord.gg/FuqNCJhVYs" rel="noopener">Serwer na Discordzie</a>
+    <div class="wrap foot-grid">
+      <div class="foot-about">
+        <a class="foot-brand" href="./" translate="no"><img src="img/icon.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><span>Entuzjaści Hopkostki</span></a>
+        <p>Polski serwer o Geometry Dash na Discordzie. Poziomy, eventy z nagrodami i własny serwer GDPS.</p>
+      </div>
+      <nav class="foot-col" aria-label="Strony">
+        <h2 class="foot-h">Strony</h2>
+        <ul>
+          <li><a href="./">Strona główna</a></li>
+          <li><a href="ranking">Ranking poziomów</a></li>
+          <li><a href="event" aria-current="page">Eventy serwera</a></li>
+          <li><a href="informacje">Informacje</a></li>
+        </ul>
       </nav>
+      <div class="foot-col">
+        <h2 class="foot-h">Kontakt</h2>
+        <ul>
+          <li class="foot-mail">
+            <a href="mailto:support@enho.pl"><svg class="i" aria-hidden="true"><use href="icons.svg?v=ae3a0b2#envelope-simple"></use></svg>support@enho.pl</a>
+            <button type="button" class="foot-copy" data-copy-text="support@enho.pl" aria-label="Kopiuj adres support@enho.pl"><svg class="i" aria-hidden="true"><use href="icons.svg?v=ae3a0b2#copy"></use></svg><span>Kopiuj</span></button>
+          </li>
+          <li><a href="https://discord.gg/FuqNCJhVYs" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 5.3A16.6 16.6 0 0 0 15.5 4l-.5 1a15.4 15.4 0 0 0-6 0L8.5 4a16.6 16.6 0 0 0-4.1 1.3C1.8 9.2 1.1 13 1.4 16.7a16.7 16.7 0 0 0 5.1 2.6l1.1-1.8c-.6-.2-1.2-.5-1.7-.8l.4-.3a11.9 11.9 0 0 0 11.4 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a16.6 16.6 0 0 0 5.1-2.6c.4-4.3-.7-8.1-3-11.4zM8.7 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>Serwer na Discordzie</a></li>
+        </ul>
+        <span class="sr-only" aria-live="polite" data-copy-status></span>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="foot-base">
+        <span translate="no">© <span data-year>2026</span> Entuzjaści Hopkostki</span>
+        <a href="panel">Panel moderacji</a>
+      </div>
     </div>
   </footer>
 
@@ -335,7 +358,7 @@
     const OAUTH_KEY = 'ranking-oauth';
     const ct = { data: null, selected: saved.get(CT_KEY), session: saved.get(SESSION_KEY), busy: false, flash: null, error: null, shown: '', due: 0, msgTimer: 0, loaded: false };
     const CT_STATUS = { live: 'trwa', upcoming: 'wkrótce', ended: 'zakończony' };
-    const icon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=fea813b#${name}"></use></svg>`;
+    const icon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=ae3a0b2#${name}"></use></svg>`;
     const CT_TYPES = { invites: { icon: icon('user-plus') }, messages: { icon: icon('chat-circle') }, mixed: { icon: icon('users') } };
     // Formy: biernik („zaproś 3 osoby”), dopełniacz („brakuje 1 osoby”).
     const CT_UNITS = {
@@ -930,7 +953,7 @@
   <script src="vendor/gsap.min.js"></script>
   <script src="vendor/ScrollTrigger.min.js"></script>
   <script src="vendor/lenis.min.js"></script>
-  <script src="motion.js?v=fea813b"></script>
+  <script src="motion.js?v=ae3a0b2"></script>
   <script>
     // Ruch jak na stronie głównej (motion.js): baner zwija się do kolumny przy przewijaniu, tytuł wjeżdża
     // słowo po słowie, eventy i karty z boku wjeżdżają od dołu, a karta pod kursorem dostaje światło (React Bits).
@@ -944,9 +967,9 @@
   </script>
   <!-- Gwiazdy z połączeniami i miękkie poświaty jak na stronie głównej i w rankingu. Biorą --accent, --accent-2
        i --glow-*, więc po wyborze eventu przyjmują jego kolory (Motion.paint wysyła wtedy zdarzenie rb:theme). -->
-  <script src="particles.js?v=fea813b" defer></script>
-  <script src="rb.js?v=fea813b" defer></script>
-  <script src="rb-aurora.js?v=fea813b" defer></script>
-  <script src="rb-scanner.js?v=fea813b" defer></script>
+  <script src="particles.js?v=ae3a0b2" defer></script>
+  <script src="rb.js?v=ae3a0b2" defer></script>
+  <script src="rb-aurora.js?v=ae3a0b2" defer></script>
+  <script src="rb-scanner.js?v=ae3a0b2" defer></script>
 </body>
 </html>
