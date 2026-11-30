@@ -436,7 +436,12 @@
       if (c.prize) facts.push(fact('gift', 'Nagroda', esc(c.prize), 'prize'));
       if (c.draw && c.draw.winners > 0) {
         const who = `${c.draw.winners} ${ctPlural(c.draw.winners, ['zwycięzca', 'zwycięzców', 'zwycięzców'])}`;
-        facts.push(fact('dice-five', 'Losowanie', `${who} spośród tych, którzy się dostaną${c.draw.mode === 'auto' ? ', po końcu eventu' : ''}`));
+        const when = c.draw.mode === 'date' && c.draw.scheduledAt ? `, ${esc(ctShort(c.draw.scheduledAt))}` : c.draw.mode === 'auto' ? ', po końcu eventu' : '';
+        facts.push(fact('dice-five', 'Losowanie', `${who} spośród tych, którzy się dostaną${when}`));
+      }
+      if (c.claim) {
+        const from = c.claim.at ? ` (od ${esc(ctShort(new Date(c.claim.at).toISOString()))})` : '';
+        facts.push(fact('hourglass', 'Odbiór nagrody', `${esc(c.claim.text.charAt(0).toUpperCase() + c.claim.text.slice(1))}${from}`));
       }
       const signed = `${fmt(c.participants)} ${ctPlural(c.participants, ['osoba', 'osoby', 'osób'])}`;
       const inside = c.qualified ? `, ${fmt(c.qualified)} ${ctPlural(c.qualified, ['dostała się', 'dostały się', 'dostało się'])}` : '';
@@ -483,8 +488,10 @@
       if (c.invites > 0) bars.push(ctBar('invites', 'Zaproszone osoby', m.invites, c.invites, animate));
       if (c.messages > 0) bars.push(ctBar('messages', 'Wiadomości', m.messages, c.messages, animate));
       let status;
-      if (m.won) status = `<div class="ct-win gold"><b>${icon('trophy')}Wygrałeś w losowaniu</b><span>Administracja odezwie się w sprawie nagrody.</span></div>`;
-      else if (m.reached) status = `<div class="ct-win"><b>${icon('confetti')}Dostałeś się</b><span>${c.draw?.done ? 'Warunek spełniony. Tym razem losowanie wygrał ktoś inny.' : c.draw?.winners ? 'Warunek spełniony, bierzesz udział w losowaniu.' : 'Warunek spełniony, administracja już to widzi.'}</span></div>`;
+      if (m.won) {
+        const claim = c.claim ? `Nagrodę odbierzesz ${esc(c.claim.text)}${c.claim.at ? ` (od ${esc(ctShort(new Date(c.claim.at).toISOString()))})` : ''}. ` : '';
+        status = `<div class="ct-win gold"><b>${icon('trophy')}Wygrałeś w losowaniu</b><span>${claim}Administracja odezwie się w sprawie nagrody.</span></div>`;
+      } else if (m.reached) status = `<div class="ct-win"><b>${icon('confetti')}Dostałeś się</b><span>${c.draw?.done ? 'Warunek spełniony. Tym razem losowanie wygrał ktoś inny.' : c.draw?.winners ? 'Warunek spełniony, bierzesz udział w losowaniu.' : 'Warunek spełniony, administracja już to widzi.'}</span></div>`;
       else if (c.status === 'upcoming') status = `<span class="ct-ok">${icon('check')}Zapisano</span><span class="ct-hint">Liczenie ruszy razem z eventem.</span>`;
       else if (c.status === 'ended') status = '<span class="ct-hint">Event się skończył, warunek nie został spełniony.</span>';
       else {

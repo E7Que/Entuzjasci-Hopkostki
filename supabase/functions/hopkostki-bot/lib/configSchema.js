@@ -122,6 +122,11 @@ function cleanContests(input, current) {
     if (!/^[a-z0-9]{6,24}$/i.test(id) || seen.has(id)) continue;
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end - start > CONTEST_MAX_MS) continue;
     const legacy = c?.invites === undefined && c?.messages === undefined;
+    // Losowanie w wybranym terminie: najwcześniej od startu, najpóźniej 92 dni po końcu (zły termin = na koniec eventu).
+    const drawMode = ['auto', 'date'].includes(c?.drawMode) ? c.drawMode : 'manual';
+    const drawAt = Date.parse(c?.drawAt);
+    const drawAtOk = drawMode === 'date' && Number.isFinite(drawAt) && drawAt >= start && drawAt <= end + CONTEST_MAX_MS;
+    const claimAmount = between(c?.claimAfter?.amount, 0, 1000, 0);
     const invites = between(legacy ? (c?.type === 'invites' ? c?.goal : 0) : c?.invites, 0, 1000, 0);
     const messages = between(legacy ? (c?.type === 'messages' ? c?.goal : 0) : c?.messages, 0, 1_000_000, 0);
     if (!invites && !messages) continue;
@@ -137,7 +142,12 @@ function cleanContests(input, current) {
       messages,
       minAccountDays: between(c?.minAccountDays, 0, 365, 7),
       drawWinners: between(c?.drawWinners, 0, 50, 0),
-      drawMode: c?.drawMode === 'auto' ? 'auto' : 'manual',
+      drawMode: drawMode === 'date' && !drawAtOk ? 'auto' : drawMode,
+      drawAt: drawAtOk ? new Date(drawAt).toISOString() : null,
+      // Po jakim czasie można odebrać nagrodę (od losowania albo od końca eventu); null = bez tej informacji.
+      claimAfter: claimAmount ? { amount: claimAmount, unit: ['h', 'd', 'w', 'mo'].includes(c?.claimAfter?.unit) ? c.claimAfter.unit : 'd' } : null,
+      // Ogłoszenie startu z @everyone na kanale ogłoszeń eventów.
+      announce: c?.announce !== false,
       color: hexColor(c?.color),
       color2: hexColor(c?.color2),
       banner: assetLink(c?.banner),

@@ -321,6 +321,9 @@ export const DEFAULT_CONFIG = {
   contests: {
     enabled: true,
     logChannelId: '',
+    // Kanał ogłoszeń o eventach (zwykły tekst z @everyone na start); pusty = bez ogłoszeń. Bot sam wybiera raz
+    // kanał „ogłoszenia enh”, jeśli nikt jeszcze nie ustawił innego.
+    announceChannelId: '',
     pingRoleId: '',
     list: [],
   },

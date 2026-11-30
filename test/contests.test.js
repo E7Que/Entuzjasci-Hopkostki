@@ -9,7 +9,7 @@ import { ensureSetup } from '../supabase/functions/hopkostki-bot/lib/cron.js';
 import { onMessageLevels } from '../supabase/functions/hopkostki-bot/lib/levels.js';
 import { membersFeaturesOn, onMemberJoin, onMemberLeave } from '../supabase/functions/hopkostki-bot/lib/members.js';
 import { ensureInviteSnapshot } from '../supabase/functions/hopkostki-bot/lib/invites.js';
-import { OAUTH_REDIRECT, OAUTH_REDIRECTS, contestDetails, contestsTick, messageContestIds, requirementText } from '../supabase/functions/hopkostki-bot/lib/contests.js';
+import { OAUTH_REDIRECT, OAUTH_REDIRECTS, announcementText, claimDate, claimText, contestDetails, contestsTick, findAnnounceChannel, messageContestIds, randomInt, requirementText } from '../supabase/functions/hopkostki-bot/lib/contests.js';
 import { pruneBannerAssets } from '../supabase/functions/hopkostki-bot/lib/serverInfo.js';
 
 const BASE = 'https://x.supabase.co/functions/v1/hopkostki-bot/panel';
@@ -335,8 +335,8 @@ test('panel: walidacja eventów (warunek, stary zapis), zapisani z postępem, us
     },
   });
   assert.deepEqual(config.contests.list, [
-    { id: 'oba00002', name: 'Wielki event', description: 'Opis\nlinia', prize: '', startsAt: iso(now - DAY), endsAt: iso(now + DAY), invites: 3, messages: 50, minAccountDays: 365, drawWinners: 50, drawMode: 'manual', color: '', color2: '', banner: '' },
-    { id: 'stary002', name: 'Stary zapis', description: '', prize: '', startsAt: iso(now), endsAt: iso(now + DAY), invites: 5, messages: 0, minAccountDays: 7, drawWinners: 0, drawMode: 'manual', color: '', color2: '', banner: '' },
+    { id: 'oba00002', name: 'Wielki event', description: 'Opis\nlinia', prize: '', startsAt: iso(now - DAY), endsAt: iso(now + DAY), invites: 3, messages: 50, minAccountDays: 365, drawWinners: 50, drawMode: 'manual', drawAt: null, claimAfter: null, announce: true, color: '', color2: '', banner: '' },
+    { id: 'stary002', name: 'Stary zapis', description: '', prize: '', startsAt: iso(now), endsAt: iso(now + DAY), invites: 5, messages: 0, minAccountDays: 7, drawWinners: 0, drawMode: 'manual', drawAt: null, claimAfter: null, announce: true, color: '', color2: '', banner: '' },
   ]);
 
   const link = await connect(s);
@@ -400,6 +400,140 @@ test('losowanie: ręcznie z panelu wśród tych, którzy się dostali (ponowne z
   const auto = s.discord.state.channels.get(LOG).slice(before).filter((m) => /^🎲 Losowanie/.test(m.embeds[0].title));
   assert.equal(auto.length, 1, 'jedno losowanie (osobno ogłoszenia o spełnionym warunku)');
   assert.match(auto[0].embeds[0].description, /Nikt nie spełnił warunku - nie było kogo losować\.[\s\S]*automatycznie po końcu eventu/);
+});
+
+test('losowanie bez przewagi: odrzucanie losów z niepełnego przedziału, równe szanse', () => {
+  // n = 3: 2^32 nie dzieli się przez 3 - los z niepełnego ostatniego przedziału trzeba odrzucić.
+  const draws = [0xffffffff, 7];
+  const fill = (buf) => {
+    buf[0] = draws.shift();
+  };
+  assert.equal(randomInt(3, fill), 1, 'pierwszy los odrzucony, drugi: 7 % 3');
+  assert.equal(draws.length, 0);
+  assert.equal(randomInt(1), 0);
+  const counts = [0, 0, 0, 0, 0];
+  for (let i = 0; i < 50_000; i += 1) counts[randomInt(5)] += 1;
+  for (const n of counts) assert.ok(n > 9_400 && n < 10_600, `równe szanse: ${counts.join(', ')}`);
+});
+
+test('odbiór nagrody i termin losowania: tekst, data, walidacja w ustawieniach', async () => {
+  const end = Date.UTC(2026, 0, 31, 12);
+  const base = { name: 'X', startsAt: iso(end - 7 * DAY), endsAt: iso(end), invites: 1 };
+  assert.equal(claimText({ ...base, claimAfter: { amount: 1, unit: 'd' } }), 'po 1 dniu od końca eventu');
+  assert.equal(claimText({ ...base, drawWinners: 2, claimAfter: { amount: 2, unit: 'w' } }), 'po 2 tygodniach od losowania');
+  assert.equal(claimText({ ...base, claimAfter: { amount: 5, unit: 'mo' } }), 'po 5 miesiącach od końca eventu');
+  assert.equal(claimText(base), '');
+  // Miesiące kalendarzowe: 31 stycznia + 1 miesiąc = 3 marca (luty ma 28 dni).
+  assert.equal(new Date(claimDate({ claimAfter: { amount: 1, unit: 'mo' } }, end)).toISOString(), '2026-03-03T12:00:00.000Z');
+  assert.equal(claimDate({ claimAfter: { amount: 3, unit: 'h' } }, end), end + 3 * 3_600_000);
+
+  const now = Date.now();
+  const s = await setup([
+    { id: 'dat00001', name: 'W terminie', startsAt: iso(now - DAY), endsAt: iso(now + DAY), invites: 1, drawWinners: 1, drawMode: 'date', drawAt: iso(now + 3 * DAY), claimAfter: { amount: 2, unit: 'w' }, announce: false },
+    { id: 'dat00002', name: 'Zły termin', startsAt: iso(now - DAY), endsAt: iso(now + DAY), invites: 1, drawWinners: 1, drawMode: 'date', drawAt: iso(now - 2 * DAY) },
+    { id: 'dat00003', name: 'Zła jednostka', startsAt: iso(now - DAY), endsAt: iso(now + DAY), invites: 1, claimAfter: { amount: 3, unit: 'lata' } },
+  ]);
+  const [a, b, c] = (await s.store.getConfig()).contests.list;
+  assert.deepEqual([a.drawMode, a.drawAt, a.claimAfter, a.announce], ['date', iso(now + 3 * DAY), { amount: 2, unit: 'w' }, false]);
+  assert.deepEqual([b.drawMode, b.drawAt, b.announce], ['auto', null, true], 'termin przed startem - losowanie na koniec eventu');
+  assert.deepEqual(c.claimAfter, { amount: 3, unit: 'd' });
+  const page = await view(s, null, 'dat00001');
+  assert.equal(page.draw.scheduledAt, iso(now + 3 * DAY));
+  assert.equal(page.claim.text, 'po 2 tygodniach od losowania');
+  assert.equal(page.claim.at, now + 3 * DAY + 14 * DAY);
+});
+
+test('losowanie w wybranym terminie: samo dopiero w terminie, event widać na stronie do losowania', async () => {
+  const now = Date.now();
+  const s = await setup([
+    { id: 'ter00001', name: 'Później', startsAt: iso(now - 10 * DAY), endsAt: iso(now - 5 * DAY), messages: 1, drawWinners: 1, drawMode: 'date', drawAt: iso(now + 60_000) },
+  ]);
+  await contestsTick(s.bot);
+  const drawsBefore = (s.discord.state.channels.get(LOG) ?? []).filter((m) => /^🎲 Losowanie/.test(m.embeds?.[0]?.title ?? ''));
+  assert.equal(drawsBefore.length, 0, 'przed terminem bez losowania');
+  assert.ok(await view(s, null, 'ter00001'), 'event widać mimo końca 5 dni temu - losowanie jeszcze przed nami');
+  await contestsTick(s.bot, { now: now + 2 * 60_000 });
+  const drawn = s.discord.state.channels.get(LOG).filter((m) => /^🎲 Losowanie/.test(m.embeds[0].title));
+  assert.equal(drawn.length, 1);
+  assert.match(drawn[0].embeds[0].description, /automatycznie w zaplanowanym terminie/);
+});
+
+test('ogłoszenie eventu: zwykły tekst z @everyone na start (raz, tylko świeże eventy), ręcznie „Ogłoś teraz”', async () => {
+  const now = Date.now();
+  const ANN = '100000000000000302';
+  const s = await setup(
+    [
+      { id: 'ogl00001', name: 'Zaproś znajomych', description: 'Zaproś **znajomych**.', prize: 'Nitro', startsAt: iso(now - 60_000), endsAt: iso(now + 7 * DAY), invites: 3, drawWinners: 2, drawMode: 'auto', claimAfter: { amount: 1, unit: 'w' } },
+      { id: 'ogl00002', name: 'Stary', startsAt: iso(now - 2 * DAY), endsAt: iso(now + DAY), messages: 10 },
+      { id: 'ogl00003', name: 'Cichy', startsAt: iso(now - 60_000), endsAt: iso(now + DAY), messages: 10, announce: false },
+      { id: 'ogl00004', name: 'Wkrótce', startsAt: iso(now + DAY), endsAt: iso(now + 2 * DAY), invites: 1 },
+      { id: 'ogl00005', name: 'Po wszystkim', startsAt: iso(now - 3 * DAY), endsAt: iso(now - DAY), invites: 1 },
+    ],
+    {},
+  );
+  // Bez kanału ogłoszeń: nic nie wychodzi, ręcznie - czytelny błąd.
+  await contestsTick(s.bot);
+  assert.equal(s.discord.state.channels.get(ANN), undefined);
+  assert.match((await handlePanel(s.bot, { method: 'POST', path: '/contests/ogl00001/announce' })).body.error, /Wybierz kanał ogłoszeń/);
+
+  await s.store.updateConfig({ contests: { announceChannelId: ANN } });
+  await contestsTick(s.bot);
+  await contestsTick(s.bot);
+  const posted = s.discord.state.channels.get(ANN);
+  assert.equal(posted.length, 1, 'raz i tylko świeży event (stary i wyciszony - nie)');
+  const msg = posted[0];
+  assert.match(msg.content, /^@everyone\n# Zaproś znajomych\n(Rusza|Startuje|Od teraz trwa) nowy event na serwerze\.\n\nZaproś \*\*znajomych\*\*\.\n\n\*\*Zadanie:\*\* Zaprosić 3 osoby\./);
+  assert.match(msg.content, /\*\*Nagroda:\*\* Nitro\n\*\*Losowanie:\*\* 2 zwycięzców spośród osób, które spełnią warunek \(po końcu eventu\)\.\n\*\*Odbiór nagrody:\*\* po 1 tygodniu od losowania\./);
+  assert.match(msg.content, /\*\*Koniec eventu:\*\* <t:\d+:F>/);
+  assert.deepEqual(msg.allowed_mentions, { parse: ['everyone'] });
+  assert.equal(msg.embeds, undefined, 'zwykły tekst, bez embedu');
+  assert.match(msg.components[0].components[0].url, /\/event#ogl00001$/);
+
+  // Ręcznie: zapowiedź eventu przed startem (z datą startu); zakończony - nie.
+  const soon = await handlePanel(s.bot, { method: 'POST', path: '/contests/ogl00004/announce' });
+  assert.equal(soon.status, 200);
+  assert.match(s.discord.state.channels.get(ANN).at(-1).content, /\*\*Start:\*\* <t:\d+:F> \(<t:\d+:R>\)/);
+  assert.match((await handlePanel(s.bot, { method: 'POST', path: '/contests/ogl00005/announce' })).body.error, /już się skończył/);
+  assert.match((await handlePanel(s.bot, { method: 'POST', path: '/contests/nieznany1/announce' })).body.error, /zapisz zmiany/);
+  // Zaplanowany event ogłoszony ręcznie i tak dostanie ogłoszenie startu (to inna wiadomość niż zapowiedź)? Nie -
+  // ogłoszony raz wystarczy, więc na starcie bot go pomija.
+  await contestsTick(s.bot, { now: now + DAY + 60_000 });
+  assert.equal(s.discord.state.channels.get(ANN).length, 2);
+});
+
+test('ogłoszenie: długi opis skrócony do limitu wiadomości, warianty zdań', () => {
+  const now = Date.now();
+  const c = { id: 'abc123', name: 'Event', description: 'x'.repeat(1950), startsAt: iso(now - 1000), endsAt: iso(now + DAY), invites: 0, messages: 50, minAccountDays: 7 };
+  const text = announcementText(c, { now });
+  assert.ok(text.length <= 2000, String(text.length));
+  assert.match(text, /x…\n\n\*\*Zadanie:\*\* Napisać 50 wiadomości\./);
+  const firsts = new Set(Array.from({ length: 3 }, (_, i) => announcementText(c, { now, pick: (list) => list[i % list.length] }).split('\n')[2]));
+  assert.equal(firsts.size, 3, 'różne zdania na początek');
+});
+
+test('domyślny kanał ogłoszeń eventów: „ogłoszenia enh”, raz i tylko gdy nikt nie wybrał innego', async () => {
+  assert.equal(findAnnounceChannel([{ id: 'a', type: 0, name: '📢︳ogłoszenia-gdps', position: 1 }, { id: 'b', type: 5, name: '📢︳ogłoszenia-enh', position: 5 }]).id, 'b');
+  assert.equal(findAnnounceChannel([{ id: 'v', type: 2, name: 'ogłoszenia enh' }, { id: 'a', type: 0, name: 'Ogłoszenia', position: 1 }]).id, 'a');
+  assert.equal(findAnnounceChannel([{ id: 'a', type: 0, name: 'ogólny' }]), null);
+
+  const { store } = await createTestStore();
+  const posts = [];
+  const discord = {
+    get: async (path) => (path === '/guilds/g1/channels' ? [{ id: '700000000000000010', type: 0, name: 'ogólny', position: 0 }, { id: '700000000000000011', type: 5, name: '📢︳ogłoszenia-enh', position: 2 }] : []),
+    post: async (path, body) => {
+      posts.push({ path, body });
+      return { id: '1' };
+    },
+  };
+  const bot = makeBot({ store, discord, env: { guildId: 'g1' } });
+  await store.updateConfig({ contests: { list: [{ id: 'def00001', name: 'Nowy', startsAt: iso(Date.now() - 60_000), endsAt: iso(Date.now() + DAY), invites: 1 }] } });
+  await contestsTick(bot);
+  assert.equal((await store.getConfig()).contests.announceChannelId, '700000000000000011');
+  assert.equal(posts[0].path, '/channels/700000000000000011/messages');
+  // Ktoś zmienił kanał w panelu: bot już go nie nadpisuje.
+  await store.updateConfig({ contests: { announceChannelId: '' } });
+  await contestsTick(makeBot({ store, discord, env: { guildId: 'g1' } }));
+  assert.equal((await store.getConfig()).contests.announceChannelId, '');
 });
 
 test('motyw eventu: kolory (gradient) i baner wgrany w panelu - walidacja, widok na stronie, sprzątanie obrazków', async () => {

@@ -194,9 +194,21 @@ przepada, a ponowny zapis liczy od nowa); po końcu eventu i po wylosowaniu już
   wcześniej i mają konto starsze niż wybrana liczba dni (bot sprawdza zaproszenia sam, także bez logu wejść).
 - **Wiadomości** liczą się tak jak XP za wiadomości w poziomach (cooldown, kanały bez XP, ochrona przed nabijaniem).
 - **Losowanie** (opcjonalne): wśród osób, które się dostały, bot losuje wybraną liczbę zwycięzców (1-50) -
-  **ręcznie** przyciskiem „🎲 Losuj zwycięzców” w panelu (w trakcie albo po evencie, można powtórzyć) albo **samo**
-  po końcu eventu. Bot ogłasza wynik na kanale eventów z pingiem zwycięzców, a strona pokazuje wylosowanych
-  (🏆 przy osobie na liście, „Wygrałeś w losowaniu!” dla zwycięzcy). Losowanie używa `crypto.getRandomValues`.
+  **ręcznie** przyciskiem „🎲 Losuj zwycięzców” w panelu (w trakcie albo po evencie, można powtórzyć), **samo**
+  po końcu eventu albo **samo w wybranym terminie** (najwcześniej na starcie, najpóźniej 92 dni po końcu; event
+  zostaje na stronie do 3 dni po losowaniu). Bot ogłasza wynik na kanale wyników z pingiem zwycięzców, a strona
+  pokazuje wylosowanych (🏆 przy osobie na liście, „Wygrałeś w losowaniu!” dla zwycięzcy). Losowanie jest w pełni
+  losowe: `crypto.getRandomValues` i tasowanie Fishera-Yatesa, a losy z niepełnego ostatniego przedziału bot
+  odrzuca, więc każda osoba ma dokładnie równe szanse.
+- **Odbiór nagrody** (opcjonalny): „nagrodę można odebrać po X godzinach / dniach / tygodniach / miesiącach”
+  od losowania (event z losowaniem) albo od końca eventu. Widać to na stronie eventu (z datą, gdy jest znana),
+  w ogłoszeniu eventu, przy „Dostał(a) się” i w wyniku losowania.
+- **Ogłoszenie eventu**: na **kanale ogłoszeń o eventach** (domyślnie bot sam wybiera kanał „ogłoszenia enh”)
+  bot wysyła zwykłe ogłoszenie tekstowe z `@everyone`, gdy event rusza: nazwa, opis, zadanie, nagroda, losowanie,
+  odbiór nagrody, koniec eventu i przycisk „Zapisz się na event”. Kolejne ogłoszenia lekko się różnią (kilka wersji
+  zdań). Każdy event można wyciszyć (bez ogłoszenia startu) albo ogłosić ręcznie przyciskiem „Ogłoś teraz” -
+  przed startem to zapowiedź z datą startu. Event, który ruszył ponad 6 godzin temu, nie dostaje już ogłoszenia
+  startu samo (ręcznie - tak).
 - **Wygląd** (opcjonalny): kolor główny i drugi kolor (gradient - nagłówek eventu, paski postępu, akcenty strony)
   oraz **baner** wgrany w panelu (zmniejszany w przeglądarce, PNG/JPG/WebP/GIF do 3 MB, najlepiej 1600×500 px).
   Na stronie baner eventu zastępuje baner serwera w nagłówku; ikona serwera i ikona typu eventu zostają. Bez

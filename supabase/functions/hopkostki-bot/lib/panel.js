@@ -18,7 +18,7 @@ import { activeXpEvent, changeXp, dayKey, importLevels, levelProgress, levelUpMe
 import { alertChannel, sendAlertTest } from './health.js';
 import { commandIdMap, fillServerInfoSections, saveBannerAsset, sendServerInfo, serverInfoContext, suggestServerInfoRoles } from './serverInfo.js';
 import { sanitizeConfig } from './configSchema.js';
-import { ContestError, contestDetails, drawContest, oauthStatus } from './contests.js';
+import { ContestError, announceContestById, contestDetails, drawContest, oauthStatus } from './contests.js';
 import { discordCommandPermissions } from './discordCommandPerms.js';
 import { memberEventsPage, memberStats, restartBackfill } from './stats.js';
 
@@ -554,6 +554,16 @@ export async function handlePanel(bot, { method, path, query = {}, body = {}, au
   if (method === 'POST' && drawMatch) {
     try {
       return ok({ result: await drawContest(bot, drawMatch[1], { by: auth.user?.tag ?? 'hasło panelu' }) });
+    } catch (error) {
+      if (error instanceof ContestError) return fail(400, error.message);
+      throw error;
+    }
+  }
+  // Ogłoszenie eventu teraz: zwykły tekst z @everyone na kanale ogłoszeń eventów.
+  const announceMatch = /^\/contests\/([a-z0-9]{6,24})\/announce$/i.exec(path);
+  if (method === 'POST' && announceMatch) {
+    try {
+      return await attempt(() => announceContestById(bot, announceMatch[1]));
     } catch (error) {
       if (error instanceof ContestError) return fail(400, error.message);
       throw error;

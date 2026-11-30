@@ -943,9 +943,11 @@
         <div class="card">
           <label class="toggle"><input type="checkbox" data-path="contests.enabled"><span></span>Włącz eventy</label>
           <div class="grid two tight">
-            <label class="field"><span>Kanał ogłoszeń (ktoś się dostał)</span><select data-path="contests.logChannelId" data-channel-select="none"></select></label>
-            <label class="field"><span>Rola z pingiem przy ogłoszeniu</span><select data-path="contests.pingRoleId" data-role-select="none"></select></label>
+            <label class="field"><span>Kanał ogłoszeń o eventach (@everyone)</span><select data-path="contests.announceChannelId" data-channel-select="none"></select></label>
+            <label class="field"><span>Kanał wyników (ktoś się dostał, losowanie)</span><select data-path="contests.logChannelId" data-channel-select="none"></select></label>
+            <label class="field"><span>Rola z pingiem przy wynikach</span><select data-path="contests.pingRoleId" data-role-select="none"></select></label>
           </div>
+          <p class="muted small">Na kanał ogłoszeń bot wysyła zwykłe ogłoszenie z @everyone, gdy event rusza: nazwa, opis, zadanie, nagroda, losowanie i koniec eventu. Każde ogłoszenie brzmi trochę inaczej. Zapowiedź przed startem albo ponowne ogłoszenie wyślesz przyciskiem „Ogłoś teraz” przy evencie.</p>
           <div class="banner warn hidden" id="ct-warning"></div>
           <div class="ct-oauth" id="ct-oauth"></div>
         </div>
@@ -962,10 +964,18 @@
               <label class="field"><span>Warunek: napisać wiadomości (0 = bez)</span><input type="number" id="ct-messages" min="0" max="1000000" value="0" inputmode="numeric"></label>
               <label class="field" id="ct-age-field"><span>Zaproszone konto ma co najmniej (dni)</span><input type="number" id="ct-age" min="0" max="365" value="7" inputmode="numeric"></label>
               <label class="field"><span>Losowanie nagród</span>
-                <select id="ct-draw-mode"><option value="none">Bez losowania</option><option value="manual">Ręcznie - przycisk „Losuj” w panelu</option><option value="auto">Samo po końcu eventu</option></select>
+                <select id="ct-draw-mode"><option value="none">Bez losowania</option><option value="manual">Ręcznie - przycisk „Losuj” w panelu</option><option value="auto">Samo po końcu eventu</option><option value="date">W wybranym terminie</option></select>
               </label>
               <label class="field" id="ct-draw-winners-field"><span>Ilu zwycięzców</span><input type="number" id="ct-draw-winners" min="1" max="50" value="1" inputmode="numeric"></label>
+              <label class="field" id="ct-draw-at-field"><span>Termin losowania</span><input type="datetime-local" id="ct-draw-at"></label>
+              <div class="field" id="ct-claim-field"><span>Odbiór nagrody po (0 = bez tej informacji)</span>
+                <div class="ct-claim-row">
+                  <input type="number" id="ct-claim-amount" min="0" max="1000" value="0" inputmode="numeric" aria-label="Po ilu">
+                  <select id="ct-claim-unit" aria-label="Jednostka czasu"><option value="h">godzinach</option><option value="d" selected>dniach</option><option value="w">tygodniach</option><option value="mo">miesiącach</option></select>
+                </div>
+              </div>
             </div>
+            <label class="toggle"><input type="checkbox" id="ct-announce" checked><span></span>Ogłoś start na kanale ogłoszeń (@everyone)</label>
             <div class="field"><span>Opis (opcjonalnie) - formatowanie jak na Discordzie</span>
               <div class="md-tools" id="ct-desc-tools" role="toolbar" aria-label="Formatowanie opisu">
                 <button type="button" data-md="**" title="Pogrubienie (**tekst**)"><b>B</b></button>

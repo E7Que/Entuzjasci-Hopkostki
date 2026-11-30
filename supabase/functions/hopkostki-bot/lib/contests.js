@@ -12,7 +12,7 @@
 
 import { GITHUB_SITE, PANEL_SITE } from './access.js';
 import { DiscordError, avatarUrl } from './rest.js';
-import { ActionError, getGuildContext } from './moderation.js';
+import { ActionError, getGuildContext, resolveGuildId } from './moderation.js';
 import * as embeds from './embeds.js';
 import { discordTimestamp, plural } from './duration.js';
 
@@ -41,6 +41,12 @@ const UNITS = { invites: ['osobę', 'osoby', 'osób'], messages: ['wiadomość',
 // Dopełniacz („brakuje 1 osoby / 2 osób”).
 const UNITS_OF = { invites: ['osoby', 'osób', 'osób'], messages: ['wiadomości', 'wiadomości', 'wiadomości'] };
 const DRAWS = 'contest_draws';
+const ANNOUNCED = 'contest_announced';
+const ANNOUNCE_DEFAULT = 'contests_announce_default';
+// Ogłoszenie startu idzie najpóźniej tyle po starcie: event dodany „od teraz” - tak, dawny event po wdrożeniu - nie.
+const ANNOUNCE_LATE_MS = 6 * 60 * 60_000;
+// Odbiór nagrody „po 2 tygodniach” (miejscownik po „po”: dla 1 forma pojedyncza, poza tym mnoga).
+export const CLAIM_UNITS = { h: ['godzinie', 'godzinach'], d: ['dniu', 'dniach'], w: ['tygodniu', 'tygodniach'], mo: ['miesiącu', 'miesiącach'] };
 
 // Brak połączenia albo wygasła sesja - API odpowiada 401 (strona prosi o ponowne połączenie).
 export class MemberAuthError extends Error {}
@@ -53,6 +59,32 @@ export const unitText = (kind, n, { of = false } = {}) => `${pl(n)} ${plural(Mat
 export function contestStatus(c, now = Date.now()) {
   if (now < Date.parse(c.startsAt)) return 'upcoming';
   return now < Date.parse(c.endsAt) ? 'live' : 'ended';
+}
+
+// Kiedy bot losuje sam: „auto” - na koniec eventu, „date” - w wybranym terminie; ręczne losowanie - null.
+export function drawTime(c) {
+  if (!(c.drawWinners > 0)) return null;
+  if (c.drawMode === 'date' && c.drawAt) return Date.parse(c.drawAt);
+  return c.drawMode === 'auto' ? Date.parse(c.endsAt) : null;
+}
+// Do kiedy event widać na stronie: 3 dni po końcu albo po zaplanowanym losowaniu, gdy jest później.
+const visibleUntil = (c) => Math.max(Date.parse(c.endsAt), drawTime(c) ?? 0) + CONTEST_SHOW_AFTER_MS;
+
+// Odbiór nagrody: „po 2 tygodniach od losowania” (event z losowaniem) albo „od końca eventu”.
+export function claimText(c) {
+  const claim = c.claimAfter;
+  if (!claim?.amount || !CLAIM_UNITS[claim.unit]) return '';
+  const [one, many] = CLAIM_UNITS[claim.unit];
+  return `po ${pl(claim.amount)} ${claim.amount === 1 ? one : many} od ${c.drawWinners > 0 ? 'losowania' : 'końca eventu'}`;
+}
+// Od kiedy można odebrać nagrodę; from - chwila losowania albo końca eventu.
+export function claimDate(c, from) {
+  const claim = c.claimAfter;
+  if (!claim?.amount || !CLAIM_UNITS[claim.unit] || !Number.isFinite(from)) return null;
+  const d = new Date(from);
+  if (claim.unit === 'mo') d.setUTCMonth(d.getUTCMonth() + claim.amount);
+  else d.setTime(d.getTime() + claim.amount * { h: 60 * 60_000, d: DAY, w: 7 * DAY }[claim.unit]);
+  return d.getTime();
 }
 // Rodzaj do wyglądu (ikona, kolor): tylko zaproszenia, tylko wiadomości albo oba warunki.
 export const contestKind = (c) => (c.invites > 0 && c.messages > 0 ? 'mixed' : c.invites > 0 ? 'invites' : 'messages');
@@ -67,7 +99,7 @@ const contestsOn = (config) => config.contests?.enabled !== false;
 const contestList = (config) => (contestsOn(config) ? (config.contests?.list ?? []) : []);
 
 // Widoczne na stronie: zaplanowane, trwające i zakończone w ostatnich 3 dniach.
-export const visibleContests = (config, now = Date.now()) => contestList(config).filter((c) => Date.parse(c.endsAt) + CONTEST_SHOW_AFTER_MS > now);
+export const visibleContests = (config, now = Date.now()) => contestList(config).filter((c) => visibleUntil(c) > now);
 export const liveContests = (config, now = Date.now()) => contestList(config).filter((c) => contestStatus(c, now) === 'live');
 
 // Trwające eventy z warunkiem wiadomości - policzona wiadomość zapisanej osoby to +1 (store.awardXp).
@@ -272,6 +304,8 @@ async function contestView(bot, c, { session, now, gctx, draws }) {
       : { joined: false, rank: null, invites: 0, messages: 0, reached: false, won: false, joinedAt: null, canJoin: status !== 'ended', canLeave: false, blocker: status === 'ended' ? 'Ten event już się skończył.' : null };
   }
   const drawn = draws?.[c.id] ?? null;
+  const scheduled = drawTime(c);
+  const claimFrom = drawn?.at ?? (c.drawWinners > 0 ? scheduled : Date.parse(c.endsAt));
   return {
     id: c.id,
     name: c.name,
@@ -290,7 +324,10 @@ async function contestView(bot, c, { session, now, gctx, draws }) {
     minAccountDays: c.invites > 0 ? c.minAccountDays : null,
     participants: people.length,
     qualified: people.filter((p) => p.reached).length,
-    draw: c.drawWinners > 0 || drawn ? { winners: c.drawWinners, mode: c.drawMode, done: Boolean(drawn), at: drawn?.at ?? null } : null,
+    draw: c.drawWinners > 0 || drawn
+      ? { winners: c.drawWinners, mode: c.drawMode, done: Boolean(drawn), at: drawn?.at ?? null, scheduledAt: scheduled ? new Date(scheduled).toISOString() : null }
+      : null,
+    claim: claimText(c) ? { text: claimText(c), at: claimDate(c, claimFrom) } : null,
     winners: people.filter((p) => p.wonAt).map((p) => personView(p, session, gctx)),
     entries: people.slice(0, TOP).map((p) => personView(p, session, gctx)),
     me,
@@ -368,7 +405,14 @@ export async function leaveContest(bot, { token, contestId, now = Date.now() }) 
 // Trwające eventy (i te zakończone w ostatniej godzinie - ostatnie zaproszenia): osoby, które właśnie spełniły
 // warunek, dostają znacznik qualified_at, a bot ogłasza to na kanale z panelu.
 export async function contestsTick(bot, { now = Date.now() } = {}) {
+  await ensureAnnounceChannel(bot).catch((error) => console.warn(`[eventy] Kanał ogłoszeń: ${error.message}`));
   const config = await bot.store.getConfig();
+  // Ogłoszenie startu (zwykły tekst z @everyone na kanale ogłoszeń) - raz na event, gdy ruszył niedawno.
+  if (config.contests?.announceChannelId) {
+    const announced = (await bot.store.getState(ANNOUNCED)) ?? {};
+    const start = contestList(config).filter((c) => c.announce !== false && !announced[c.id] && contestStatus(c, now) === 'live' && now - Date.parse(c.startsAt) < ANNOUNCE_LATE_MS);
+    for (const c of start) await announceContest(bot, c, { now }).catch((error) => console.warn(`[eventy] Ogłoszenie eventu: ${error.message}`));
+  }
   const list = contestList(config).filter((c) => Date.parse(c.startsAt) <= now && Date.parse(c.endsAt) + 60 * 60_000 > now);
   let marked = 0;
   for (const c of list) {
@@ -380,8 +424,11 @@ export async function contestsTick(bot, { now = Date.now() } = {}) {
       await logQualified(bot, config, c, p).catch((error) => console.warn(`[eventy] Ogłoszenie: ${error.message}`));
     }
   }
-  // Losowanie samo po końcu eventu (raz).
-  const due = contestList(config).filter((c) => c.drawMode === 'auto' && c.drawWinners > 0 && Date.parse(c.endsAt) <= now && Date.parse(c.endsAt) + CONTEST_SHOW_AFTER_MS > now);
+  // Losowanie samo: na koniec eventu albo w wybranym terminie (raz).
+  const due = contestList(config).filter((c) => {
+    const at = drawTime(c);
+    return at !== null && at <= now && at + CONTEST_SHOW_AFTER_MS > now;
+  });
   if (due.length) {
     const draws = (await bot.store.getState(DRAWS)) ?? {};
     for (const c of due.filter((x) => !draws[x.id])) await drawContest(bot, c.id, { by: null, now }).catch((error) => console.warn(`[eventy] Losowanie: ${error.message}`));
@@ -390,11 +437,22 @@ export async function contestsTick(bot, { now = Date.now() } = {}) {
 }
 
 // ---------- Losowanie ----------
-// Uczciwe tasowanie (Fisher-Yates na crypto.getRandomValues) - pierwsze `n` osób wygrywa.
+// Liczba całkowita z [0, n) z kryptograficznego generatora, bez przewagi żadnej wartości: 2^32 nie dzieli się
+// równo przez n, więc losy z niepełnego ostatniego przedziału odrzucamy i losujemy jeszcze raz.
+export function randomInt(n, fill = (buf) => crypto.getRandomValues(buf)) {
+  if (!(n > 1)) return 0;
+  const limit = Math.floor(0x1_0000_0000 / n) * n;
+  const buf = new Uint32Array(1);
+  for (;;) {
+    fill(buf);
+    if (buf[0] < limit) return buf[0] % n;
+  }
+}
+// Tasowanie Fishera-Yatesa na randomInt: każda kolejność jest równie prawdopodobna, pierwsze `n` osób wygrywa.
 function pickRandom(list, n) {
   const pool = [...list];
   for (let i = pool.length - 1; i > 0; i -= 1) {
-    const r = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+    const r = randomInt(i + 1);
     [pool[i], pool[r]] = [pool[r], pool[i]];
   }
   return pool.slice(0, n);
@@ -413,11 +471,11 @@ export async function drawContest(bot, contestId, { by = null, now = Date.now() 
   const draws = (await bot.store.getState(DRAWS)) ?? {};
   draws[c.id] = { at: now, by, winners: picked.map((p) => p.userId), pool: eligible.length };
   await bot.store.setState(DRAWS, draws);
-  await logDraw(bot, config, c, picked, { by, pool: eligible.length }).catch((error) => console.warn(`[eventy] Ogłoszenie losowania: ${error.message}`));
+  await logDraw(bot, config, c, picked, { by, pool: eligible.length, now }).catch((error) => console.warn(`[eventy] Ogłoszenie losowania: ${error.message}`));
   return { winners: picked.map((p) => ({ userId: p.userId, userTag: p.userTag, displayName: p.displayName })), pool: eligible.length };
 }
 
-async function logDraw(bot, config, c, picked, { by, pool }) {
+async function logDraw(bot, config, c, picked, { by, pool, now = Date.now() }) {
   const { logChannelId, pingRoleId } = config.contests;
   if (!logChannelId || !bot.discord) return;
   const names = picked.map((p, i) => `${['🥇', '🥈', '🥉'][i] ?? '🏅'} <@${p.userId}>`);
@@ -434,7 +492,8 @@ async function logDraw(bot, config, c, picked, { by, pool }) {
             ? `**${picked.length === 1 ? 'Zwycięzca' : 'Zwycięzcy'}:**\n${names.join('\n')}`
             : 'Nikt nie spełnił warunku - nie było kogo losować.',
           ...(c.prize ? [`**Nagroda:** ${c.prize}`] : []),
-          `-# Losowanie wśród ${pool} ${pool === 1 ? 'osoby, która się dostała' : `${plural(pool, ['osoby', 'osób', 'osób'])}, które się dostały`}${by ? ` · losował(a): ${by}` : ' · automatycznie po końcu eventu'}.`,
+          ...(picked.length && claimText(c) ? [`**Odbiór nagrody:** ${claimText(c)} (od ${discordTimestamp(claimDate(c, now), 'D')})`] : []),
+          `-# Losowanie wśród ${pool} ${pool === 1 ? 'osoby, która się dostała' : `${plural(pool, ['osoby', 'osób', 'osób'])}, które się dostały`}${by ? ` · losował(a): ${by}` : c.drawMode === 'date' ? ' · automatycznie w zaplanowanym terminie' : ' · automatycznie po końcu eventu'}.`,
         ].join('\n'),
         footer: { text: embeds.BRAND },
         timestamp: new Date().toISOString(),
@@ -459,6 +518,7 @@ async function logQualified(bot, config, c, p) {
         description: [
           `<@${p.userId}> spełnił(a) warunek eventu: ${done.join(', ')}.`,
           ...(c.prize ? [`**Nagroda:** ${c.prize}`] : []),
+          ...(c.prize && claimText(c) ? [`**Odbiór nagrody:** ${claimText(c)}`] : []),
           `**Koniec eventu:** ${discordTimestamp(Date.parse(c.endsAt), 'f')}`,
         ].join('\n'),
         footer: { text: `ID: ${p.userId} • ${embeds.BRAND}` },
@@ -467,6 +527,107 @@ async function logQualified(bot, config, c, p) {
     ],
     components: [{ type: 1, components: [{ type: 2, style: 5, label: 'Zobacz event', url: `${CONTEST_SITE}#${c.id}` }] }],
   });
+}
+
+// ---------- Ogłoszenie eventu (kanał ogłoszeń, @everyone) ----------
+const pickOne = (list) => list[randomInt(list.length)];
+// Kilka wersji zdań na początek, zapis i koniec - kolejne ogłoszenia lekko się różnią.
+const ANNOUNCE_TEXT = {
+  live: ['Rusza nowy event na serwerze.', 'Startuje nowy event na serwerze.', 'Od teraz trwa nowy event na serwerze.'],
+  upcoming: ['Zapowiadamy nowy event na serwerze.', 'Już niedługo rusza nowy event na serwerze.', 'Szykujemy dla Was nowy event.'],
+  joinLive: [
+    'Żeby wziąć udział, zapisz się na stronie eventu przyciskiem pod tą wiadomością. Liczy się to, co zrobisz od chwili zapisu.',
+    'Zapisz się na stronie eventu (przycisk poniżej). Postęp liczy się od chwili zapisu.',
+    'Udział jest prosty: zapisz się na stronie eventu przyciskiem poniżej, a postęp będzie liczony od chwili zapisu.',
+  ],
+  joinUpcoming: [
+    'Zapisać się możesz już teraz na stronie eventu (przycisk poniżej). Postęp zacznie się liczyć od startu.',
+    'Zapisy są już otwarte na stronie eventu (przycisk poniżej), a postęp liczy się od startu eventu.',
+  ],
+  end: ['Powodzenia!', 'Powodzenia wszystkim!', 'Życzymy powodzenia!'],
+};
+const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+// Treść ogłoszenia: zwykły tekst do 2000 znaków - nagłówek, opis eventu (skrócony, gdy trzeba) i najważniejsze
+// informacje. Przed startem to zapowiedź (z datą startu), w trakcie - ogłoszenie startu.
+export function announcementText(c, { now = Date.now(), pick = pickOne } = {}) {
+  const status = contestStatus(c, now) === 'upcoming' ? 'upcoming' : 'live';
+  const start = Date.parse(c.startsAt);
+  const end = Date.parse(c.endsAt);
+  const facts = [];
+  if (status === 'upcoming') facts.push(`**Start:** ${discordTimestamp(start, 'F')} (${discordTimestamp(start, 'R')})`);
+  facts.push(`**Zadanie:** ${capitalize(requirementText(c))}.`);
+  if (c.invites > 0) {
+    const age = c.minAccountDays ? ` i mają konto starsze niż ${c.minAccountDays} ${plural(c.minAccountDays, ['dzień', 'dni', 'dni'])}` : '';
+    facts.push(`-# Liczą się osoby, które wejdą z Twojego zaproszenia, zostaną na serwerze${age}.`);
+  }
+  if (c.prize) facts.push(`**Nagroda:** ${c.prize}`);
+  if (c.drawWinners > 0) {
+    const when = c.drawMode === 'date' && c.drawAt ? ` (${discordTimestamp(Date.parse(c.drawAt), 'F')})` : c.drawMode === 'auto' ? ' (po końcu eventu)' : '';
+    facts.push(`**Losowanie:** ${pl(c.drawWinners)} ${plural(c.drawWinners, ['zwycięzca', 'zwycięzców', 'zwycięzców'])} spośród osób, które spełnią warunek${when}.`);
+  }
+  if (claimText(c)) facts.push(`**Odbiór nagrody:** ${claimText(c)}.`);
+  facts.push(`**Koniec eventu:** ${discordTimestamp(end, 'F')} (${discordTimestamp(end, 'R')})`);
+  const head = ['@everyone', `# ${c.name}`, pick(ANNOUNCE_TEXT[status])];
+  const tail = ['', facts.join('\n'), '', pick(ANNOUNCE_TEXT[status === 'live' ? 'joinLive' : 'joinUpcoming']), pick(ANNOUNCE_TEXT.end)];
+  let description = String(c.description ?? '').trim();
+  const room = 2000 - [...head, ...tail].join('\n').length - 2;
+  if (description.length > room) description = `${description.slice(0, Math.max(0, room - 1)).trimEnd()}…`;
+  return [...head, ...(description ? ['', description] : []), ...tail].join('\n');
+}
+
+// Wysyła ogłoszenie eventu na kanał ogłoszeń (z @everyone i przyciskiem do strony eventu) i zapamiętuje to.
+export async function announceContest(bot, c, { now = Date.now() } = {}) {
+  const config = await bot.store.getConfig();
+  const channelId = config.contests?.announceChannelId;
+  if (!channelId) throw new ContestError('Wybierz kanał ogłoszeń o eventach (ustawienia na górze zakładki Eventy).');
+  if (!bot.discord) throw new ContestError('Bot nie jest połączony z Discordem.');
+  if (contestStatus(c, now) === 'ended') throw new ContestError('Ten event już się skończył.');
+  const message = await bot.discord.post(`/channels/${channelId}/messages`, {
+    content: announcementText(c, { now }),
+    allowed_mentions: { parse: ['everyone'] },
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: 'Zapisz się na event', url: `${CONTEST_SITE}#${c.id}` }] }],
+  });
+  const announced = (await bot.store.getState(ANNOUNCED)) ?? {};
+  const ids = new Set(contestList(config).map((x) => x.id));
+  const next = Object.fromEntries(Object.entries(announced).filter(([id]) => ids.has(id)));
+  next[c.id] = now;
+  await bot.store.setState(ANNOUNCED, next);
+  return { channelId, messageId: message?.id ?? null };
+}
+
+// Panel: „Ogłoś teraz” - zapisany event, zaplanowany albo trwający.
+export async function announceContestById(bot, contestId, options) {
+  const config = await bot.store.getConfig();
+  const c = (config.contests?.list ?? []).find((x) => x.id === contestId);
+  if (!c) throw new ContestError('Nie ma takiego eventu - zapisz zmiany, zanim go ogłosisz.');
+  return announceContest(bot, c, options);
+}
+
+const plainName = (text) =>
+  String(text ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ł/g, 'l')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+// Kanał ogłoszeń: najpierw „ogłoszenia … enh” (np. 📢︳ogłoszenia-enh), potem pierwszy z „ogłoszenia” w nazwie.
+export function findAnnounceChannel(channels) {
+  const text = (channels ?? []).filter((c) => c.type === 0 || c.type === 5).sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+  const isAnnounce = (c) => /ogloszeni/.test(plainName(c.name));
+  return text.find((c) => isAnnounce(c) && /\benh\b/.test(plainName(c.name))) ?? text.find(isAnnounce) ?? null;
+}
+// Raz: domyślny kanał ogłoszeń eventów („ogłoszenia enh”), jeśli nikt go jeszcze nie wybrał w panelu.
+async function ensureAnnounceChannel(bot) {
+  if (!bot.discord || bot.cache.has(ANNOUNCE_DEFAULT)) return null;
+  bot.cache.set(ANNOUNCE_DEFAULT, { at: Date.now(), value: true });
+  if (await bot.store.getState(ANNOUNCE_DEFAULT)) return null;
+  const config = await bot.store.getConfig();
+  const channel = findAnnounceChannel(await bot.discord.get(`/guilds/${await resolveGuildId(bot)}/channels`));
+  if (channel && !config.contests?.announceChannelId) await bot.store.updateConfig({ contests: { announceChannelId: channel.id } });
+  await bot.store.setState(ANNOUNCE_DEFAULT, { at: Date.now(), channelId: channel?.id ?? null });
+  return channel?.id ?? null;
 }
 
 // ---------- Panel ----------
