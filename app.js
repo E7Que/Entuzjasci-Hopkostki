@@ -1,7 +1,7 @@
 'use strict';
 
 // Ikona z panel/public/icons.svg (Phosphor, zobacz skill „icons”); emoji w interfejsie panelu nie używamy.
-const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=21fec9b#${name}"></use></svg>`;
+const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=a8d141f#${name}"></use></svg>`;
 
 // ---------- Stałe ----------
 const MINUTE = 60_000;
@@ -2722,6 +2722,13 @@ $('#ev-list').addEventListener('click', (event) => {
 const ctList = () => state.draft?.contests?.list ?? [];
 // Odbiór nagrody jak w ogłoszeniach bota: „po 2 tygodniach od losowania” / „od końca eventu”.
 const CT_CLAIM_UNITS = { h: ['godzinie', 'godzinach'], d: ['dniu', 'dniach'], w: ['tygodniu', 'tygodniach'], mo: ['miesiącu', 'miesiącach'] };
+// Co bot ogłasza z @everyone (start, zwycięzcy) - w liście tylko, gdy nie oba.
+function ctAnnounceNote(c) {
+  const start = c.announce !== false;
+  const results = c.announceResults !== false;
+  if (start && results) return '';
+  return start ? 'ogłoszenie tylko startu' : results ? 'ogłoszenie tylko zwycięzców' : 'bez ogłoszeń';
+}
 function ctClaimText(c) {
   const claim = c.claimAfter;
   if (!claim?.amount || !CT_CLAIM_UNITS[claim.unit]) return '';
@@ -2830,7 +2837,7 @@ function ctSyncForm() {
   $('#ct-draw-at-field').hidden = $('#ct-draw-mode').value !== 'date';
   const req = ctRequirement({ invites, messages });
   $('#ct-hint').textContent = invites || messages
-    ? `Osoba loguje się na stronie, klika „Zapisz się”, a potem musi ${req} - liczy się od chwili zapisu (najwcześniej od startu). Po spełnieniu warunku strona pokazuje „Dostałeś się!”, a bot ogłasza to na kanale ogłoszeń.${invites ? ' Liczą się tylko osoby, które zostaną na serwerze, nie były tu wcześniej i mają konto starsze niż podana liczba dni.' : ''}${messages ? ' Wiadomości liczą się tak jak XP w poziomach (cooldown, bez spamu).' : ''}`
+    ? `Osoba loguje się na stronie, klika „Zapisz się”, a potem musi ${req} - liczy się od chwili zapisu (najwcześniej od startu). Po spełnieniu warunku strona pokazuje „Dostałeś się!”, a bot pisze o tym na kanale wyników (nie na ogłoszeniach).${invites ? ' Liczą się tylko osoby, które zostaną na serwerze, nie były tu wcześniej i mają konto starsze niż podana liczba dni.' : ''}${messages ? ' Wiadomości liczą się tak jak XP w poziomach (cooldown, bez spamu).' : ''}`
     : 'Ustaw warunek - liczbę zaproszeń, wiadomości albo obie.';
   $('#ct-form-title').textContent = ctEditId ? 'Edycja eventu' : 'Nowy event';
   $('#ct-add').textContent = ctEditId ? 'Zapisz zmiany eventu' : 'Dodaj event';
@@ -2860,7 +2867,7 @@ function ctFill(c, { copy = false } = {}) {
   $('#ct-draw-at').value = localInput(drawAt);
   $('#ct-claim-amount').value = String(c.claimAfter?.amount ?? 0);
   $('#ct-claim-unit').value = c.claimAfter?.unit ?? 'd';
-  $('#ct-announce').checked = c.announce !== false;
+  $('#ct-announce-mode').value = c.announce !== false ? (c.announceResults !== false ? 'both' : 'start') : c.announceResults !== false ? 'results' : 'none';
   ctLook = { color: c.color ?? '', color2: c.color2 ?? '', banner: c.banner ?? '' };
   ctPreview();
   ctSyncForm();
@@ -2906,13 +2913,13 @@ function renderContests() {
             <div class="ev-main">
               <div><span class="ct-swatch" style="background:linear-gradient(90deg, ${ctColors(c).join(', ')})" title="Kolory eventu"></span><strong>${esc(c.name)}</strong> <span class="ev-status">${label}</span>${c.banner ? ` <span class="muted small" title="Własny baner na stronie eventów">${uiIcon('image')}baner</span>` : ''}</div>
               <div class="muted small">${esc(evDate(Date.parse(c.startsAt)))} - ${esc(evDate(Date.parse(c.endsAt)))}</div>
-              <div class="muted small">${uiIcon('target')}Warunek: ${esc(ctRequirement(c))}${c.prize ? ` ${uiIcon('gift')}${esc(c.prize)}` : ''}${c.drawWinners > 0 ? ` ${uiIcon('dice-five')}losowanie: ${c.drawWinners} ${plural(c.drawWinners, ['zwycięzca', 'zwycięzców', 'zwycięzców'])} (${ctDrawWhen(c)})` : ''}${ctClaimText(c) ? ` ${uiIcon('hourglass')}odbiór ${esc(ctClaimText(c))}` : ''}${c.announce === false ? ` ${uiIcon('megaphone')}bez ogłoszenia startu` : ''}</div>
+              <div class="muted small">${uiIcon('target')}Warunek: ${esc(ctRequirement(c))}${c.prize ? ` ${uiIcon('gift')}${esc(c.prize)}` : ''}${c.drawWinners > 0 ? ` ${uiIcon('dice-five')}losowanie: ${c.drawWinners} ${plural(c.drawWinners, ['zwycięzca', 'zwycięzców', 'zwycięzców'])} (${ctDrawWhen(c)})` : ''}${ctClaimText(c) ? ` ${uiIcon('hourglass')}odbiór ${esc(ctClaimText(c))}` : ''}${ctAnnounceNote(c) ? ` ${uiIcon('megaphone')}${ctAnnounceNote(c)}` : ''}</div>
             </div>
             <div class="ev-actions">
               <button type="button" class="btn ghost small" data-ct-people="${id}">Zapisani</button>
               <button type="button" class="btn ghost small" data-ct-edit="${id}">Edytuj</button>
               <button type="button" class="btn ghost small" data-ct-dup="${id}" title="Nowy event z tymi samymi ustawieniami">Duplikuj</button>
-              ${cls !== 'done' ? `<button type="button" class="btn ghost small" data-ct-announce="${id}" title="Zwykłe ogłoszenie z @everyone na kanale ogłoszeń o eventach">Ogłoś teraz</button>` : ''}
+              ${cls !== 'done' ? `<button type="button" class="btn ghost small" data-ct-announce="${id}" title="Zwykłe ogłoszenie z @everyone na kanale ogłoszeń o eventach">Ogłoś teraz</button>` : c.drawWinners > 0 ? `<button type="button" class="btn ghost small" data-ct-announce="${id}" data-results="1" title="Zwycięzcy ostatniego losowania z @everyone na kanale ogłoszeń o eventach">Ogłoś zwycięzców</button>` : ''}
               ${cls === 'live' ? `<button type="button" class="btn ghost small" data-ct-end="${id}">Zakończ teraz</button>` : ''}
               <button type="button" class="btn danger small" data-ct-del="${i}">Usuń</button>
             </div>
@@ -3080,7 +3087,12 @@ $('#ct-desc-tools').addEventListener('click', (event) => {
 $('#ct-draw-btn').addEventListener('click', async () => {
   if (!ctPeopleId) return;
   const btn = $('#ct-draw-btn');
-  if (btn.dataset.redo && !confirm('Losować jeszcze raz? Nowi zwycięzcy zastąpią poprzednich, a bot ogłosi nowe losowanie.')) return;
+  // Zwycięzców bot od razu ogłasza z @everyone, jeśli event ma to włączone (zapisana wersja) i jest kanał ogłoszeń.
+  const saved = (state.config?.contests?.list ?? []).find((x) => x.id === ctPeopleId);
+  const channelId = state.config?.contests?.announceChannelId;
+  const loud = saved && saved.announceResults !== false && channelId;
+  const where = loud ? ` Bot ogłosi zwycięzców z @everyone na #${state.guild.channels.find((x) => x.id === channelId)?.name ?? channelId}.` : '';
+  if (btn.dataset.redo ? !confirm(`Losować jeszcze raz? Nowi zwycięzcy zastąpią poprzednich.${where}`) : loud && !confirm(`Losować zwycięzców?${where}`)) return;
   btn.disabled = true;
   try {
     const { result } = await api(`/contests/${encodeURIComponent(ctPeopleId)}/draw`, { method: 'POST' });
@@ -3147,7 +3159,8 @@ $('#ct-add').addEventListener('click', () => {
     drawMode: ['auto', 'date'].includes(drawMode) ? drawMode : 'manual',
     drawAt: drawMode === 'date' ? new Date(drawAt).toISOString() : null,
     claimAfter: claimAmount ? { amount: claimAmount, unit: $('#ct-claim-unit').value } : null,
-    announce: $('#ct-announce').checked,
+    announce: ['both', 'start'].includes($('#ct-announce-mode').value),
+    announceResults: ['both', 'results'].includes($('#ct-announce-mode').value),
     color: ctLook.color,
     color2: ctLook.color2,
     banner: ctLook.banner,
@@ -3182,11 +3195,12 @@ $('#ct-list').addEventListener('click', async (event) => {
     const channelId = state.config?.contests?.announceChannelId;
     if (!channelId) return toast('Wybierz kanał ogłoszeń o eventach i zapisz zmiany.', 'error');
     const name = state.guild.channels.find((x) => x.id === channelId)?.name ?? channelId;
-    if (!confirm(`Wysłać ogłoszenie eventu „${saved.name}” z @everyone na #${name}?`)) return;
+    const results = Boolean(announce.dataset.results);
+    if (!confirm(`Wysłać ogłoszenie ${results ? 'zwycięzców eventu' : 'eventu'} „${saved.name}” z @everyone na #${name}?`)) return;
     announce.disabled = true;
     try {
       await api(`/contests/${encodeURIComponent(saved.id)}/announce`, { method: 'POST' });
-      toast(`Wysłano ogłoszenie na #${name}.`);
+      toast(`Wysłano ogłoszenie ${results ? 'zwycięzców ' : ''}na #${name}.`);
     } catch (error) {
       toast(error.message, 'error');
     } finally {

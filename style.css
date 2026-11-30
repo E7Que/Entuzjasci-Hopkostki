@@ -867,4 +867,6 @@ select.chip-add:hover { border-color: var(--accent); }
 
 /* Eventy: „odbiór nagrody po” - liczba i jednostka w jednym wierszu. */
 #ct-claim-field { grid-column: 1 / -1; }
+#ct-announce-field { grid-column: 1 / -1; }
+#ct-announce-field select { max-width: 380px; }
 .ct-claim-row { display: grid; grid-template-columns: minmax(70px, 110px) minmax(0, 1fr); gap: .5rem; max-width: 380px; }
