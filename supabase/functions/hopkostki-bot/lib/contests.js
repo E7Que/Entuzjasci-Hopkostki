@@ -5,7 +5,8 @@
 //   1. łączy konto („Zaloguj przez Discord” na stronie albo link z /polacz) i klika „Zapisz się”,
 //   2. od chwili zapisu (najwcześniej od startu eventu) liczą się jej zaproszenia i wiadomości - pasek postępu,
 //   3. po spełnieniu warunku „Dostałeś się!” - bot ogłasza to na kanale wybranym w panelu,
-//   4. opcjonalnie losowanie nagród wśród tych, którzy się dostali: ręcznie (panel) albo samo po końcu eventu.
+//   4. opcjonalnie losowanie nagród wśród tych, którzy się dostali: ręcznie (panel) albo samo po końcu eventu,
+//   5. na kanale ogłoszeń (@everyone) bot ogłasza start eventu i zwycięzców - każde osobno do wyboru w evencie.
 // Zaproszenia liczą się tylko za osoby, które weszły z zaproszenia, nadal są na serwerze, nie były na nim wcześniej
 // i mają konto starsze niż minAccountDays dni. Wiadomości liczą się tak jak do poziomów (cooldown, kanały bez XP,
 // ochrona przed nabijaniem).
@@ -42,6 +43,8 @@ const UNITS = { invites: ['osobę', 'osoby', 'osób'], messages: ['wiadomość',
 const UNITS_OF = { invites: ['osoby', 'osób', 'osób'], messages: ['wiadomości', 'wiadomości', 'wiadomości'] };
 const DRAWS = 'contest_draws';
 const ANNOUNCED = 'contest_announced';
+// Ogłoszone wyniki: id eventu → chwila losowania (nowe losowanie = nowe ogłoszenie zwycięzców).
+const RESULTS = 'contest_results_announced';
 const ANNOUNCE_DEFAULT = 'contests_announce_default';
 // Ogłoszenie startu idzie najpóźniej tyle po starcie: event dodany „od teraz” - tak, dawny event po wdrożeniu - nie.
 const ANNOUNCE_LATE_MS = 6 * 60 * 60_000;
@@ -433,6 +436,17 @@ export async function contestsTick(bot, { now = Date.now() } = {}) {
     const draws = (await bot.store.getState(DRAWS)) ?? {};
     for (const c of due.filter((x) => !draws[x.id])) await drawContest(bot, c.id, { by: null, now }).catch((error) => console.warn(`[eventy] Losowanie: ${error.message}`));
   }
+  // Zwycięzcy na kanale ogłoszeń (@everyone): raz na losowanie, tylko świeże (do 6 h od losowania). Zwykle idzie
+  // już przy losowaniu - tu dochodzą te, których wtedy nie dało się wysłać.
+  if (config.contests?.announceChannelId) {
+    const draws = (await bot.store.getState(DRAWS)) ?? {};
+    const done = (await bot.store.getState(RESULTS)) ?? {};
+    const fresh = contestList(config).filter((c) => {
+      const d = draws[c.id];
+      return c.announceResults !== false && d?.winners?.length && done[c.id] !== d.at && now - d.at < ANNOUNCE_LATE_MS;
+    });
+    for (const c of fresh) await announceResults(bot, c, draws[c.id]).catch((error) => console.warn(`[eventy] Ogłoszenie zwycięzców: ${error.message}`));
+  }
   return marked;
 }
 
@@ -472,6 +486,9 @@ export async function drawContest(bot, contestId, { by = null, now = Date.now() 
   draws[c.id] = { at: now, by, winners: picked.map((p) => p.userId), pool: eligible.length };
   await bot.store.setState(DRAWS, draws);
   await logDraw(bot, config, c, picked, { by, pool: eligible.length, now }).catch((error) => console.warn(`[eventy] Ogłoszenie losowania: ${error.message}`));
+  if (picked.length && c.announceResults !== false && config.contests?.announceChannelId) {
+    await announceResults(bot, c, draws[c.id]).catch((error) => console.warn(`[eventy] Ogłoszenie zwycięzców: ${error.message}`));
+  }
   return { winners: picked.map((p) => ({ userId: p.userId, userTag: p.userTag, displayName: p.displayName })), pool: eligible.length };
 }
 
@@ -596,12 +613,69 @@ export async function announceContest(bot, c, { now = Date.now() } = {}) {
   return { channelId, messageId: message?.id ?? null };
 }
 
-// Panel: „Ogłoś teraz” - zapisany event, zaplanowany albo trwający.
-export async function announceContestById(bot, contestId, options) {
+// Panel: „Ogłoś teraz” - zapisany event, zaplanowany albo trwający (ogłoszenie startu); po końcu - „Ogłoś
+// zwycięzców” (ostatnie losowanie).
+export async function announceContestById(bot, contestId, options = {}) {
   const config = await bot.store.getConfig();
   const c = (config.contests?.list ?? []).find((x) => x.id === contestId);
   if (!c) throw new ContestError('Nie ma takiego eventu - zapisz zmiany, zanim go ogłosisz.');
-  return announceContest(bot, c, options);
+  if (contestStatus(c, options.now ?? Date.now()) === 'ended') {
+    const draw = ((await bot.store.getState(DRAWS)) ?? {})[c.id];
+    if (!draw?.winners?.length) throw new ContestError('Ten event już się skończył i nikt w nim nie wygrał losowania - nie ma czego ogłosić.');
+    return { ...(await announceResults(bot, c, draw)), kind: 'results' };
+  }
+  return { ...(await announceContest(bot, c, options)), kind: 'start' };
+}
+
+// ---------- Zwycięzcy (kanał ogłoszeń, @everyone) ----------
+// Tylko kto wygrał - kto się dostał, idzie na kanał wyników, nie na ogłoszenia.
+const RESULTS_TEXT = {
+  ended: [
+    ['Event dobiegł końca i znamy już zwycięzcę losowania.', 'Event się zakończył, a losowanie wyłoniło zwycięzcę.', 'Koniec eventu - mamy zwycięzcę losowania!'],
+    ['Event dobiegł końca i znamy już zwycięzców losowania.', 'Event się zakończył, a losowanie wyłoniło zwycięzców.', 'Koniec eventu - mamy zwycięzców losowania!'],
+  ],
+  live: [['Mamy zwycięzcę losowania.', 'Losowanie za nami - oto zwycięzca.'], ['Mamy zwycięzców losowania.', 'Losowanie za nami - oto zwycięzcy.']],
+  thanks: [
+    ['Gratulacje dla zwycięzcy i dziękujemy wszystkim za udział!', 'Gratulujemy zwycięzcy i dziękujemy wszystkim za udział.', 'Gratulacje! Dzięki wszystkim za udział.'],
+    ['Gratulacje dla zwycięzców i dziękujemy wszystkim za udział!', 'Gratulujemy zwycięzcom i dziękujemy wszystkim za udział.', 'Gratulacje! Dzięki wszystkim za udział.'],
+  ],
+};
+// Treść: kto wygrał, nagroda, od kiedy odbiór, wśród ilu osób losowano. draw - { at, winners, pool }.
+export function resultsText(c, draw, { pick = pickOne } = {}) {
+  const winners = draw.winners ?? [];
+  const many = winners.length > 1 ? 1 : 0;
+  const pool = draw.pool ?? winners.length;
+  const head = pick(RESULTS_TEXT[contestStatus(c, draw.at) === 'ended' ? 'ended' : 'live'][many]);
+  const facts = [
+    many ? `**Zwycięzcy:**\n${winners.map((id, i) => `${['🥇', '🥈', '🥉'][i] ?? '🏅'} <@${id}>`).join('\n')}` : `**Zwycięzca:** <@${winners[0]}>`,
+  ];
+  if (c.prize) facts.push(`**Nagroda:** ${c.prize}`);
+  const claimAt = claimDate(c, draw.at);
+  if (claimText(c) && claimAt) facts.push(`**Odbiór nagrody:** ${claimText(c)} (od ${discordTimestamp(claimAt, 'D')}).`);
+  facts.push(`-# Losowanie wśród ${pl(pool)} ${pool === 1 ? 'osoby, która spełniła warunek' : `${plural(pool, ['osoby', 'osób', 'osób'])}, które spełniły warunek`}.`);
+  const tail = [pick(RESULTS_TEXT.thanks[many])];
+  if (c.prize) tail.push('Szczegóły odbioru nagrody znajdziesz na stronie eventu (przycisk poniżej).');
+  return ['@everyone', `# Wyniki: ${c.name}`, head, '', facts.join('\n'), '', ...tail].join('\n').slice(0, 2000);
+}
+
+// Wysyła zwycięzców na kanał ogłoszeń (z @everyone, ping dla zwycięzców) i zapamiętuje to losowanie.
+export async function announceResults(bot, c, draw) {
+  const config = await bot.store.getConfig();
+  const channelId = config.contests?.announceChannelId;
+  if (!channelId) throw new ContestError('Wybierz kanał ogłoszeń o eventach (ustawienia na górze zakładki Eventy).');
+  if (!bot.discord) throw new ContestError('Bot nie jest połączony z Discordem.');
+  if (!draw?.winners?.length) throw new ContestError('Nikt nie wygrał losowania - nie ma kogo ogłosić.');
+  const message = await bot.discord.post(`/channels/${channelId}/messages`, {
+    content: resultsText(c, draw),
+    allowed_mentions: { parse: ['everyone'], users: draw.winners },
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: 'Zobacz event', url: `${CONTEST_SITE}#${c.id}` }] }],
+  });
+  const done = (await bot.store.getState(RESULTS)) ?? {};
+  const ids = new Set(contestList(config).map((x) => x.id));
+  const next = Object.fromEntries(Object.entries(done).filter(([id]) => ids.has(id)));
+  next[c.id] = draw.at;
+  await bot.store.setState(RESULTS, next);
+  return { channelId, messageId: message?.id ?? null };
 }
 
 const plainName = (text) =>

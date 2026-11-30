@@ -9,7 +9,7 @@ import { ensureSetup } from '../supabase/functions/hopkostki-bot/lib/cron.js';
 import { onMessageLevels } from '../supabase/functions/hopkostki-bot/lib/levels.js';
 import { membersFeaturesOn, onMemberJoin, onMemberLeave } from '../supabase/functions/hopkostki-bot/lib/members.js';
 import { ensureInviteSnapshot } from '../supabase/functions/hopkostki-bot/lib/invites.js';
-import { OAUTH_REDIRECT, OAUTH_REDIRECTS, announcementText, claimDate, claimText, contestDetails, contestsTick, findAnnounceChannel, messageContestIds, randomInt, requirementText } from '../supabase/functions/hopkostki-bot/lib/contests.js';
+import { OAUTH_REDIRECT, OAUTH_REDIRECTS, announcementText, claimDate, claimText, contestDetails, contestsTick, findAnnounceChannel, messageContestIds, randomInt, requirementText, resultsText } from '../supabase/functions/hopkostki-bot/lib/contests.js';
 import { pruneBannerAssets } from '../supabase/functions/hopkostki-bot/lib/serverInfo.js';
 
 const BASE = 'https://x.supabase.co/functions/v1/hopkostki-bot/panel';
@@ -335,8 +335,8 @@ test('panel: walidacja eventów (warunek, stary zapis), zapisani z postępem, us
     },
   });
   assert.deepEqual(config.contests.list, [
-    { id: 'oba00002', name: 'Wielki event', description: 'Opis\nlinia', prize: '', startsAt: iso(now - DAY), endsAt: iso(now + DAY), invites: 3, messages: 50, minAccountDays: 365, drawWinners: 50, drawMode: 'manual', drawAt: null, claimAfter: null, announce: true, color: '', color2: '', banner: '' },
-    { id: 'stary002', name: 'Stary zapis', description: '', prize: '', startsAt: iso(now), endsAt: iso(now + DAY), invites: 5, messages: 0, minAccountDays: 7, drawWinners: 0, drawMode: 'manual', drawAt: null, claimAfter: null, announce: true, color: '', color2: '', banner: '' },
+    { id: 'oba00002', name: 'Wielki event', description: 'Opis\nlinia', prize: '', startsAt: iso(now - DAY), endsAt: iso(now + DAY), invites: 3, messages: 50, minAccountDays: 365, drawWinners: 50, drawMode: 'manual', drawAt: null, claimAfter: null, announce: true, announceResults: true, color: '', color2: '', banner: '' },
+    { id: 'stary002', name: 'Stary zapis', description: '', prize: '', startsAt: iso(now), endsAt: iso(now + DAY), invites: 5, messages: 0, minAccountDays: 7, drawWinners: 0, drawMode: 'manual', drawAt: null, claimAfter: null, announce: true, announceResults: true, color: '', color2: '', banner: '' },
   ]);
 
   const link = await connect(s);
@@ -499,6 +499,77 @@ test('ogłoszenie eventu: zwykły tekst z @everyone na start (raz, tylko śwież
   // ogłoszony raz wystarczy, więc na starcie bot go pomija.
   await contestsTick(s.bot, { now: now + DAY + 60_000 });
   assert.equal(s.discord.state.channels.get(ANN).length, 2);
+});
+
+test('zwycięzcy na kanale ogłoszeń: tylko kto wygrał (z @everyone), raz na losowanie; osobno do wyboru w evencie', async () => {
+  const now = Date.now();
+  const ANN = '100000000000000302';
+  const s = await setup([
+    { id: 'wyg00001', name: 'Geode', prize: 'Megahack', startsAt: iso(now - 3 * DAY), endsAt: iso(now + DAY), invites: 1, drawWinners: 1, drawMode: 'auto', claimAfter: { amount: 14, unit: 'd' }, announce: false },
+    { id: 'wyg00002', name: 'Bez wyników', startsAt: iso(now - 3 * DAY), endsAt: iso(now + DAY), invites: 1, drawWinners: 2, announceResults: false },
+  ]);
+  await s.store.updateConfig({ contests: { announceChannelId: ANN } });
+  for (const id of ['wyg00001', 'wyg00002']) {
+    for (const user of ['target', 'mod']) {
+      await s.store.addContestEntry({ contestId: id, userId: user, userTag: user });
+      await s.db.query(`update bot.contest_entries set created_at = now() - interval '1 hour' where user_id = $1`, [user]);
+    }
+  }
+  await s.store.addInviteJoin({ userId: account(100), inviterId: 'target', code: 'abc' });
+  await s.store.addInviteJoin({ userId: account(100), inviterId: 'mod', code: 'abc' });
+  // Kto się dostał - tylko kanał wyników, na ogłoszeniach nic.
+  await contestsTick(s.bot);
+  assert.ok(s.discord.state.channels.get(LOG).some((m) => /^✅ Dostał\(a\) się/.test(m.embeds[0].title)));
+  assert.equal(s.discord.state.channels.get(ANN), undefined, 'bez „kto się dostał” na ogłoszeniach');
+
+  // Losowanie: od razu zwycięzca z @everyone (ping też dla zwycięzcy), raz.
+  const drawn = await handlePanel(s.bot, { method: 'POST', path: '/contests/wyg00001/draw' });
+  const winner = drawn.body.result.winners[0].userId;
+  await contestsTick(s.bot);
+  let posted = s.discord.state.channels.get(ANN);
+  assert.equal(posted.length, 1, 'raz na losowanie');
+  assert.match(posted[0].content, new RegExp(`^@everyone\n# Wyniki: Geode\n(Mamy zwycięzcę losowania\\.|Losowanie za nami - oto zwycięzca\\.)\n\n\\*\\*Zwycięzca:\\*\\* <@${winner}>\n\\*\\*Nagroda:\\*\\* Megahack\n\\*\\*Odbiór nagrody:\\*\\* po 14 dniach od losowania \\(od <t:\\d+:D>\\)\\.\n-# Losowanie wśród 2 osób, które spełniły warunek\\.\n\n`));
+  assert.match(posted[0].content, /Szczegóły odbioru nagrody znajdziesz na stronie eventu/);
+  assert.deepEqual(posted[0].allowed_mentions, { parse: ['everyone'], users: [winner] });
+  assert.match(posted[0].components[0].components[0].url, /\/event#wyg00001$/);
+
+  // Event z wyłączonymi zwycięzcami: losowanie bez ogłoszenia.
+  await handlePanel(s.bot, { method: 'POST', path: '/contests/wyg00002/draw' });
+  await contestsTick(s.bot);
+  assert.equal(s.discord.state.channels.get(ANN).length, 1, 'wyłączone ogłoszenie zwycięzców');
+
+  // Ponowne losowanie (np. zwycięzca się nie zgłosił) - nowe ogłoszenie; po końcu „Ogłoś zwycięzców” ręcznie.
+  await handlePanel(s.bot, { method: 'POST', path: '/contests/wyg00001/draw' });
+  await contestsTick(s.bot);
+  assert.equal(s.discord.state.channels.get(ANN).length, 2);
+  const again = await handlePanel(s.bot, { method: 'POST', path: '/contests/wyg00001/announce', body: {} });
+  assert.equal(again.status, 200);
+  assert.equal(s.discord.state.channels.get(ANN).length, 3, 'trwający event: „Ogłoś teraz” to start eventu');
+  assert.doesNotMatch(s.discord.state.channels.get(ANN).at(-1).content, /# Wyniki:/);
+  await s.store.updateConfig({ contests: { list: (await s.store.getConfig()).contests.list.map((c) => ({ ...c, endsAt: iso(now - 60_000) })) } });
+  const manual = await handlePanel(s.bot, { method: 'POST', path: '/contests/wyg00001/announce' });
+  assert.equal(manual.status, 200);
+  assert.equal(manual.body.result?.kind ?? manual.body.kind, 'results');
+  assert.match(s.discord.state.channels.get(ANN).at(-1).content, /# Wyniki: Geode/);
+  assert.match((await handlePanel(s.bot, { method: 'POST', path: '/contests/wyg00002/announce' })).body.error ?? '', /^$/, 'wyłączone w evencie, ale ręcznie można');
+
+  // Stare losowanie (sprzed ponad 6 h) po wdrożeniu - bez ogłoszenia.
+  const draws = await s.store.getState('contest_draws');
+  draws.wyg00002.at = now - 7 * 60 * 60_000;
+  await s.store.setState('contest_draws', draws);
+  await s.store.updateConfig({ contests: { list: (await s.store.getConfig()).contests.list.map((c) => ({ ...c, announceResults: true })) } });
+  const count = s.discord.state.channels.get(ANN).length;
+  await contestsTick(s.bot);
+  assert.equal(s.discord.state.channels.get(ANN).length, count, 'stare losowanie bez ogłoszenia');
+});
+
+test('zwycięzcy: kilka osób z medalami, event zakończony, warianty zdań', () => {
+  const now = Date.now();
+  const c = { id: 'x', name: 'Event', prize: '', startsAt: iso(now - 2 * DAY), endsAt: iso(now - DAY), drawWinners: 2, claimAfter: null };
+  const text = resultsText(c, { at: now, winners: ['1', '2'], pool: 1 }, { pick: (list) => list[0] });
+  assert.equal(text, '@everyone\n# Wyniki: Event\nEvent dobiegł końca i znamy już zwycięzców losowania.\n\n**Zwycięzcy:**\n🥇 <@1>\n🥈 <@2>\n-# Losowanie wśród 1 osoby, która spełniła warunek.\n\nGratulacje dla zwycięzców i dziękujemy wszystkim za udział!');
+  const heads = new Set(Array.from({ length: 3 }, (_, i) => resultsText(c, { at: now, winners: ['1'], pool: 3 }, { pick: (list) => list[i % list.length] }).split('\n')[2]));
+  assert.equal(heads.size, 3);
 });
 
 test('ogłoszenie: długi opis skrócony do limitu wiadomości, warianty zdań', () => {

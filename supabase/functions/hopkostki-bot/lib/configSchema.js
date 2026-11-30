@@ -146,8 +146,9 @@ function cleanContests(input, current) {
       drawAt: drawAtOk ? new Date(drawAt).toISOString() : null,
       // Po jakim czasie można odebrać nagrodę (od losowania albo od końca eventu); null = bez tej informacji.
       claimAfter: claimAmount ? { amount: claimAmount, unit: ['h', 'd', 'w', 'mo'].includes(c?.claimAfter?.unit) ? c.claimAfter.unit : 'd' } : null,
-      // Ogłoszenie startu z @everyone na kanale ogłoszeń eventów.
+      // Ogłoszenia z @everyone na kanale ogłoszeń eventów - start eventu i zwycięzcy losowania, każde osobno.
       announce: c?.announce !== false,
+      announceResults: c?.announceResults !== false,
       color: hexColor(c?.color),
       color2: hexColor(c?.color2),
       banner: assetLink(c?.banner),
