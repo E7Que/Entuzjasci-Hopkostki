@@ -101,7 +101,7 @@ panels as AI slop). Only the events page (`/event`) recolours itself with the se
 - Events: the landing's Particles and glows in the selected event's colours (they read `--accent`, `--accent-2`
   and `--glow-*`, which `Motion.paint` sets, and refresh on `rb:theme`), plus an Aurora in shades of the event's
   main colour, at half opacity so text stays readable. The aurora fades in inside the banner's fading bottom
-  (`--flow-in` mask, no hard top edge) and scrolls with the page. The whole page (background, cards, fields,
+  (`--flow-in` mask, no hard top edge) and scrolls with the page. It sits in `.flow-clip` (clipped to the page height): the band is 130vh tall, and on a short page (no events) it used to stick out below the footer and add an empty strip without the Scanner. The whole page (background, cards, fields,
   accents) takes the event's hue. Owner may still swap the aurora.
 - 404: LiquidChrome (owner's pick, "tło 2") in the banner's cyan, darker on the left behind the text. No Scanner
   band at the bottom (owner removed it there). The page fits one screen and does not scroll (owner's request):

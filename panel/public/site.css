@@ -335,6 +335,9 @@ html.embed .page-bg { display: none; }
 .page-bg.pillar { height: 125vh; height: 125lvh; mix-blend-mode: screen; will-change: transform; }
 /* Tło, które zaczyna się w zanikającym dole banera i przewija się ze stroną: góra wchodzi miękko (bez krawędzi). */
 .page-bg.flow { position: absolute; inset: auto 0 auto 0; height: 130vh; -webkit-mask-image: linear-gradient(transparent, #000 var(--flow-in, 160px), #000 70%, transparent); mask-image: linear-gradient(transparent, #000 var(--flow-in, 160px), #000 70%, transparent); }
+/* Pas zorzy jest przycięty do wysokości strony: na krótkiej stronie (eventy, gdy nie ma żadnego eventu) nie wystaje
+   pod stopkę i nie wydłuża strony o pusty kawałek tła bez skanera. */
+.flow-clip { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
