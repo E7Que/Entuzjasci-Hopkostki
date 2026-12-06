@@ -209,6 +209,7 @@ function mapTicket(r) {
     userTag: r.user_tag,
     type: r.type,
     subject: r.subject,
+    label: r.label ?? null,
     status: r.status,
     claimedBy: r.claimed_by,
     closedBy: r.closed_by,
@@ -217,7 +218,7 @@ function mapTicket(r) {
   };
 }
 
-const TICKET_COLUMNS = { channelId: 'channel_id', status: 'status', claimedBy: 'claimed_by', closedBy: 'closed_by' };
+const TICKET_COLUMNS = { channelId: 'channel_id', label: 'label', status: 'status', claimedBy: 'claimed_by', closedBy: 'closed_by' };
 
 function mapSentMessage(r) {
   return { id: r.id, channelId: r.channel_id, messageId: r.message_id, data: r.data, createdAt: ms(r.created_at), updatedAt: ms(r.updated_at) };

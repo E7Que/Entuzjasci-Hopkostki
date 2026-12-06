@@ -219,10 +219,10 @@
         <div class="card site-look" id="site-look">
           <h3>Wygląd strony</h3>
           <p class="muted small">Ikona, banery i styl stron enho.pl. Obrazek trafia na stronę w pełnej jakości (bez zmniejszania, do 3 MB). Po zmianie zapisz; strona pokaże ją w ciągu minuty.</p>
-          <label class="field site-style"><span>Styl strony głównej</span>
+          <label class="field site-style"><span>Styl strony głównej i Informacji</span>
             <select data-path="site.homeStyle"><option value="default">Domyślny - turkusowy</option><option value="winter">Zimowy - granat, lód i padający śnieg</option></select>
           </label>
-          <p class="muted small">Styl zmienia tylko stronę główną: kolory, tło i przyciski. Do zimowego wgraj też zimowy baner strony głównej i zimową ikonę.</p>
+          <p class="muted small">Styl zmienia stronę główną i Informacje: kolory, tło i przyciski (ranking i eventy zostają jak są). Do zimowego wgraj też zimowy baner strony głównej i zimową ikonę.</p>
           <div class="site-look-grid">
             <div class="site-slot" data-site-key="icon">
               <div class="site-prev icon"><img alt="" data-site-img></div>
@@ -1116,7 +1116,7 @@
         </div>
         <div class="card" id="ticket-clips-card">
           <h3>Eventy z klipami</h3>
-          <p class="muted small">Na tej samej wiadomości co tickety bot dodaje przyciski „Event - nazwa” (np. Event - Poziomy). Po kliknięciu osoba czyta regulamin klipów i go akceptuje, a w okienku wkleja link do klipu albo wgrywa plik z klipem (do 10 MB, z boostami serwera poziomu 2 i 3 do 25 MB, bot przenosi go do ticketu; większy obsługa dostaje jako tymczasowy link) i, jeśli event tego wymaga, podaje run od-do (np. 30-100). Bot otwiera wtedy ticket ze zgłoszeniem, więc obsługa ogląda klip na prywatnym kanale (ustawienia ticketów jak wyżej). Kanał nazywa się ticket-skrót-numer albo tkt-skrót-numer (skrót wpisujesz przy evencie), a numery liczą się osobno dla każdego eventu, od 0001. Po zapisie bot sam dodaje przyciski do wysłanej wiadomości.</p>
+          <p class="muted small">Na tej samej wiadomości co tickety bot dodaje przyciski „Event - nazwa” (np. Event - Poziomy). Po kliknięciu osoba czyta regulamin klipów i go akceptuje, a w okienku wkleja link do klipu albo wgrywa plik z klipem (obsługa dostaje go w tickecie jako link z odliczaniem, za ile wygaśnie) i, jeśli event tego wymaga, podaje run od-do (np. 30-100). Bot otwiera wtedy ticket ze zgłoszeniem, więc obsługa ogląda klip na prywatnym kanale (ustawienia ticketów jak wyżej). Kanał nazywa się ticket-skrót-numer albo tkt-skrót-numer (skrót wpisujesz przy evencie) i ta nazwa jest też nazwą ticketu w powitaniu, logach i zamknięciu; numery liczą się osobno dla każdego eventu, od 0001. Po zapisie bot sam dodaje przyciski do wysłanej wiadomości.</p>
           <div id="ticket-clips"></div>
           <button type="button" class="btn ghost" id="add-ticket-clip">Dodaj event</button>
           <label class="field"><span>Regulamin klipów (wspólny dla wszystkich eventów; puste = bez ekranu regulaminu)</span><textarea data-path="tickets.clipRules" rows="7" maxlength="3800" placeholder="Osoba zobaczy ten tekst z przyciskami „Akceptuję regulamin” i „Nie akceptuję” - okienko z klipem pojawi się dopiero po akceptacji. Możesz użyć **pogrubienia**."></textarea></label>

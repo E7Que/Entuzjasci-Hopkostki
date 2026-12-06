@@ -3,6 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    // Styl z ustawień (np. zimowy) od pierwszej klatki, z ostatniego wyglądu zapamiętanego przez motion.js.
+    try { if (JSON.parse(localStorage.getItem('site-look') || 'null')?.homeStyle === 'winter') document.documentElement.dataset.style = 'winter'; } catch { /* bez pamięci przeglądarki */ }
+  </script>
   <title>Informacje - Entuzjaści Hopkostki</title>
   <meta name="description" content="Entuzjaści Hopkostki to polski serwer o Geometry Dash. Co jest na kanałach, nasze filmy, jak zagrać na naszym GDPS i regulamin.">
   <meta name="theme-color" content="#171b23">
@@ -1041,5 +1045,6 @@
   <script src="particles.js?v=dev" defer></script>
   <script src="rb.js?v=dev" defer></script>
   <script src="rb-scanner.js?v=dev" defer></script>
+  <script src="snow.js?v=dev" defer></script>
 </body>
 </html>

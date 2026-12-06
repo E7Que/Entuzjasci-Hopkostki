@@ -38,6 +38,8 @@ const memberAllow = (eff) => (eff.authorCanAttach ? MEMBER_ALLOW : MEMBER_ALLOW 
 
 const isGone = (error) => error instanceof DiscordError && (error.status === 404 || error.code === 10003);
 export const ticketNumber = (id) => String(id).padStart(4, '0');
+// Jak ticket się przedstawia: nazwa z kanału (np. tkt-poz-0001 przy eventach z klipami) albo numer #0074.
+export const ticketName = (ticket) => ticket.label || `#${ticketNumber(ticket.id)}`;
 
 // ---------- Panel ticketów (wiadomość z przyciskami) ----------
 
@@ -138,19 +140,21 @@ const CLIP_INPUTS = [
 ];
 const clipInputs = (e) => CLIP_INPUTS.filter((f) => !f.run || e.run);
 const CLIP_FILE_LABEL = 'Plik z klipem';
-const MB = 1048576;
-const megabytes = (bytes) => `${(Number(bytes) / MB).toFixed(1).replace('.', ',')} MB`;
-// Limit przenoszenia klipu do ticketu: tyle, ile bot może wysłać na kanał serwera (10 MB, z boostami poziomu 2 i 3
-// więcej), ale najwyżej 25 MB - bot pobiera plik i wysyła go ponownie, a większy zjadłby pamięć funkcji. Większy plik
-// też jest przyjmowany, ale obsługa dostaje tylko tymczasowy link do niego. 10 MB to też limit kont bez Nitro.
-const TIER_UPLOAD_MB = [10, 10, 50, 100];
-async function clipFileLimit(bot) {
-  const tier = await getGuildContext(bot).then((g) => g.guild.premiumTier ?? 0, () => 0);
-  return Math.min(25, TIER_UPLOAD_MB[tier] ?? 10) * MB;
+const megabytes = (bytes) => `${(Number(bytes) / 1048576).toFixed(1).replace('.', ',')} MB`;
+// Wgrany plik trafia do ticketu jako link Discorda (bot go nie pobiera, więc rozmiar nie gra roli). Link jest podpisany
+// czasowo: parametr ex w adresie to chwila wygaśnięcia (sekundy, zapis szesnastkowy) - z niego jest odliczanie.
+export function linkExpiry(url) {
+  try {
+    const ex = new URL(url).searchParams.get('ex');
+    const seconds = ex ? parseInt(ex, 16) : NaN;
+    return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null;
+  } catch {
+    return null;
+  }
 }
 
-// Okienko z polami w etykietach (Label): tekst (run, link) i wgranie pliku (File Upload) z limitem w opisie.
-function clipForm(e, index, prefill = {}, fileLimit = 10 * MB) {
+// Okienko z polami w etykietach (Label): tekst (run, link) i wgranie pliku (File Upload).
+function clipForm(e, index, prefill = {}) {
   return {
     custom_id: `tkm|ev|${index}`,
     title: clipLabel(e).slice(0, 45),
@@ -173,7 +177,7 @@ function clipForm(e, index, prefill = {}, fileLimit = 10 * MB) {
       {
         type: 18,
         label: CLIP_FILE_LABEL,
-        description: `Do ${Math.round(fileLimit / MB)} MB trafi do ticketu jako plik. Większy dostanie obsługa jako link, który wygasa.`.slice(0, 100),
+        description: 'Obsługa dostanie link do pliku, który po czasie wygasa. Stały link (np. YouTube) jest pewniejszy.',
         component: { type: 19, custom_id: 'file', min_values: 0, max_values: 1, required: false },
       },
     ],
@@ -217,33 +221,23 @@ export function checkClipAnswers(e, values, attachments = {}) {
   } else if (!file) {
     return { problem: 'Wklej link do klipu albo wgraj plik z klipem.' };
   }
-  if (file) answers.push({ label: CLIP_FILE_LABEL, value: `${file.filename} (${megabytes(file.size)}) - w wiadomości niżej` });
+  if (file) {
+    const expires = linkExpiry(file.url);
+    answers.push({ label: CLIP_FILE_LABEL, value: `${file.filename} (${megabytes(file.size)}) - link w wiadomości niżej${expires ? `, wygasa ${discordTimestamp(expires, 'R')}` : ''}` });
+  }
   return { answers, file };
 }
 
-// Wgrany plik trafia do ticketu jako załącznik (link z okienka Discorda jest tymczasowy). Plik ponad limit bota
-// (fileLimit) albo nieudane przeniesienie: w tickecie zostaje link z prośbą, żeby obsługa pobrała plik od razu.
-// Zwraca true, gdy plik jest w tickecie jako załącznik.
-async function moveClipFile(bot, channelId, user, file, fileLimit) {
-  const head = `🎬 Klip od <@${user.id}>: **${escapeMarkdown(file.filename)}** (${megabytes(file.size)})`;
-  let why = `Plik jest większy niż limit bota (${Math.round(fileLimit / MB)} MB), więc w tickecie jest tylko link.`;
-  if (Number(file.size) <= fileLimit) {
-    try {
-      const res = await (bot.fetch ?? fetch)(file.url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const content = await res.arrayBuffer();
-      await bot.discord.post(`/channels/${channelId}/messages`, { content: head, allowed_mentions: { parse: [] } }, { files: [{ name: file.filename, content, type: file.content_type || 'application/octet-stream' }] });
-      return true;
-    } catch (error) {
-      console.warn(`[tickety] Plik klipu: ${error.message}`);
-      why = 'Bot nie mógł przenieść pliku do ticketu.';
-    }
-  }
+// Wgrany plik w tickecie: link z odliczaniem do wygaśnięcia (Discord pokazuje „za 23 godziny” i sam je odświeża).
+async function postClipLink(bot, channelId, user, file) {
+  const expires = linkExpiry(file.url);
+  const when = expires
+    ? `Link wygasa ${discordTimestamp(expires, 'R')} (${discordTimestamp(expires, 'f')}) - pobierz plik wcześniej:`
+    : 'Link jest tymczasowy - pobierz plik od razu:';
   await bot.discord.post(`/channels/${channelId}/messages`, {
-    content: `${head}\n${why} Link jest tymczasowy - pobierz plik od razu: ${file.url}`,
+    content: `🎬 Klip od <@${user.id}>: **${escapeMarkdown(file.filename)}** (${megabytes(file.size)})\n${when} ${file.url}`,
     allowed_mentions: { parse: [] },
   });
-  return false;
 }
 
 // Wpisane odpowiedzi do wiadomości z błędem (pola „etykieta: wartość”; puste = „-”) i z powrotem do okienka.
@@ -296,7 +290,7 @@ async function clipEventInteraction(ix, bot, tickets, { kind, action, arg, work 
       },
     };
   }
-  if (kind === 'tk') return { response: { type: 9, data: clipForm(e, arg, action === 'evfix' ? clipPrefill(ix) : {}, await clipFileLimit(bot)) } };
+  if (kind === 'tk') return { response: { type: 9, data: clipForm(e, arg, action === 'evfix' ? clipPrefill(ix) : {}) } };
   // Wysłane okienko. Otwarte z wiadomości widocznej tylko dla tej osoby (regulamin, błąd) - aktualizujemy ją.
   const values = modalValues(ix);
   const fromEphemeral = (Number(ix.raw.message?.flags ?? 0) & EPHEMERAL) !== 0;
@@ -319,9 +313,10 @@ async function clipEventInteraction(ix, bot, tickets, { kind, action, arg, work 
       rulesAccepted: Boolean(tickets.clipRules),
       channelName: () => clipChannelName(bot, e),
     });
-    const moved = file ? await moveClipFile(bot, channel.id, ix.user, file, await clipFileLimit(bot)).catch((error) => console.warn(`[tickety] Plik klipu: ${error.message}`)) : true;
-    // Plik tylko jako tymczasowy link: osoba wie, że warto wkleić w tickecie stały link do klipu.
-    const note = moved === false ? `\nPlik (${megabytes(file.size)}) jest w tickecie tylko jako tymczasowy link - jeśli możesz, wklej tam też link do klipu (np. YouTube, Medal).` : '';
+    if (file) await postClipLink(bot, channel.id, ix.user, file).catch((error) => console.warn(`[tickety] Link do pliku: ${error.message}`));
+    // Plik jest tylko linkiem, który wygasa: osoba wie, że warto wkleić w tickecie stały link do klipu.
+    const expires = file ? linkExpiry(file.url) : null;
+    const note = file ? `\nPlik jest w tickecie jako link, który wygasa${expires ? ` ${discordTimestamp(expires, 'R')}` : ''} - jeśli możesz, wklej tam też stały link do klipu (np. YouTube, Medal).` : '';
     return `Zgłoszenie wysłane - ticket: <#${channel.id}>${note}`;
   });
 }
@@ -446,8 +441,21 @@ function answersText(answers) {
 
 // ---------- Tworzenie ----------
 
+// Ocena zgłoszenia eventu z klipami (tylko obsługa): znaczek przed nazwą kanału (✅-tkt-poz-0001) i wiadomość dla
+// autora. Kolejne kliknięcie podmienia znaczek.
+const REVIEW = {
+  rvok: { emoji: '✅', label: 'Zaakceptowano', style: 3, message: 'Zgłoszenie zaakceptowane.' },
+  rvno: { emoji: '❌', label: 'Odrzucono', style: 4, message: 'Zgłoszenie odrzucone.' },
+  rvfix: { emoji: '❗', label: 'Coś nie pasuje', style: 2, message: 'Coś nie pasuje w zgłoszeniu.' },
+};
+
+// Przyciski w powitaniu ticketu; zgłoszenia eventów (ticket z nazwą z kanału) mają na górze rząd oceny.
 function ticketButtons(ticket) {
+  const review = ticket.label
+    ? [{ type: 1, components: Object.entries(REVIEW).map(([action, r]) => ({ type: 2, style: r.style, label: r.label, emoji: { name: r.emoji }, custom_id: `tk|${action}|${ticket.id}` })) }]
+    : [];
   return [
+    ...review,
     {
       type: 1,
       components: [
@@ -485,6 +493,9 @@ export async function createTicket(bot, { guildId, user, type, answers = [], rul
   const subject = answersText(answers);
   let ticket = await bot.store.addTicket({ guildId, userId: user.id, userTag: user.username, type: type.label, subject });
   const number = ticketNumber(ticket.id);
+  // Własna nazwa kanału (eventy z klipami: tkt-poz-0001) jest też nazwą ticketu w powitaniu, logach i zamknięciu.
+  const label = channelName ? String(await channelName()).slice(0, 100) : null;
+  const shown = label ?? `Ticket #${number}`;
   const vars = { numer: number, nick: user.username, uzytkownik: `<@${user.id}>`, typ: type.label };
   const fields = [...answerFields(answers), ...(rulesAccepted ? [{ name: 'Regulamin', value: '✅ Zaakceptowany przed otwarciem ticketu' }] : [])];
   const { botUser } = await getGuildContext(bot);
@@ -497,13 +508,12 @@ export async function createTicket(bot, { guildId, user, type, answers = [], rul
 
   let channel;
   try {
-    const name = channelName ? await channelName() : fillTemplate(tickets.nameTemplate || 'ticket-{numer}', vars);
     channel = await bot.discord.post(
       `/guilds/${guildId}/channels`,
       {
-        name: name.slice(0, 100),
+        name: (label ?? fillTemplate(tickets.nameTemplate || 'ticket-{numer}', vars)).slice(0, 100),
         type: 0,
-        topic: `Ticket #${number} • ${user.username} • ${type.label}`.slice(0, 1024),
+        topic: `${shown} • ${user.username} • ${type.label}`.slice(0, 1024),
         permission_overwrites: overwrites,
         ...(eff.categoryId ? { parent_id: eff.categoryId } : {}),
       },
@@ -513,7 +523,7 @@ export async function createTicket(bot, { guildId, user, type, answers = [], rul
     await bot.store.deleteTicket(ticket.id);
     throw error;
   }
-  ticket = await bot.store.updateTicket(ticket.id, { channelId: channel.id });
+  ticket = await bot.store.updateTicket(ticket.id, { channelId: channel.id, ...(label ? { label } : {}) });
 
   // Tylko oznaczenie autora - obsługa i tak widzi kanał (ma do niego dostęp od razu po utworzeniu),
   // więc pingowanie całej roli przy każdym nowym tickecie byłoby tylko spamem powiadomień.
@@ -523,7 +533,7 @@ export async function createTicket(bot, { guildId, user, type, answers = [], rul
     embeds: [
       {
         color: colorInt(tickets.panel.color),
-        title: `Ticket #${number} • ${type.label}`,
+        title: `${shown} • ${type.label}`.slice(0, 256),
         description: fillTemplate(type.welcome || tickets.welcome, vars),
         ...(fields.length ? { fields } : {}),
         footer: { text: BRAND },
@@ -535,7 +545,7 @@ export async function createTicket(bot, { guildId, user, type, answers = [], rul
     embeds: [
       {
         color: COLORS.info,
-        title: `Otwarto ticket #${number}`,
+        title: `Otwarto ticket ${ticketName(ticket)}`,
         description: `**Autor:** <@${user.id}> \`${user.username}\`\n**Typ:** ${type.label}\n**Kanał:** <#${channel.id}>`,
         ...(fields.length ? { fields } : {}),
       },
@@ -564,7 +574,7 @@ const plTime = (ms) => new Date(ms).toLocaleString('pl-PL', { timeZone: 'Europe/
 
 export function buildTranscript(ticket, messages, closer, reason = '') {
   const header = [
-    `Zapis ticketu #${ticketNumber(ticket.id)} - ${BRAND}`,
+    `Zapis ticketu ${ticketName(ticket)} - ${BRAND}`,
     `Autor: ${ticket.userTag ?? ticket.userId} (${ticket.userId})`,
     `Typ: ${ticket.type ?? '-'}`,
     // Kilka odpowiedzi z formularza („Pole: odpowiedź” w liniach) albo jedna - sama treść sprawy.
@@ -587,10 +597,9 @@ export function buildTranscript(ticket, messages, closer, reason = '') {
 }
 
 function closedSummary(ticket, closer, messageCount, reason = '') {
-  const number = ticketNumber(ticket.id);
   return {
     color: COLORS.muted,
-    title: `Ticket #${number} zamknięty`,
+    title: `Ticket ${ticketName(ticket)} zamknięty`,
     fields: [
       { name: 'Autor', value: `<@${ticket.userId}>`, inline: true },
       { name: 'Zamknął', value: closer ? `<@${closer.id}>` : '-', inline: true },
@@ -617,7 +626,7 @@ export async function closeTicket(bot, ticket, closer, reason = '') {
   if (tickets.dmTranscript) {
     try {
       const dm = await bot.discord.post('/users/@me/channels', { recipient_id: ticket.userId });
-      await bot.discord.post(`/channels/${dm.id}/messages`, { embeds: [{ ...summary, title: `Twój ticket #${number} został zamknięty` }] }, { files: [file] });
+      await bot.discord.post(`/channels/${dm.id}/messages`, { embeds: [{ ...summary, title: `Twój ticket ${ticketName(ticket)} został zamknięty` }] }, { files: [file] });
     } catch {
       // Zamknięte DM - trudno.
     }
@@ -841,6 +850,30 @@ export async function handleTicketInteraction(ix, bot) {
 
   if (ticket.status !== 'open') return fail('Ten ticket jest już zamknięty.');
   const owner = ix.user.id === ticket.userId;
+
+  // Ocena zgłoszenia: znaczek przed nazwą kanału i wiadomość dla autora. Discord pozwala zmienić nazwę kanału tylko
+  // 2 razy na 10 minut - przy limicie obsługa dostaje informację, za ile spróbować.
+  if (kind === 'tk' && REVIEW[action]) {
+    if (!(await isSupport(bot, ix.member, eff))) return fail('Zgłoszenie ocenia tylko obsługa.');
+    const r = REVIEW[action];
+    return work(5, async () => {
+      const name = `${r.emoji}-${ticket.label ?? `ticket-${ticketNumber(ticket.id)}`}`.slice(0, 100);
+      try {
+        await bot.discord.patch(`/channels/${ticket.channelId}`, { name }, { reason: `${r.label} (${ix.user.username})` });
+      } catch (error) {
+        if (error instanceof DiscordError && error.status === 429) {
+          const minutes = Math.max(1, Math.ceil(Number(error.body?.retry_after ?? 600) / 60));
+          throw new ActionError(`Discord pozwala zmienić nazwę kanału tylko 2 razy na 10 minut - spróbuj za ${minutes} min.`);
+        }
+        throw error;
+      }
+      await bot.discord.post(`/channels/${ticket.channelId}/messages`, {
+        content: `<@${ticket.userId}> ${r.emoji} ${r.message} Oznaczył(a): <@${ix.user.id}>.`,
+        allowed_mentions: { users: [ticket.userId] },
+      });
+      return `Oznaczono: ${r.emoji} ${r.label}. Kanał nazywa się teraz ${name}.`;
+    });
+  }
   // Autor, któremu rodzaj ticketu na to pozwala, albo obsługa (sprawdzana dopiero wtedy, gdy trzeba).
   const allowed = async (authorMay) => (owner && authorMay) || isSupport(bot, ix.member, eff);
 
@@ -878,7 +911,7 @@ export async function handleTicketInteraction(ix, bot) {
           type: 9,
           data: {
             custom_id: `tkm|close|${ticket.id}`,
-            title: `Zamknięcie ticketu #${ticketNumber(ticket.id)}`,
+            title: `Zamknięcie ticketu ${ticketName(ticket)}`.slice(0, 45),
             components: [{ type: 1, components: [{ type: 4, custom_id: 'reason', style: 2, label: 'Powód zamknięcia', placeholder: 'Np. sprawa rozwiązana, brak odpowiedzi autora…', min_length: 3, max_length: 500, required: true }] }],
           },
         },

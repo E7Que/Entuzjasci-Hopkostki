@@ -82,8 +82,8 @@
 @property --raised { syntax: '<color>'; inherits: true; initial-value: #11221f; }
 :root { transition: --bg 700ms var(--ease), --surface 700ms var(--ease), --raised 700ms var(--ease), --accent 700ms var(--ease), --accent-hover 700ms var(--ease), --on-accent 700ms var(--ease), --accent-2 700ms var(--ease), --tint 700ms var(--ease), --glow-1 1400ms var(--ease), --glow-2 1400ms var(--ease), --glow-3 1400ms var(--ease); }
 
-/* Styl zimowy strony głównej (panel: Ustawienia → Wygląd strony → Styl strony głównej; motion.js ustawia
-   html[data-style="winter"] tylko na stronie głównej). Kolory z zimowego banera i ikony serwera: granatowe tło,
+/* Styl zimowy strony głównej i Informacji (panel: Ustawienia → Wygląd strony → Styl; motion.js ustawia
+   html[data-style="winter"] tylko na tych dwóch stronach). Kolory z zimowego banera i ikony serwera: granatowe tło,
    lodowy błękit jako akcent, śnieżna biel tekstu; cząsteczki, poświaty i fale skanera biorą je same (var(--…)).
    Kontrast sprawdzony: tekst 17,5:1, opisy 9,9:1, drobny tekst 7,2:1 na tle, napis na przycisku 10,2:1. */
 html[data-style="winter"] {

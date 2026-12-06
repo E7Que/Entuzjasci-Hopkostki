@@ -235,9 +235,10 @@ a sama strona wykrywa je najpóźniej po minucie. Do tego czasu działa `/polacz
 
 ### Styl strony głównej
 
-W panelu (Ustawienia → Wygląd strony → **Styl strony głównej**) wybierasz styl strony głównej enho.pl:
-**Domyślny** (turkusowy) albo **Zimowy** (granat, lodowy błękit i biel jak na zimowym banerze, padający śnieg,
-czapy śniegu na przyciskach). Styl zmienia tylko stronę główną; do zimowego warto wgrać zimowy baner i ikonę.
+W panelu (Ustawienia → Wygląd strony → **Styl strony głównej i Informacji**) wybierasz styl strony głównej
+i Informacji enho.pl: **Domyślny** (turkusowy) albo **Zimowy** (granat, lodowy błękit i biel jak na zimowym banerze,
+padający śnieg, czapy śniegu na przyciskach). Ranking i eventy zostają w swoim wyglądzie; do zimowego warto wgrać
+zimowy baner i ikonę.
 Przy ograniczonym ruchu w systemie śnieg nie pada (kolory zostają).
 
 ### Tickety
@@ -273,16 +274,19 @@ klikania „Przejmij”; autor ticketu, boty i kolejne osoby z obsługi go nie p
 **Eventy z klipami** (Tickety → „Eventy z klipami”): na tej samej wiadomości co tickety bot dodaje przyciski
 **„Event - nazwa”** (np. Event - Poziomy; nazwę wpisujesz w panelu, do 10 eventów). Po kliknięciu osoba czyta
 **regulamin klipów** (wspólny dla eventów, edytowany w panelu) i akceptuje go, a w okienku wkleja **link do klipu**
-albo **wgrywa plik** z klipem (wideo; bot przenosi go do ticketu jako załącznik, bo link Discorda z okienka jest
-tymczasowy). Limit bota jest napisany pod polem: 10 MB (tyle bot może wysłać na kanał serwera bez boostów i tyle
-wgra konto bez Nitro), z boostami poziomu 2 i 3 - 25 MB. Plik większy niż limit bota (albo gdy przeniesienie się nie
-uda) trafia do ticketu jako tymczasowy link z prośbą, żeby obsługa pobrała go od razu, a osoba dostaje podpowiedź,
-żeby wkleić w tickecie też stały link do klipu (np. YouTube, Medal). Gdy event
+albo **wgrywa plik** z klipem (wideo). Wgrany plik trafia do ticketu jako **link Discorda z odliczaniem**, za ile
+wygaśnie (Discord podpisuje taki link czasowo; bot czyta czas z adresu i pokazuje go jako „za 23 godziny”). Bot nie
+pobiera pliku, więc rozmiar nie gra roli. Osoba dostaje podpowiedź, żeby wkleić w tickecie też stały link do klipu
+(np. YouTube, Medal). Gdy event
 ma włączony przełącznik „Run od-do”, osoba podaje też **run** w jednym polu, np. 30-100 (liczby 0-100, początek mniejszy
 niż koniec, znak % niepotrzebny). Każdy przycisk eventu ma własny kolor (niebieski, szary, zielony, czerwony).
 Bot sprawdza odpowiedzi (zły link albo run - wiadomość z błędem i „Popraw formularz”) i otwiera ticket „Event - nazwa”
-ze zgłoszeniem (run, link, akceptacja regulaminu), więc obsługa ogląda klip na prywatnym kanale. Kanał zgłoszenia
-nazywa się **ticket-skrót-numer** albo **tkt-skrót-numer** (skrót, np. „poz”, i początek nazwy ustawiasz przy evencie),
+ze zgłoszeniem (run, link, akceptacja regulaminu), więc obsługa ogląda klip na prywatnym kanale. Na górze ticketu
+obsługa ma przyciski oceny: **✅ Zaakceptowano**, **❌ Odrzucono** i **❗ Coś nie pasuje** - znaczek trafia przed nazwę
+kanału (np. ✅-tkt-poz-0001), a autor dostaje w tickecie krótką informację. Discord pozwala zmienić nazwę kanału
+2 razy na 10 minut, więc przy limicie bot mówi, za ile spróbować. Kanał zgłoszenia
+nazywa się **ticket-skrót-numer** albo **tkt-skrót-numer** (skrót, np. „poz”, i początek nazwy ustawiasz przy evencie)
+i ta nazwa jest też nazwą ticketu (powitanie, opis kanału, logi, podsumowanie zamknięcia, lista w panelu),
 a numery liczą się **osobno dla każdego eventu**, od 0001 (licznik jest przypięty do eventu, nie do skrótu - nowy
 event zaczyna od początku).
 
