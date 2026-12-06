@@ -228,14 +228,14 @@ test('wybór: Zgłoszenie albo Partnerstwo - formularz partnerstwa z linkiem, li
 });
 
 test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko z runem od-do i linkiem, ticket ze zgłoszeniem', async () => {
-  const s = await setup({ clipEvents: [{ name: 'Poziomy', run: true }, { name: 'Bez runu', run: false }] });
+  const s = await setup({ clipEvents: [{ name: 'Poziomy', run: true, style: 'zielony' }, { name: 'Bez runu', run: false }] });
   const { tickets } = await s.store.getConfig();
   const panel = ticketPanelMessage(tickets);
   assert.equal(panel.components.length, 2, 'eventy w osobnym rzędzie pod rodzajami ticketów');
-  assert.deepEqual(panel.components[1].components.map((b) => [b.label, b.custom_id]), [
-    ['Event - Poziomy', 'tk|ev|0'],
-    ['Event - Bez runu', 'tk|ev|1'],
-  ]);
+  assert.deepEqual(panel.components[1].components.map((b) => [b.label, b.style, b.custom_id]), [
+    ['Event - Poziomy', 3, 'tk|ev|0'],
+    ['Event - Bez runu', 1, 'tk|ev|1'],
+  ], 'własny kolor przycisku, domyślnie niebieski');
 
   // Najpierw regulamin klipów (z ustawień), okienko dopiero po „Akceptuję regulamin”.
   const rules = await run(s.bot, click('tk|ev|0'));
@@ -252,53 +252,50 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
   assert.equal(modal.response.data.custom_id, 'tkm|ev|0');
   assert.equal(modal.response.data.title, 'Event - Poziomy');
   assert.deepEqual(modal.response.data.components.map((r) => [r.components[0].custom_id, r.components[0].label, r.components[0].required]), [
-    ['from', 'Run - od (%)', true],
-    ['to', 'Run - do (%)', true],
+    ['run', 'Run (od - do)', true],
     ['clip', 'Link do klipu', true],
-  ]);
+  ], 'jeden run (od - do), bez %');
   const plain = await run(s.bot, click('tk|evok|1'));
   assert.deepEqual(plain.response.data.components.map((r) => r.components[0].custom_id), ['clip'], 'bez runu - samo pole z linkiem');
 
-  const values = (from, to, clip) => [
-    { type: 1, components: [{ type: 4, custom_id: 'from', value: from }] },
-    { type: 1, components: [{ type: 4, custom_id: 'to', value: to }] },
+  const values = (run, clip) => [
+    { type: 1, components: [{ type: 4, custom_id: 'run', value: run }] },
     { type: 1, components: [{ type: 4, custom_id: 'clip', value: clip }] },
   ];
   // Wysłane z ekranu regulaminu (wiadomość tylko dla tej osoby) - aktualizuje ją. Zły run: nic nie powstaje.
   const fromRules = { type: 5, message: { id: 'regulamin', flags: 64 } };
-  const wrong = await run(s.bot, click('tkm|ev|0', { ...fromRules, components: values('100', '30', 'https://youtu.be/abc123') }));
+  const wrong = await run(s.bot, click('tkm|ev|0', { ...fromRules, components: values('100-30', 'https://youtu.be/abc123') }));
   assert.equal(wrong.response.type, 6);
   const error = s.discord.state.webhook.at(-1).body;
   assert.match(error.embeds[0].description, /Początek runu musi być mniejszy niż koniec/);
   assert.deepEqual(error.embeds[0].fields.map((f) => [f.name, f.value]), [
-    ['Run - od (%)', '100'],
-    ['Run - do (%)', '30'],
+    ['Run (od - do)', '100-30'],
     ['Link do klipu', 'https://youtu.be/abc123'],
   ]);
   assert.equal(error.components[0].components[0].custom_id, 'tk|evfix|0');
-  await run(s.bot, click('tkm|ev|0', { ...fromRules, components: values('0', '100', 'mój klip') }));
+  await run(s.bot, click('tkm|ev|0', { ...fromRules, components: values('0-100', 'mój klip') }));
   assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /Wklej pełny link do klipu/);
-  await run(s.bot, click('tkm|ev|0', { ...fromRules, components: values('0', '120', 'https://youtu.be/abc123') }));
-  assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /od 0 do 100/);
+  await run(s.bot, click('tkm|ev|0', { ...fromRules, components: values('0-120', 'https://youtu.be/abc123') }));
+  assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /dwie liczby od 0 do 100/);
   assert.equal(s.discord.state.createdChannels.length, 0);
 
   // „Popraw formularz” - wpisane odpowiedzi wracają do pól.
   const fix = await run(s.bot, click('tk|evfix|0', { message: { id: 'err', flags: 64, embeds: error.embeds } }));
   assert.equal(fix.response.type, 9);
-  assert.deepEqual(fix.response.data.components.map((r) => r.components[0].value), ['100', '30', 'https://youtu.be/abc123']);
+  assert.deepEqual(fix.response.data.components.map((r) => r.components[0].value), ['100-30', 'https://youtu.be/abc123']);
 
   // Poprawne: ticket ze zgłoszeniem (run, link, regulamin) dla obsługi.
-  await run(s.bot, click('tkm|ev|0', { type: 5, message: { id: 'err', flags: 64 }, components: values('30%', '100', 'youtu.be/abc123') }));
+  await run(s.bot, click('tkm|ev|0', { type: 5, message: { id: 'err', flags: 64 }, components: values('30 - 100', 'youtu.be/abc123') }));
   assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /Zgłoszenie wysłane - ticket: <#/);
   const [channel] = s.discord.state.createdChannels;
   const welcome = s.discord.state.channels.get(channel.id)[0];
   assert.equal(welcome.embeds[0].title, 'Ticket #0001 • Event - Poziomy');
   assert.match(welcome.embeds[0].description, /Obsługa obejrzy klip/);
   const fields = Object.fromEntries(welcome.embeds[0].fields.map((f) => [f.name, f.value]));
-  assert.deepEqual(fields, { Run: '30% - 100%', 'Link do klipu': 'https://youtu.be/abc123', Regulamin: '✅ Zaakceptowany przed otwarciem ticketu' });
+  assert.deepEqual(fields, { Run: '30-100', 'Link do klipu': 'https://youtu.be/abc123', Regulamin: '✅ Zaakceptowany przed otwarciem ticketu' });
   const ticket = (await s.store.listTickets())[0];
   assert.equal(ticket.type, 'Event - Poziomy');
-  assert.equal(ticket.subject, 'Run: 30% - 100%\nLink do klipu: https://youtu.be/abc123');
+  assert.equal(ticket.subject, 'Run: 30-100\nLink do klipu: https://youtu.be/abc123');
   assert.deepEqual(welcome.components[0].components.map((b) => b.label), ['Zamknij', 'Przejmij', 'Dodaj osobę'], 'zwykłe przyciski ticketu');
 
   // Bez regulaminu klipów: od razu okienko; nieaktualny przycisk i wyłączone tickety - komunikat.
@@ -313,12 +310,12 @@ test('eventy z klipami w ustawieniach: nazwa do 60 znaków, bez pustych i powtó
   const s = await setup();
   const { handlePanel } = await import('../supabase/functions/hopkostki-bot/lib/panel.js');
   const config = (await s.store.getConfig());
-  const list = [{ name: '  Poziomy  ', run: true }, { name: 'poziomy', run: false }, { name: '', run: true }, { name: 'X'.repeat(90) }, ...Array.from({ length: 12 }, (_, i) => ({ name: `E${i}`, run: false }))];
+  const list = [{ name: '  Poziomy  ', run: true, style: 'czerwony' }, { name: 'poziomy', run: false }, { name: '', run: true }, { name: 'X'.repeat(90), style: 'różowy' }, ...Array.from({ length: 12 }, (_, i) => ({ name: `E${i}`, run: false }))];
   const res = await handlePanel(s.bot, { method: 'PUT', path: '/config', body: { ...config, tickets: { ...config.tickets, clipEvents: list, clipRules: 'R'.repeat(5000) } } });
   assert.equal(res.status, 200, JSON.stringify(res.body).slice(0, 200));
   const saved = (await s.store.getConfig()).tickets;
   assert.equal(saved.clipEvents.length, 10);
-  assert.deepEqual(saved.clipEvents.slice(0, 3), [{ name: 'Poziomy', run: true }, { name: 'X'.repeat(60), run: true }, { name: 'E0', run: false }]);
+  assert.deepEqual(saved.clipEvents.slice(0, 3), [{ name: 'Poziomy', run: true, style: 'czerwony' }, { name: 'X'.repeat(60), run: true, style: 'niebieski' }, { name: 'E0', run: false, style: 'niebieski' }]);
   assert.equal(saved.clipRules.length, 3800);
 });
 

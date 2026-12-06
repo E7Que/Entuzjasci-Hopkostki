@@ -3508,7 +3508,7 @@ $('#add-ticket-type').addEventListener('click', () => {
 function clipHint(e) {
   const name = String(e.name ?? '').trim();
   if (!name) return 'Wpisz nazwę - bez niej przycisk się nie pokaże.';
-  return `Przycisk: <b>Event - ${esc(name)}</b> · w okienku: ${e.run !== false ? 'run od, run do i ' : ''}link do klipu`;
+  return `Przycisk: <span class="tclip-btn s-${esc(BUTTON_STYLES[e.style] ? e.style : 'niebieski')}">Event - ${esc(name)}</span> · w okienku: ${e.run !== false ? 'run (od - do) i ' : ''}link do klipu`;
 }
 function renderTicketClips() {
   const list = state.draft.tickets.clipEvents ?? (state.draft.tickets.clipEvents = []);
@@ -3517,6 +3517,7 @@ function renderTicketClips() {
         .map(
           (e, i) => `<div class="tclip" data-tclip="${i}">
         <label class="tclip-name"><span>Event -</span><input type="text" maxlength="60" value="${esc(e.name ?? '')}" data-tclip-field="name" placeholder="np. Poziomy" aria-label="Nazwa eventu - napis na przycisku po „Event - ”"></label>
+        <select data-tclip-field="style" aria-label="Kolor przycisku">${Object.entries(BUTTON_STYLES).map(([v, l]) => `<option value="${v}" ${v === (e.style ?? 'niebieski') ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <label class="toggle"><input type="checkbox" data-tclip-field="run" ${e.run !== false ? 'checked' : ''}><span></span>Run od-do</label>
         <button type="button" class="btn ghost small" data-tclip-del>Usuń</button>
         <p class="muted small tclip-hint">${clipHint(e)}</p>
@@ -3548,7 +3549,7 @@ $('#ticket-clips').addEventListener('click', (event) => {
 $('#add-ticket-clip').addEventListener('click', () => {
   const list = state.draft.tickets.clipEvents ?? (state.draft.tickets.clipEvents = []);
   if (list.length >= 10) return;
-  list.push({ name: list.some((e) => String(e.name).toLowerCase() === 'poziomy') ? '' : 'Poziomy', run: true });
+  list.push({ name: list.some((e) => String(e.name).toLowerCase() === 'poziomy') ? '' : 'Poziomy', run: true, style: 'niebieski' });
   renderTicketClips();
   markDirty();
   const inputs = $('#ticket-clips').querySelectorAll('input[data-tclip-field="name"]');

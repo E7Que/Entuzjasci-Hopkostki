@@ -284,12 +284,16 @@ function cleanTicketTypes(list, fallback) {
 }
 
 // Eventy z klipami (przyciski „Event - nazwa” na wiadomości ticketów): nazwa do 60 znaków (napis przycisku ma
-// limit 80), bez powtórek, najwyżej 10 (dwa rzędy przycisków pod rodzajami ticketów).
+// limit 80), kolor przycisku, bez powtórek, najwyżej 10 (dwa rzędy przycisków pod rodzajami ticketów).
 function cleanClipEvents(list, fallback) {
   if (!Array.isArray(list)) return fallback;
   const seen = new Set();
   return list
-    .map((e) => ({ name: String(e?.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 60), run: e?.run !== false }))
+    .map((e) => ({
+      name: String(e?.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 60),
+      run: e?.run !== false,
+      style: BUTTON_STYLE_NAMES.includes(e?.style) ? e.style : 'niebieski',
+    }))
     .filter((e) => e.name && !seen.has(e.name.toLowerCase()) && seen.add(e.name.toLowerCase()))
     .slice(0, 10);
 }

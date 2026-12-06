@@ -49,7 +49,7 @@ export function ticketPanelMessage(tickets) {
   const rows = [];
   for (let i = 0; i < buttons.length; i += 5) rows.push({ type: 1, components: buttons.slice(i, i + 5) });
   // Eventy z klipami - osobne rzędy pod rodzajami ticketów (Discord: do 5 rzędów po 5 przycisków).
-  const events = (tickets.clipEvents ?? []).map((e, i) => ({ type: 2, style: 1, label: clipLabel(e).slice(0, 80), custom_id: `tk|ev|${i}` }));
+  const events = (tickets.clipEvents ?? []).map((e, i) => ({ type: 2, style: STYLES[e.style] ?? 1, label: clipLabel(e).slice(0, 80), custom_id: `tk|ev|${i}` }));
   for (let i = 0; i < events.length && rows.length < 5; i += 5) rows.push({ type: 1, components: events.slice(i, i + 5) });
   return {
     embeds: [
@@ -122,11 +122,11 @@ export async function syncTicketPanel(bot) {
 
 export const clipLabel = (e) => `Event - ${e.name}`;
 const CLIP_WELCOME = 'Dzięki za zgłoszenie, {uzytkownik}! Obsługa obejrzy klip i odpisze w tym kanale.';
-const RUN_PART = /^\s*(\d{1,3})\s*%?\s*$/;
+// Run w jednym polu: „30-100”, „30 - 100”, „30%-100%”, „30 do 100” (znak % niepotrzebny).
+const RUN = /^\s*(\d{1,3})\s*%?\s*(?:-|–|—|do|to|\/)\s*(\d{1,3})\s*%?\s*$/i;
 // Pola okienka: etykieta → id w okienku (te same etykiety są w wiadomości z błędem, skąd wracają do pól).
 const CLIP_INPUTS = [
-  { id: 'from', label: 'Run - od (%)', placeholder: 'np. 0', max: 4, run: true },
-  { id: 'to', label: 'Run - do (%)', placeholder: 'np. 100', max: 4, run: true },
+  { id: 'run', label: 'Run (od - do)', placeholder: 'np. 30-100', max: 20, run: true },
   { id: 'clip', label: 'Link do klipu', placeholder: 'np. https://youtu.be/… albo https://medal.tv/…', max: 400 },
 ];
 const clipInputs = (e) => CLIP_INPUTS.filter((f) => !f.run || e.run);
@@ -144,18 +144,19 @@ function clipForm(e, index, prefill = {}) {
   };
 }
 
-// Sprawdza zgłoszenie: run w procentach (0-100, początek mniejszy niż koniec) i link do klipu (http/https; bez
-// „https://” bot go dopisze). Zwraca { problem } albo { answers } - odpowiedzi do ticketu.
+// Sprawdza zgłoszenie: run „od - do” w jednym polu (liczby 0-100, początek mniejszy niż koniec, % niepotrzebny)
+// i link do klipu (http/https; bez „https://” bot go dopisze). Zwraca { problem } albo { answers } do ticketu.
+// Okienka sprzed zmiany miały osobne pola „od” i „do” - też przechodzą.
 export function checkClipAnswers(e, values) {
   const answers = [];
   if (e.run) {
-    const from = RUN_PART.exec(values.from ?? '');
-    const to = RUN_PART.exec(values.to ?? '');
-    const a = from ? Number(from[1]) : NaN;
-    const b = to ? Number(to[1]) : NaN;
-    if (!(a >= 0 && a <= 100 && b >= 0 && b <= 100)) return { problem: 'Run podaj w procentach od 0 do 100, np. od 30 do 100.' };
-    if (a >= b) return { problem: 'Początek runu musi być mniejszy niż koniec, np. od 30 do 100.' };
-    answers.push({ label: 'Run', value: `${a}% - ${b}%` });
+    const text = values.run ?? (values.from || values.to ? `${values.from ?? ''}-${values.to ?? ''}` : '');
+    const m = RUN.exec(text);
+    const a = m ? Number(m[1]) : NaN;
+    const b = m ? Number(m[2]) : NaN;
+    if (!(a <= 100 && b <= 100)) return { problem: 'Run wpisz jako dwie liczby od 0 do 100, np. 30-100.' };
+    if (a >= b) return { problem: 'Początek runu musi być mniejszy niż koniec, np. 30-100.' };
+    answers.push({ label: 'Run', value: `${a}-${b}` });
   }
   let text = String(values.clip ?? '').trim();
   if (/^[\w-]+(\.[\w-]+)+\//.test(text)) text = `https://${text}`;
