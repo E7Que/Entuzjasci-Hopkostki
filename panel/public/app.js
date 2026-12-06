@@ -3505,10 +3505,14 @@ $('#add-ticket-type').addEventListener('click', () => {
   markDirty();
 });
 // Eventy z klipami: przyciski „Event - nazwa” na wiadomości ticketów (nazwa = napis po „Event - ”, run = pola od-do).
+// Skrót w nazwie kanału tak, jak zapisze go bot (małe litery, cyfry, myślniki, do 12 znaków).
+const clipShortOf = (text) =>
+  String(text ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 12).replace(/-+$/, '');
+const clipChannelOf = (e, n) => [e.prefix === 'tkt' ? 'tkt' : 'ticket', clipShortOf(e.short), String(n).padStart(4, '0')].filter(Boolean).join('-');
 function clipHint(e) {
   const name = String(e.name ?? '').trim();
   if (!name) return 'Wpisz nazwę - bez niej przycisk się nie pokaże.';
-  return `Przycisk: <span class="tclip-btn s-${esc(BUTTON_STYLES[e.style] ? e.style : 'niebieski')}">Event - ${esc(name)}</span> · w okienku: ${e.run !== false ? 'run (od - do) i ' : ''}link do klipu albo plik`;
+  return `Przycisk: <span class="tclip-btn s-${esc(BUTTON_STYLES[e.style] ? e.style : 'niebieski')}">Event - ${esc(name)}</span> · kanały: <code>${esc(clipChannelOf(e, 1))}</code>, <code>${esc(clipChannelOf(e, 2))}</code>… · w okienku: ${e.run !== false ? 'run (od - do) i ' : ''}link do klipu albo plik`;
 }
 function renderTicketClips() {
   const list = state.draft.tickets.clipEvents ?? (state.draft.tickets.clipEvents = []);
@@ -3520,6 +3524,10 @@ function renderTicketClips() {
         <select data-tclip-field="style" aria-label="Kolor przycisku">${Object.entries(BUTTON_STYLES).map(([v, l]) => `<option value="${v}" ${v === (e.style ?? 'niebieski') ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <label class="toggle"><input type="checkbox" data-tclip-field="run" ${e.run !== false ? 'checked' : ''}><span></span>Run od-do</label>
         <button type="button" class="btn ghost small" data-tclip-del>Usuń</button>
+        <div class="tclip-chan">
+          <label><span>Skrót w nazwie kanału</span><input type="text" maxlength="12" value="${esc(e.short ?? '')}" data-tclip-field="short" placeholder="np. poz"></label>
+          <label><span>Kanał</span><select data-tclip-field="prefix"><option value="ticket" ${e.prefix !== 'tkt' ? 'selected' : ''}>ticket-skrót-numer</option><option value="tkt" ${e.prefix === 'tkt' ? 'selected' : ''}>tkt-skrót-numer</option></select></label>
+        </div>
         <p class="muted small tclip-hint">${clipHint(e)}</p>
       </div>`,
         )
@@ -3549,7 +3557,8 @@ $('#ticket-clips').addEventListener('click', (event) => {
 $('#add-ticket-clip').addEventListener('click', () => {
   const list = state.draft.tickets.clipEvents ?? (state.draft.tickets.clipEvents = []);
   if (list.length >= 10) return;
-  list.push({ name: list.some((e) => String(e.name).toLowerCase() === 'poziomy') ? '' : 'Poziomy', run: true, style: 'niebieski' });
+  // id - stały identyfikator eventu: numery ticketów (0001, 0002…) liczą się osobno dla każdego eventu.
+  list.push({ id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: list.some((e) => String(e.name).toLowerCase() === 'poziomy') ? '' : 'Poziomy', run: true, style: 'niebieski', short: '', prefix: 'ticket' });
   renderTicketClips();
   markDirty();
   const inputs = $('#ticket-clips').querySelectorAll('input[data-tclip-field="name"]');

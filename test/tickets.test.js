@@ -228,7 +228,7 @@ test('wybór: Zgłoszenie albo Partnerstwo - formularz partnerstwa z linkiem, li
 });
 
 test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko z runem od-do i linkiem, ticket ze zgłoszeniem', async () => {
-  const s = await setup({ clipEvents: [{ name: 'Poziomy', run: true, style: 'zielony' }, { name: 'Bez runu', run: false }] });
+  const s = await setup({ clipEvents: [{ id: 'poz000000001', name: 'Poziomy', run: true, style: 'zielony', short: 'poz', prefix: 'tkt' }, { name: 'Bez runu', run: false }] });
   const { tickets } = await s.store.getConfig();
   const panel = ticketPanelMessage(tickets);
   assert.equal(panel.components.length, 2, 'eventy w osobnym rzędzie pod rodzajami ticketów');
@@ -296,6 +296,7 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
   await run(s.bot, click('tkm|ev|0', { type: 5, message: { id: 'err', flags: 64 }, components: values('30 - 100', 'youtu.be/abc123') }));
   assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /Zgłoszenie wysłane - ticket: <#/);
   const [channel] = s.discord.state.createdChannels;
+  assert.equal(channel.name, 'tkt-poz-0001', 'nazwa kanału: początek, skrót i numer eventu');
   const welcome = s.discord.state.channels.get(channel.id)[0];
   assert.equal(welcome.embeds[0].title, 'Ticket #0001 • Event - Poziomy');
   assert.match(welcome.embeds[0].description, /Obsługa obejrzy klip/);
@@ -316,6 +317,7 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
   await run(s.bot, click('tkm|ev|0', { user: 'plik', type: 5, message: { id: 'p', flags: 0 }, components: values('30-100', '', ['900000000000000002']), resolved: { attachments: mp4 } }));
   assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /Zgłoszenie wysłane/);
   const fileChannel = s.discord.state.createdChannels.at(-1);
+  assert.equal(fileChannel.name, 'tkt-poz-0002', 'kolejny numer tego eventu');
   const [fileWelcome, clipMessage] = s.discord.state.channels.get(fileChannel.id);
   assert.equal(Object.fromEntries(fileWelcome.embeds[0].fields.map((f) => [f.name, f.value]))['Plik z klipem'], 'run 30-100.mp4 (5,7 MB) - w wiadomości niżej');
   assert.deepEqual(fetched, ['https://cdn.discordapp.com/ephemeral-attachments/1/2/run.mp4']);
@@ -330,6 +332,7 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
   const big = { '900000000000000003': { ...mp4['900000000000000002'], id: '900000000000000003', size: 80 * 1048576, url: 'https://cdn.discordapp.com/ephemeral-attachments/1/2/duzy.mp4' } };
   await run(s.bot, click('tkm|ev|1', { user: 'duzy', type: 5, message: { id: 'p', flags: 0 }, components: values('', '', ['900000000000000003']).slice(1), resolved: { attachments: big } }));
   assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /Zgłoszenie wysłane - ticket: <#\w+>\nPlik \(80,0 MB\) jest w tickecie tylko jako tymczasowy link - jeśli możesz, wklej tam też link do klipu \(np\. YouTube, Medal\)\./);
+  assert.equal(s.discord.state.createdChannels.at(-1).name, 'ticket-0001', 'inny event liczy od początku; bez skrótu');
   const bigMessage = s.discord.state.channels.get(s.discord.state.createdChannels.at(-1).id).at(-1);
   assert.match(bigMessage.content, /\(80,0 MB\)\nPlik jest większy niż limit bota \(10 MB\), więc w tickecie jest tylko link\. Link jest tymczasowy - pobierz plik od razu: https:\/\/cdn\.discordapp\.com\/ephemeral-attachments\/1\/2\/duzy\.mp4$/);
   assert.equal(fetched.length, 1, 'pliku ponad limit bot nie pobiera');
@@ -339,6 +342,13 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
   await run(s.bot, click('tkm|ev|1', { user: 'awaria', type: 5, message: { id: 'p', flags: 0 }, components: values('', '', ['900000000000000002']).slice(1), resolved: { attachments: mp4 } }));
   const failMessage = s.discord.state.channels.get(s.discord.state.createdChannels.at(-1).id).at(-1);
   assert.match(failMessage.content, /\(5,7 MB\)\nBot nie mógł przenieść pliku do ticketu\. Link jest tymczasowy - pobierz plik od razu: https:\/\/cdn\.discordapp\.com\/ephemeral-attachments\/1\/2\/run\.mp4$/);
+  assert.equal(s.discord.state.createdChannels.at(-1).name, 'ticket-0002');
+
+  // Odrzucone zgłoszenie (już otwarty ticket) nie zabiera numeru.
+  await run(s.bot, click('tkm|ev|0', { type: 5, message: { id: 'p', flags: 0 }, components: values('0-100', 'https://youtu.be/xyz') }));
+  assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /Masz już otwarty ticket/);
+  await run(s.bot, click('tkm|ev|0', { user: 'nastepny', type: 5, message: { id: 'p', flags: 0 }, components: values('0-100', 'https://youtu.be/xyz') }));
+  assert.equal(s.discord.state.createdChannels.at(-1).name, 'tkt-poz-0003');
 
   // Bez regulaminu klipów: od razu okienko; nieaktualny przycisk i wyłączone tickety - komunikat.
   await s.store.updateConfig({ tickets: { clipRules: '' } });
@@ -352,13 +362,23 @@ test('eventy z klipami w ustawieniach: nazwa do 60 znaków, bez pustych i powtó
   const s = await setup();
   const { handlePanel } = await import('../supabase/functions/hopkostki-bot/lib/panel.js');
   const config = (await s.store.getConfig());
-  const list = [{ name: '  Poziomy  ', run: true, style: 'czerwony' }, { name: 'poziomy', run: false }, { name: '', run: true }, { name: 'X'.repeat(90), style: 'różowy' }, ...Array.from({ length: 12 }, (_, i) => ({ name: `E${i}`, run: false }))];
+  const list = [{ name: '  Poziomy  ', run: true, style: 'czerwony', short: 'Poziomy Łatwe!', prefix: 'tkt' }, { name: 'poziomy', run: false }, { name: '', run: true }, { name: 'X'.repeat(90), style: 'różowy', prefix: 'zly' }, ...Array.from({ length: 12 }, (_, i) => ({ name: `E${i}`, run: false }))];
   const res = await handlePanel(s.bot, { method: 'PUT', path: '/config', body: { ...config, tickets: { ...config.tickets, clipEvents: list, clipRules: 'R'.repeat(5000) } } });
   assert.equal(res.status, 200, JSON.stringify(res.body).slice(0, 200));
   const saved = (await s.store.getConfig()).tickets;
   assert.equal(saved.clipEvents.length, 10);
-  assert.deepEqual(saved.clipEvents.slice(0, 3), [{ name: 'Poziomy', run: true, style: 'czerwony' }, { name: 'X'.repeat(60), run: true, style: 'niebieski' }, { name: 'E0', run: false, style: 'niebieski' }]);
+  assert.deepEqual(saved.clipEvents.slice(0, 3).map(({ id, ...rest }) => rest), [
+    { name: 'Poziomy', run: true, style: 'czerwony', short: 'poziomy-latw', prefix: 'tkt' },
+    { name: 'X'.repeat(60), run: true, style: 'niebieski', short: '', prefix: 'ticket' },
+    { name: 'E0', run: false, style: 'niebieski', short: '', prefix: 'ticket' },
+  ]);
+  assert.ok(saved.clipEvents.every((e) => /^[a-z0-9]{6,24}$/.test(e.id)));
+  assert.equal(new Set(saved.clipEvents.map((e) => e.id)).size, 10, 'każdy event ma własne id');
   assert.equal(saved.clipRules.length, 3800);
+  // Zapis bez id (np. stara wersja panelu): event o tej samej nazwie zachowuje id, więc i swoje numery.
+  const again = await handlePanel(s.bot, { method: 'PUT', path: '/config', body: { ...config, tickets: { ...saved, clipEvents: saved.clipEvents.map(({ id, ...rest }) => rest) } } });
+  assert.equal(again.status, 200);
+  assert.deepEqual((await s.store.getConfig()).tickets.clipEvents.map((e) => e.id), saved.clipEvents.map((e) => e.id));
 });
 
 test('rodzaje ticketów z panelu: stare pytanie zamienia się w formularz, pola są przycinane do limitów Discorda', async () => {

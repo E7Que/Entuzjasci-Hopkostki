@@ -285,15 +285,40 @@ function cleanTicketTypes(list, fallback) {
 
 // Eventy z klipami (przyciski „Event - nazwa” na wiadomości ticketów): nazwa do 60 znaków (napis przycisku ma
 // limit 80), kolor przycisku, bez powtórek, najwyżej 10 (dwa rzędy przycisków pod rodzajami ticketów).
+// id - stały identyfikator (licznik ticketów eventu); bez id bierzemy id zapisanego eventu o tej samej nazwie.
+// short - skrót w nazwie kanału (małe litery, cyfry, myślniki), prefix - „ticket” albo „tkt”: tkt-poz-0001.
+export const clipShort = (text) =>
+  String(text ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ł/g, 'l')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 12)
+    .replace(/-+$/, '');
+const CLIP_ID = /^[a-z0-9]{6,24}$/;
+const newClipId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 function cleanClipEvents(list, fallback) {
   if (!Array.isArray(list)) return fallback;
   const seen = new Set();
+  const known = new Map((Array.isArray(fallback) ? fallback : []).filter((e) => CLIP_ID.test(String(e?.id ?? ''))).map((e) => [String(e.name).toLowerCase(), e.id]));
+  const ids = new Set();
   return list
-    .map((e) => ({
-      name: String(e?.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 60),
-      run: e?.run !== false,
-      style: BUTTON_STYLE_NAMES.includes(e?.style) ? e.style : 'niebieski',
-    }))
+    .map((e) => {
+      const name = String(e?.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      let id = CLIP_ID.test(String(e?.id ?? '')) ? e.id : known.get(name.toLowerCase()) ?? newClipId();
+      if (ids.has(id)) id = newClipId();
+      ids.add(id);
+      return {
+        id,
+        name,
+        run: e?.run !== false,
+        style: BUTTON_STYLE_NAMES.includes(e?.style) ? e.style : 'niebieski',
+        short: clipShort(e?.short),
+        prefix: e?.prefix === 'tkt' ? 'tkt' : 'ticket',
+      };
+    })
     .filter((e) => e.name && !seen.has(e.name.toLowerCase()) && seen.add(e.name.toLowerCase()))
     .slice(0, 10);
 }

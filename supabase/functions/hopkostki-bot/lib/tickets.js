@@ -121,6 +121,12 @@ export async function syncTicketPanel(bot) {
 // ---------- Eventy z klipami (przycisk „Event - nazwa” → regulamin klipów → okienko → ticket) ----------
 
 export const clipLabel = (e) => `Event - ${e.name}`;
+// Kanał zgłoszenia: ticket-poz-0001 albo tkt-poz-0001 (początek i skrót z panelu); numery liczone osobno dla
+// każdego eventu, od 1. Event bez id (zapisany przed tą zmianą) liczy się po nazwie.
+export async function clipChannelName(bot, e) {
+  const n = await bot.store.nextCounter('clip_ticket_numbers', e.id || `name:${String(e.name).toLowerCase()}`);
+  return [e.prefix === 'tkt' ? 'tkt' : 'ticket', e.short, String(n).padStart(4, '0')].filter(Boolean).join('-');
+}
 const CLIP_WELCOME = 'Dzięki za zgłoszenie, {uzytkownik}! Obsługa obejrzy klip i odpisze w tym kanale.';
 // Run w jednym polu: „30-100”, „30 - 100”, „30%-100%”, „30 do 100” (znak % niepotrzebny).
 const RUN = /^\s*(\d{1,3})\s*%?\s*(?:-|–|—|do|to|\/)\s*(\d{1,3})\s*%?\s*$/i;
@@ -305,7 +311,14 @@ async function clipEventInteraction(ix, bot, tickets, { kind, action, arg, work 
       });
       return null;
     }
-    const { channel } = await createTicket(bot, { guildId: ix.guildId, user: ix.user, type: { label: clipLabel(e), welcome: CLIP_WELCOME }, answers, rulesAccepted: Boolean(tickets.clipRules) });
+    const { channel } = await createTicket(bot, {
+      guildId: ix.guildId,
+      user: ix.user,
+      type: { label: clipLabel(e), welcome: CLIP_WELCOME },
+      answers,
+      rulesAccepted: Boolean(tickets.clipRules),
+      channelName: () => clipChannelName(bot, e),
+    });
     const moved = file ? await moveClipFile(bot, channel.id, ix.user, file, await clipFileLimit(bot)).catch((error) => console.warn(`[tickety] Plik klipu: ${error.message}`)) : true;
     // Plik tylko jako tymczasowy link: osoba wie, że warto wkleić w tickecie stały link do klipu.
     const note = moved === false ? `\nPlik (${megabytes(file.size)}) jest w tickecie tylko jako tymczasowy link - jeśli możesz, wklej tam też link do klipu (np. YouTube, Medal).` : '';
@@ -454,7 +467,9 @@ async function ticketLog(bot, channelId, payload, files) {
 }
 
 // answers: odpowiedzi z formularza [{ label, value, server? }] (sprawdzone przez checkAnswers).
-export async function createTicket(bot, { guildId, user, type, answers = [], rulesAccepted = false }) {
+// channelName: async () => nazwa kanału (np. tkt-poz-0001 dla eventu z klipami) - wołana dopiero po sprawdzeniu
+// limitu otwartych ticketów, żeby odrzucone zgłoszenie nie zabierało numeru; bez niej - szablon z ustawień.
+export async function createTicket(bot, { guildId, user, type, answers = [], rulesAccepted = false, channelName = null }) {
   const { tickets } = await bot.store.getConfig();
   const eff = typeSettings(tickets, type.label);
 
@@ -482,10 +497,11 @@ export async function createTicket(bot, { guildId, user, type, answers = [], rul
 
   let channel;
   try {
+    const name = channelName ? await channelName() : fillTemplate(tickets.nameTemplate || 'ticket-{numer}', vars);
     channel = await bot.discord.post(
       `/guilds/${guildId}/channels`,
       {
-        name: fillTemplate(tickets.nameTemplate || 'ticket-{numer}', vars).slice(0, 100),
+        name: name.slice(0, 100),
         type: 0,
         topic: `Ticket #${number} • ${user.username} • ${type.label}`.slice(0, 1024),
         permission_overwrites: overwrites,

@@ -712,6 +712,20 @@ export function createStore(query, { configTtlMs = 10_000 } = {}) {
       );
     },
 
+    // Licznik w stanie (np. numery ticketów osobno dla każdego eventu z klipami): +1 w jednym zapytaniu, więc dwa
+    // zgłoszenia naraz nie dostaną tego samego numeru. Pierwszy numer to 1.
+    async nextCounter(key, field) {
+      const row = await one(
+        `insert into bot.state (key, value, updated_at) values ($1::text, jsonb_build_object($2::text, 1), now())
+         on conflict (key) do update set
+           value = jsonb_set(bot.state.value, array[$2::text], to_jsonb(coalesce((bot.state.value ->> $2::text)::int, 0) + 1)),
+           updated_at = now()
+         returning (value ->> $2::text)::int as n`,
+        [key, field],
+      );
+      return row.n;
+    },
+
     // Blokada (dzierżawa) na czas działania zadania - wygasa sama, gdyby zadanie padło.
     async acquireLease(key, seconds) {
       await query(

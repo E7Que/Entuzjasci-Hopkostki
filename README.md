@@ -281,7 +281,10 @@ uda) trafia do ticketu jako tymczasowy link z prośbą, żeby obsługa pobrała 
 ma włączony przełącznik „Run od-do”, osoba podaje też **run** w jednym polu, np. 30-100 (liczby 0-100, początek mniejszy
 niż koniec, znak % niepotrzebny). Każdy przycisk eventu ma własny kolor (niebieski, szary, zielony, czerwony).
 Bot sprawdza odpowiedzi (zły link albo run - wiadomość z błędem i „Popraw formularz”) i otwiera ticket „Event - nazwa”
-ze zgłoszeniem (run, link, akceptacja regulaminu), więc obsługa ogląda klip na prywatnym kanale.
+ze zgłoszeniem (run, link, akceptacja regulaminu), więc obsługa ogląda klip na prywatnym kanale. Kanał zgłoszenia
+nazywa się **ticket-skrót-numer** albo **tkt-skrót-numer** (skrót, np. „poz”, i początek nazwy ustawiasz przy evencie),
+a numery liczą się **osobno dla każdego eventu**, od 0001 (licznik jest przypięty do eventu, nie do skrótu - nowy
+event zaczyna od początku).
 
 Wysłana wiadomość z przyciskami **sama nadąża za ustawieniami**: po każdym zapisie zmian w ticketach bot ją
 aktualizuje (nowe przyciski, tytuł, opis), a cron co minutę sprawdza skrót jej treści i poprawia różnice. Ręcznie
