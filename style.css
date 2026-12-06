@@ -634,6 +634,10 @@ select.chip-add:hover { border-color: var(--accent); }
 .tclip-name input { min-width: 0; }
 .tclip .toggle { margin: 0; white-space: nowrap; }
 .tclip-hint { grid-column: 1 / -1; margin: 0; }
+.tclip-chan { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; }
+.tclip-chan label { display: flex; align-items: center; gap: .5rem; }
+.tclip-chan label span { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+.tclip-chan input { width: 110px; }
 #add-ticket-clip { margin-bottom: .75rem; }
 /* Podgląd przycisku w kolorze jak na Discordzie. */
 .tclip-btn { display: inline-block; padding: 1px 8px; border-radius: 4px; color: #fff; font-weight: 600; }
@@ -641,9 +645,13 @@ select.chip-add:hover { border-color: var(--accent); }
 .tclip-btn.s-szary { background: #4e5058; }
 .tclip-btn.s-zielony { background: #248046; }
 .tclip-btn.s-czerwony { background: #da373c; }
+/* Telefon: nazwa i „Usuń” w pierwszym wierszu, kolor i przełącznik runu w drugim. */
 @media (max-width: 560px) {
-  .tclip { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .tclip-name { grid-column: 1 / -1; }
+  .tclip { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .tclip-name { grid-row: 1; grid-column: 1 / 3; }
+  .tclip [data-tclip-del] { grid-row: 1; grid-column: 3; }
+  .tclip select[data-tclip-field="style"] { grid-row: 2; grid-column: 1; }
+  .tclip .toggle { grid-row: 2; grid-column: 2 / 4; }
 }
 .ttype-row { display: grid; grid-template-columns: auto 1fr 130px auto; gap: .4rem; margin-bottom: .4rem; }
 .ttype .field { margin: .4rem 0 0; }
