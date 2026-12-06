@@ -1,7 +1,7 @@
 'use strict';
 
 // Ikona z panel/public/icons.svg (Phosphor, zobacz skill „icons”); emoji w interfejsie panelu nie używamy.
-const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=c604d06#${name}"></use></svg>`;
+const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=8934f1a#${name}"></use></svg>`;
 
 // ---------- Stałe ----------
 const MINUTE = 60_000;
@@ -1236,6 +1236,7 @@ async function refreshStatus() {
     renderRoles();
     renderGenerators();
     renderTicketTypes();
+    renderTicketClips();
     renderBotWarnings();
     if (state.view === 'uprawnienia') renderPermissions();
     if (state.view === 'wiadomosci') renderMessageEditor();
@@ -1384,6 +1385,7 @@ function renderConfigUi() {
   renderPermissions();
   renderGenerators();
   renderTicketTypes();
+  renderTicketClips();
   renderLogEvents();
   renderChannelPickers();
   renderBotWarnings();
@@ -3501,6 +3503,56 @@ $('#add-ticket-type').addEventListener('click', () => {
   state.draft.tickets.types.push({ label: 'Nowy ticket', style: 'szary', emoji: '', welcome: '', rules: '', categoryId: '', archiveCategoryId: '', logChannelId: '', supportRoleIds: [], authorCanClose: true, authorCanAdd: true, authorCanAttach: true, fields: [{ label: 'Opisz krótko swoją sprawę', placeholder: '', kind: 'long', required: true }] });
   renderTicketTypes();
   markDirty();
+});
+// Eventy z klipami: przyciski „Event - nazwa” na wiadomości ticketów (nazwa = napis po „Event - ”, run = pola od-do).
+function clipHint(e) {
+  const name = String(e.name ?? '').trim();
+  if (!name) return 'Wpisz nazwę - bez niej przycisk się nie pokaże.';
+  return `Przycisk: <b>Event - ${esc(name)}</b> · w okienku: ${e.run !== false ? 'run od, run do i ' : ''}link do klipu`;
+}
+function renderTicketClips() {
+  const list = state.draft.tickets.clipEvents ?? (state.draft.tickets.clipEvents = []);
+  $('#ticket-clips').innerHTML = list.length
+    ? list
+        .map(
+          (e, i) => `<div class="tclip" data-tclip="${i}">
+        <label class="tclip-name"><span>Event -</span><input type="text" maxlength="60" value="${esc(e.name ?? '')}" data-tclip-field="name" placeholder="np. Poziomy" aria-label="Nazwa eventu - napis na przycisku po „Event - ”"></label>
+        <label class="toggle"><input type="checkbox" data-tclip-field="run" ${e.run !== false ? 'checked' : ''}><span></span>Run od-do</label>
+        <button type="button" class="btn ghost small" data-tclip-del>Usuń</button>
+        <p class="muted small tclip-hint">${clipHint(e)}</p>
+      </div>`,
+        )
+        .join('')
+    : '<p class="muted small">Nie ma jeszcze żadnego eventu z klipami - dodaj pierwszy.</p>';
+  $('#add-ticket-clip').disabled = list.length >= 10;
+}
+function onTicketClipChange(event) {
+  const row = event.target.closest('[data-tclip]');
+  const field = event.target.dataset.tclipField;
+  if (!row || !field) return;
+  const item = state.draft.tickets.clipEvents[Number(row.dataset.tclip)];
+  item[field] = field === 'run' ? event.target.checked : event.target.value;
+  row.querySelector('.tclip-hint').innerHTML = clipHint(item);
+  event.stopPropagation();
+  markDirty();
+}
+$('#ticket-clips').addEventListener('input', onTicketClipChange);
+$('#ticket-clips').addEventListener('change', onTicketClipChange);
+$('#ticket-clips').addEventListener('click', (event) => {
+  const row = event.target.closest('[data-tclip]');
+  if (!row || !event.target.closest('[data-tclip-del]')) return;
+  state.draft.tickets.clipEvents.splice(Number(row.dataset.tclip), 1);
+  renderTicketClips();
+  markDirty();
+});
+$('#add-ticket-clip').addEventListener('click', () => {
+  const list = state.draft.tickets.clipEvents ?? (state.draft.tickets.clipEvents = []);
+  if (list.length >= 10) return;
+  list.push({ name: list.some((e) => String(e.name).toLowerCase() === 'poziomy') ? '' : 'Poziomy', run: true });
+  renderTicketClips();
+  markDirty();
+  const inputs = $('#ticket-clips').querySelectorAll('input[data-tclip-field="name"]');
+  inputs[inputs.length - 1]?.focus();
 });
 $('#ticket-panel-send').addEventListener('click', async () => {
   if (isDirty()) return toast('Najpierw zapisz zmiany (przycisk na dole ekranu).', 'error');

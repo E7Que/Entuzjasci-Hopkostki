@@ -627,6 +627,18 @@ select.chip-add:hover { border-color: var(--accent); }
 .bulk-row select { width: auto; min-width: 180px; }
 .link-btn { background: none; border: none; color: #00a8fc; font: inherit; cursor: pointer; padding: 0; text-decoration: underline; }
 .ttype { border: 1px solid var(--line); border-radius: 8px; padding: .5rem; margin-bottom: .5rem; }
+/* Eventy z klipami (Tickety): „Event -” + nazwa, przełącznik runu, usuwanie; pod spodem podgląd przycisku. */
+.tclip { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .4rem .75rem; border: 1px solid var(--line); border-radius: 8px; padding: .5rem; margin-bottom: .5rem; }
+.tclip-name { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.tclip-name span { flex: none; color: var(--muted); font-weight: 600; }
+.tclip-name input { min-width: 0; }
+.tclip .toggle { margin: 0; white-space: nowrap; }
+.tclip-hint { grid-column: 1 / -1; margin: 0; }
+#add-ticket-clip { margin-bottom: .75rem; }
+@media (max-width: 560px) {
+  .tclip { grid-template-columns: minmax(0, 1fr) auto; }
+  .tclip-name { grid-column: 1 / -1; }
+}
 .ttype-row { display: grid; grid-template-columns: auto 1fr 130px auto; gap: .4rem; margin-bottom: .4rem; }
 .ttype .field { margin: .4rem 0 0; }
 /* Formularz rodzaju ticketu: pytanie (cały wiersz), pod nim rodzaj odpowiedzi, wymagane, usuń i podpowiedź. */

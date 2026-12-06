@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=c604d06">
+  <link rel="stylesheet" href="style.css?v=8934f1a">
 </head>
 <body>
   <div id="login-gate" class="login-gate">
@@ -988,9 +988,9 @@
                 <button type="button" data-md="`" title="Kod (`tekst`)">&lt;/&gt;</button>
                 <button type="button" data-md-line="# " title="Nagłówek (# tekst)">H</button>
                 <button type="button" data-md-line="- " title="Lista (- tekst)">•</button>
-                <button type="button" data-md-line="> " title="Cytat (> tekst)" aria-label="Cytat"><svg class="i" aria-hidden="true"><use href="icons.svg?v=c604d06#quotes"></use></svg></button>
+                <button type="button" data-md-line="> " title="Cytat (> tekst)" aria-label="Cytat"><svg class="i" aria-hidden="true"><use href="icons.svg?v=8934f1a#quotes"></use></svg></button>
                 <button type="button" data-md-line="-# " title="Mały tekst - stopka (-# tekst)"><small>-#</small></button>
-                <button type="button" data-md-link title="Link ([tekst](https://…))" aria-label="Link"><svg class="i" aria-hidden="true"><use href="icons.svg?v=c604d06#link"></use></svg></button>
+                <button type="button" data-md-link title="Link ([tekst](https://…))" aria-label="Link"><svg class="i" aria-hidden="true"><use href="icons.svg?v=8934f1a#link"></use></svg></button>
               </div>
               <textarea id="ct-desc" rows="4" maxlength="1500" placeholder="Zasady i nagrody - widać je na stronie nad postępem. Zaznacz tekst i kliknij przycisk powyżej, żeby go sformatować. Emoji z serwera: wklej np. <:nazwa:123…>."></textarea>
               <div class="md-preview rich" id="ct-desc-preview" hidden></div>
@@ -1025,7 +1025,7 @@
         </div>
 
         <div class="card" id="ct-people-card" hidden>
-          <div class="card-head"><h3 id="ct-people-title">Zapisani</h3><div class="bulk-row"><button type="button" class="btn small" id="ct-draw-btn" hidden><svg class="i" aria-hidden="true"><use href="icons.svg?v=c604d06#dice-five"></use></svg>Losuj zwycięzców</button><button type="button" class="btn ghost small" id="ct-people-refresh">Odśwież</button></div></div>
+          <div class="card-head"><h3 id="ct-people-title">Zapisani</h3><div class="bulk-row"><button type="button" class="btn small" id="ct-draw-btn" hidden><svg class="i" aria-hidden="true"><use href="icons.svg?v=8934f1a#dice-five"></use></svg>Losuj zwycięzców</button><button type="button" class="btn ghost small" id="ct-people-refresh">Odśwież</button></div></div>
           <p class="muted small" id="ct-draw-note" hidden></p>
           <p class="muted small" id="ct-people-note"></p>
           <div class="table-wrap"><table class="table compact form-cards" id="ct-people"></table></div>
@@ -1095,7 +1095,7 @@
           </div>
           <div class="card">
             <h3>Panel ticketów</h3>
-            <p class="muted small">Wiadomość z przyciskami, którą bot wysyła na wybrany kanał. Każdy przycisk to osobny rodzaj ticketu (np. Zgłoszenie i Partnerstwo) z własnym formularzem - do 5 pól, które osoba wypełnia w okienku przed otwarciem ticketu. Pole „Link do serwera Discord” musi być działającym zaproszeniem, a obsługa dostaje w tickecie nazwę i prawdziwą liczbę członków tego serwera; pole „Liczba” przyjmuje tylko liczbę. Po zmianach zapisz i kliknij „Wyślij panel”, żeby zaktualizować wiadomość.</p>
+            <p class="muted small">Wiadomość z przyciskami, którą bot wysyła na wybrany kanał. Każdy przycisk to osobny rodzaj ticketu (np. Zgłoszenie i Partnerstwo) z własnym formularzem - do 5 pól, które osoba wypełnia w okienku przed otwarciem ticketu. Pole „Link do serwera Discord” musi być działającym zaproszeniem, a obsługa dostaje w tickecie nazwę i prawdziwą liczbę członków tego serwera; pole „Liczba” przyjmuje tylko liczbę. Po zmianach zapisz i kliknij „Wyślij panel”, żeby zaktualizować wiadomość. Przyciski eventów z klipami („Event - nazwa”) ustawiasz niżej.</p>
             <label class="field"><span>Tytuł</span><input type="text" data-path="tickets.panel.title" maxlength="200"></label>
             <label class="field"><span>Opis</span><textarea data-path="tickets.panel.description" rows="3" maxlength="1500"></textarea></label>
             <label class="field"><span>Kolor</span>
@@ -1109,6 +1109,13 @@
             </div>
             <p class="muted small" id="ticket-panel-info"></p>
           </div>
+        </div>
+        <div class="card" id="ticket-clips-card">
+          <h3>Eventy z klipami</h3>
+          <p class="muted small">Na tej samej wiadomości co tickety bot dodaje przyciski „Event - nazwa” (np. Event - Poziomy). Po kliknięciu osoba czyta regulamin klipów i go akceptuje, a w okienku wkleja link do klipu i, jeśli event tego wymaga, run od-do w procentach. Bot otwiera wtedy ticket ze zgłoszeniem, więc obsługa ogląda klip na prywatnym kanale (ustawienia ticketów jak wyżej). Po zmianach zapisz i kliknij „Wyślij panel”.</p>
+          <div id="ticket-clips"></div>
+          <button type="button" class="btn ghost" id="add-ticket-clip">Dodaj event</button>
+          <label class="field"><span>Regulamin klipów (wspólny dla wszystkich eventów; puste = bez ekranu regulaminu)</span><textarea data-path="tickets.clipRules" rows="7" maxlength="3800" placeholder="Osoba zobaczy ten tekst z przyciskami „Akceptuję regulamin” i „Nie akceptuję” - okienko z klipem pojawi się dopiero po akceptacji. Możesz użyć **pogrubienia**."></textarea></label>
         </div>
         <div class="card">
           <div class="card-head">
@@ -1432,6 +1439,6 @@
   </div>
   <div id="toast" class="toast"></div>
 
-  <script src="app.js?v=c604d06"></script>
+  <script src="app.js?v=8934f1a"></script>
 </body>
 </html>
