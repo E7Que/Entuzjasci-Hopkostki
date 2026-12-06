@@ -713,6 +713,15 @@ export function createStore(query, { configTtlMs = 10_000 } = {}) {
       );
     },
 
+    // Wpisy stanu z danym początkiem klucza (np. clip_link:… - każdy link do pliku w tickecie osobno, bez wyścigów).
+    async statesWithPrefix(prefix) {
+      return (await query('select key, value from bot.state where starts_with(key, $1::text) order by key', [prefix])).map((r) => ({ key: r.key, value: r.value }));
+    },
+
+    async deleteState(key) {
+      await query('delete from bot.state where key = $1::text', [key]);
+    },
+
     // Licznik w stanie (np. numery ticketów osobno dla każdego eventu z klipami): +1 w jednym zapytaniu, więc dwa
     // zgłoszenia naraz nie dostaną tego samego numeru. Pierwszy numer to 1.
     async nextCounter(key, field) {

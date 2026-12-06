@@ -67,6 +67,10 @@ export function fakeDiscord({ dmFails = false, banError = null, endpoint = null 
     // Nadpisania uprawnień komend z Integracji (GET …/commands/permissions); błąd (np. 403) zamiast listy.
     commandPermissions: [],
     commandPermissionsError: null,
+    // Odnawianie linków do plików (POST /attachments/refresh-urls): refreshUrl(stary) → nowy adres (null = Discord
+    // linku nie odnowił), refreshError - błąd zamiast odpowiedzi.
+    refreshUrl: null,
+    refreshError: null,
   };
 
   const channelMessages = (id) => {
@@ -209,6 +213,11 @@ export function fakeDiscord({ dmFails = false, banError = null, endpoint = null 
       return null;
     }],
     ['POST', /^\/channels\/([\w-]+)\/messages$/, ([, channel], body) => postMessage(channel, body)],
+    ['POST', /^\/attachments\/refresh-urls$/, (m, body) => {
+      if (state.refreshError) throw state.refreshError;
+      const refreshed = (body?.attachment_urls ?? []).map((original) => ({ original, refreshed: state.refreshUrl ? state.refreshUrl(original) : original }));
+      return { refreshed_urls: refreshed.filter((r) => r.refreshed) };
+    }],
     ['DELETE', /^\/channels\/([\w-]+)\/messages\/(\d+)$/, ([, channel, id]) => {
       state.channels.set(channel, channelMessages(channel).filter((m) => m.id !== id));
       return null;

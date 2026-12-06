@@ -4,7 +4,7 @@ import { createTestStore } from './support/db.js';
 import { fakeDiscord, makeBot, GUILD, snowflake } from './support/discord.js';
 import { handleInteraction } from '../supabase/functions/hopkostki-bot/lib/interactions.js';
 import { createHandler } from '../supabase/functions/hopkostki-bot/lib/app.js';
-import { onMessageTicketClaim, syncTicketPanel, ticketPanelMessage } from '../supabase/functions/hopkostki-bot/lib/tickets.js';
+import { onMessageTicketClaim, refreshClipLinks, syncTicketPanel, ticketPanelMessage } from '../supabase/functions/hopkostki-bot/lib/tickets.js';
 import { P } from '../supabase/functions/hopkostki-bot/lib/permissions.js';
 
 const SUPPORT = '100000000000000080';
@@ -256,7 +256,7 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
     [18, 'Link do klipu', 4, 'clip', false],
     [18, 'Plik z klipem', 19, 'file', false],
   ], 'jeden run (od - do), bez %; link albo wgrany plik');
-  assert.equal(modal.response.data.components[2].description, 'Obsługa dostanie link do pliku, który po czasie wygasa. Stały link (np. YouTube) jest pewniejszy.');
+  assert.equal(modal.response.data.components[2].description, 'Do 20 MB plik trafi do ticketu na stałe, większy jako link, który bot odnawia.');
   const plain = await run(s.bot, click('tk|evok|1'));
   assert.deepEqual(plain.response.data.components.map((c) => c.component.custom_id), ['clip', 'file'], 'bez runu - link albo plik');
 
@@ -338,44 +338,130 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
   assert.equal(s.discord.state.channels.get(channel.id).length, before);
   s.bot.discord.patch = patch;
 
-  // Wgrany plik zamiast linku: w tickecie link Discorda z odliczaniem do wygaśnięcia (czas z parametru ex w adresie).
-  // Bot pliku nie pobiera, więc rozmiar nie gra roli.
+  // Wgrany plik do 20 MB: bot pobiera go i wysyła do ticketu jako stały załącznik (bez linku, który wygasa).
   const fetched = [];
   s.bot.fetch = async (url) => {
     fetched.push(url);
-    return new Response('', { status: 500 });
+    return new Response('KLIP', { status: 200 });
   };
   const ex = Math.floor(Date.now() / 1000) + 86_400;
-  const fileUrl = `https://cdn.discordapp.com/ephemeral-attachments/1/2/run.mp4?ex=${ex.toString(16)}&is=6a000000&hm=abc`;
-  const mp4 = { '900000000000000002': { id: '900000000000000002', filename: 'run 30-100.mp4', size: 349 * 1048576, content_type: 'video/mp4', url: fileUrl } };
-  await run(s.bot, click('tkm|ev|0', { user: 'plik', type: 5, message: { id: 'p', flags: 0 }, components: values('30-100', '', ['900000000000000002']), resolved: { attachments: mp4 } }));
-  assert.equal(
-    s.discord.state.webhook.at(-1).body.embeds[0].description.replace(/<#\w+>/, '<#kanał>'),
-    `Zgłoszenie wysłane - ticket: <#kanał>\nPlik jest w tickecie jako link, który wygasa <t:${ex}:R> - jeśli możesz, wklej tam też stały link do klipu (np. YouTube, Medal).`,
+  const fileUrl = (name) => `https://cdn.discordapp.com/ephemeral-attachments/1/2/${name}?ex=${ex.toString(16)}&is=6a000000&hm=abc`;
+  const upload = (id, filename, size, url) => ({ [id]: { id, filename, size, content_type: 'video/mp4', url } });
+  const sendFile = (user, attachments, extra = {}) =>
+    run(s.bot, { ...click('tkm|ev|0', { user, type: 5, message: { id: 'p', flags: 0 }, components: values('30-100', '', Object.keys(attachments)), resolved: { attachments } }), ...extra });
+  const replyText = () => s.discord.state.webhook.at(-1).body.embeds[0].description.replace(/<#\w+>/, '<#kanał>');
+  const ticketMessages = () => s.discord.state.channels.get(s.discord.state.createdChannels.at(-1).id);
+  const fileField = (message) => Object.fromEntries(message.embeds[0].fields.map((f) => [f.name, f.value]))['Plik z klipem'];
+  const links = async () => (await s.store.statesWithPrefix('clip_link:')).map((r) => r.value);
+
+  await sendFile('maly', upload('900000000000000002', 'run 30-100.mp4', 12 * 1048576, fileUrl('run.mp4')), { attachment_size_limit: 50 * 1048576 });
+  assert.equal(replyText(), 'Zgłoszenie wysłane - ticket: <#kanał>', 'plik w tickecie na stałe - bez uwagi o linku');
+  assert.equal(s.discord.state.createdChannels.at(-1).name, 'tkt-poz-0002', 'kolejny numer tego eventu');
+  const [smallWelcome, smallClip] = ticketMessages();
+  assert.equal(smallWelcome.embeds[0].title, 'tkt-poz-0002 • Event - Poziomy');
+  assert.equal(fileField(smallWelcome), 'run 30-100.mp4 (12,0 MB) - w wiadomości niżej');
+  assert.equal(smallClip.content, '🎬 Klip od <@maly>: **run 30-100.mp4** (12,0 MB)');
+  assert.deepEqual(smallClip.allowed_mentions, { parse: [] });
+  assert.deepEqual(fetched, [fileUrl('run.mp4')], 'bot pobrał plik');
+  const sent = s.discord.state.calls.filter((c) => c.files?.length).at(-1);
+  assert.deepEqual(sent.files.map((f) => [f.name, f.type, new TextDecoder().decode(f.content)]), [['run 30-100.mp4', 'video/mp4', 'KLIP']]);
+  assert.deepEqual(await links(), [], 'załącznika nie trzeba odnawiać');
+
+  // Discord odrzuca plik (np. za duży dla bota): ten sam plik trafia do ticketu jako link z odliczaniem.
+  const post = s.bot.discord.post;
+  s.bot.discord.post = async (path, body, options) => {
+    if (options?.files?.length) throw new DiscordError(413, { message: 'Request entity too large', code: 40005 });
+    return post(path, body, options);
+  };
+  await sendFile('odrzucony', upload('900000000000000003', 'run.mp4', 15 * 1048576, fileUrl('odrzucony.mp4')));
+  s.bot.discord.post = post;
+  const linkNote = 'Zgłoszenie wysłane - ticket: <#kanał>\nPlik jest w tickecie jako link, który bot odnawia, dopóki ticket jest otwarty. Jeśli możesz, wklej tam też stały link do klipu (np. YouTube, Medal).';
+  assert.equal(replyText(), linkNote);
+  const rejected = ticketMessages().at(-1);
+  assert.equal(rejected.content, `🎬 Klip od <@odrzucony>: **run.mp4** (15,0 MB)\nLink ważny <t:${ex}:R> (do <t:${ex}:f>), bot odnawia go, dopóki ticket jest otwarty: ${fileUrl('odrzucony.mp4')}`);
+
+  // Większy niż 20 MB albo niż limit z interakcji: od razu link, bez pobierania.
+  fetched.length = 0;
+  await sendFile('duzy', upload('900000000000000004', 'cały run.mp4', 349 * 1048576, fileUrl('duzy.mp4')));
+  await sendFile('limit', upload('900000000000000005', 'run.mp4', 12 * 1048576, fileUrl('limit.mp4')), { attachment_size_limit: 10 * 1048576 });
+  assert.equal(replyText(), linkNote);
+  assert.deepEqual(fetched, [], 'za duży plik nie jest pobierany');
+  const bigWelcome = s.discord.state.channels.get(s.discord.state.createdChannels.at(-2).id)[0];
+  assert.equal(fileField(bigWelcome), 'cały run.mp4 (349,0 MB) - w wiadomości niżej');
+  const bigClip = s.discord.state.channels.get(s.discord.state.createdChannels.at(-2).id).at(-1);
+  assert.equal(bigClip.content, `🎬 Klip od <@duzy>: **cały run.mp4** (349,0 MB)\nLink ważny <t:${ex}:R> (do <t:${ex}:f>), bot odnawia go, dopóki ticket jest otwarty: ${fileUrl('duzy.mp4')}`);
+  assert.deepEqual(
+    (await links()).map((l) => [l.userId, l.filename, l.url, l.expiresAt]).sort(),
+    [
+      ['duzy', 'cały run.mp4', fileUrl('duzy.mp4'), ex * 1000],
+      ['limit', 'run.mp4', fileUrl('limit.mp4'), ex * 1000],
+      ['odrzucony', 'run.mp4', fileUrl('odrzucony.mp4'), ex * 1000],
+    ],
+    'linki zapamiętane do odnawiania',
   );
-  const fileChannel = s.discord.state.createdChannels.at(-1);
-  assert.equal(fileChannel.name, 'tkt-poz-0002', 'kolejny numer tego eventu');
-  const [fileWelcome, clipMessage] = s.discord.state.channels.get(fileChannel.id);
-  assert.equal(fileWelcome.embeds[0].title, 'tkt-poz-0002 • Event - Poziomy');
-  assert.equal(Object.fromEntries(fileWelcome.embeds[0].fields.map((f) => [f.name, f.value]))['Plik z klipem'], `run 30-100.mp4 (349,0 MB) - link w wiadomości niżej, wygasa <t:${ex}:R>`);
-  assert.equal(clipMessage.content, `🎬 Klip od <@plik>: **run 30-100.mp4** (349,0 MB)\nLink wygasa <t:${ex}:R> (<t:${ex}:f>) - pobierz plik wcześniej: ${fileUrl}`);
-  assert.deepEqual(clipMessage.allowed_mentions, { parse: [] });
-  assert.equal(fetched.length, 0, 'bot nie pobiera pliku');
-  assert.equal(s.discord.state.calls.filter((c) => c.files?.length).length, 0, 'bez ponownego wysyłania pliku');
 
   // Link bez czasu wygaśnięcia w adresie: bez odliczania, z prośbą o szybkie pobranie. Inny event liczy od początku.
-  const plainFile = { '900000000000000003': { ...mp4['900000000000000002'], id: '900000000000000003', size: 80 * 1048576, url: 'https://cdn.discordapp.com/ephemeral-attachments/1/2/duzy.mp4' } };
-  await run(s.bot, click('tkm|ev|1', { user: 'duzy', type: 5, message: { id: 'p', flags: 0 }, components: values('', '', ['900000000000000003']).slice(1), resolved: { attachments: plainFile } }));
-  assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /\nPlik jest w tickecie jako link, który wygasa - jeśli możesz, wklej tam też stały link do klipu/);
+  const plainFile = upload('900000000000000006', 'run 30-100.mp4', 80 * 1048576, 'https://cdn.discordapp.com/ephemeral-attachments/1/2/duzy.mp4');
+  await run(s.bot, click('tkm|ev|1', { user: 'bezczasu', type: 5, message: { id: 'p', flags: 0 }, components: values('', '', ['900000000000000006']).slice(1), resolved: { attachments: plainFile } }));
+  assert.equal(replyText(), linkNote);
   assert.equal(s.discord.state.createdChannels.at(-1).name, 'ticket-0001', 'inny event liczy od początku; bez skrótu');
-  const plainMessage = s.discord.state.channels.get(s.discord.state.createdChannels.at(-1).id).at(-1);
-  assert.equal(plainMessage.content, '🎬 Klip od <@duzy>: **run 30-100.mp4** (80,0 MB)\nLink jest tymczasowy - pobierz plik od razu: https://cdn.discordapp.com/ephemeral-attachments/1/2/duzy.mp4');
+  assert.equal(ticketMessages().at(-1).content, '🎬 Klip od <@bezczasu>: **run 30-100.mp4** (80,0 MB)\nLink jest tymczasowy - pobierz plik od razu: https://cdn.discordapp.com/ephemeral-attachments/1/2/duzy.mp4');
+  assert.equal((await links()).length, 3, 'link bez czasu wygaśnięcia nie jest odnawiany');
+
+  // Odnawianie (cron): link daleko od wygaśnięcia zostaje; na 2 h przed - nowy link i nowe odliczanie w tej samej wiadomości.
+  const refreshCalls = () => s.discord.state.calls.filter((c) => c.path === '/attachments/refresh-urls').length;
+  const big = (await links()).find((l) => l.userId === 'duzy');
+  const exAt = ex * 1000;
+  assert.equal(await refreshClipLinks(s.bot, { now: exAt - 3 * 3_600_000 }), 0);
+  assert.equal(refreshCalls(), 0, 'jeszcze za wcześnie');
+  const ex2 = ex + 86_400;
+  s.discord.state.refreshUrl = (original) => original.replace(/ex=[0-9a-f]+/, `ex=${ex2.toString(16)}`);
+  // Wiadomość z linkiem usunięta w międzyczasie (np. przez obsługę): link znika z odnawiania.
+  const deleted = (await links()).find((l) => l.userId === 'odrzucony');
+  const patchMessage = s.bot.discord.patch;
+  s.bot.discord.patch = async (path, body, options) => {
+    if (path === `/channels/${deleted.channelId}/messages/${deleted.messageId}`) throw new DiscordError(404, { message: 'Unknown Message', code: 10008 });
+    return patchMessage(path, body, options);
+  };
+  assert.equal(await refreshClipLinks(s.bot, { now: exAt - 3_600_000 }), 2);
+  s.bot.discord.patch = patchMessage;
+  assert.deepEqual((await links()).map((l) => l.userId).sort(), ['duzy', 'limit']);
+  const edits = () => s.discord.state.editedMessages.filter((e) => e.channel === big.channelId && e.id === big.messageId);
+  const freshUrl = fileUrl('duzy.mp4').replace(/ex=[0-9a-f]+/, `ex=${ex2.toString(16)}`);
+  assert.deepEqual(edits().map((e) => e.body), [
+    { content: `🎬 Klip od <@duzy>: **cały run.mp4** (349,0 MB)\nLink ważny <t:${ex2}:R> (do <t:${ex2}:f>), bot odnawia go, dopóki ticket jest otwarty: ${freshUrl}`, allowed_mentions: { parse: [] } },
+  ], 'ta sama wiadomość z nowym linkiem i odliczaniem');
+  assert.deepEqual((await links()).find((l) => l.userId === 'duzy'), { ...big, url: freshUrl, expiresAt: ex2 * 1000, triedAt: null });
+
+  // Zamknięty ticket: koniec odnawiania, bez zapytań do Discorda.
+  const limited = (await links()).find((l) => l.userId === 'limit');
+  await s.store.updateTicket(limited.ticketId, { status: 'closed' });
+  const callsBefore = s.discord.state.calls.length;
+  assert.equal(await refreshClipLinks(s.bot, { now: exAt }), 0);
+  assert.equal(s.discord.state.calls.length, callsBefore);
+  assert.deepEqual((await links()).map((l) => l.userId), ['duzy']);
+
+  // Discord nie odnawia: kolejna próba najwcześniej po 10 minutach; po wygaśnięciu bot pisze, że pliku już nie ma.
+  s.discord.state.refreshError = new DiscordError(400, { message: 'Invalid Form Body', code: 50035 });
+  const ex2At = ex2 * 1000;
+  assert.equal(await refreshClipLinks(s.bot, { now: ex2At - 30 * 60_000 }), 0);
+  const tried = refreshCalls();
+  assert.equal((await links()).find((l) => l.userId === 'duzy').triedAt, ex2At - 30 * 60_000);
+  assert.equal(await refreshClipLinks(s.bot, { now: ex2At - 25 * 60_000 }), 0);
+  assert.equal(refreshCalls(), tried, 'bez ponownej próby przed upływem 10 minut');
+  assert.equal(edits().length, 1, 'wiadomość bez zmian, dopóki link działa');
+  await refreshClipLinks(s.bot, { now: ex2At + 60_000 });
+  assert.equal(edits().length, 2);
+  assert.equal(edits().at(-1).body.content, '🎬 Klip od <@duzy>: **cały run.mp4** (349,0 MB)\nDiscord usunął już ten plik - poproś autora o stały link (np. YouTube, Medal) albo ponowne wgranie.');
+  assert.deepEqual(await links(), [], 'wygasłe linki bez dalszych prób');
+  s.discord.state.refreshError = null;
+  s.discord.state.refreshUrl = null;
 
   // Odrzucone zgłoszenie (już otwarty ticket) nie zabiera numeru.
   await run(s.bot, click('tkm|ev|0', { type: 5, message: { id: 'p', flags: 0 }, components: values('0-100', 'https://youtu.be/xyz') }));
   assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /Masz już otwarty ticket/);
   await run(s.bot, click('tkm|ev|0', { user: 'nastepny', type: 5, message: { id: 'p', flags: 0 }, components: values('0-100', 'https://youtu.be/xyz') }));
-  assert.equal(s.discord.state.createdChannels.at(-1).name, 'tkt-poz-0003');
+  assert.equal(s.discord.state.createdChannels.at(-1).name, 'tkt-poz-0006');
 
   // Bez regulaminu klipów: od razu okienko; nieaktualny przycisk i wyłączone tickety - komunikat.
   await s.store.updateConfig({ tickets: { clipRules: '' } });

@@ -274,10 +274,13 @@ klikania „Przejmij”; autor ticketu, boty i kolejne osoby z obsługi go nie p
 **Eventy z klipami** (Tickety → „Eventy z klipami”): na tej samej wiadomości co tickety bot dodaje przyciski
 **„Event - nazwa”** (np. Event - Poziomy; nazwę wpisujesz w panelu, do 10 eventów). Po kliknięciu osoba czyta
 **regulamin klipów** (wspólny dla eventów, edytowany w panelu) i akceptuje go, a w okienku wkleja **link do klipu**
-albo **wgrywa plik** z klipem (wideo). Wgrany plik trafia do ticketu jako **link Discorda z odliczaniem**, za ile
-wygaśnie (Discord podpisuje taki link czasowo; bot czyta czas z adresu i pokazuje go jako „za 23 godziny”). Bot nie
-pobiera pliku, więc rozmiar nie gra roli. Osoba dostaje podpowiedź, żeby wkleić w tickecie też stały link do klipu
-(np. YouTube, Medal). Gdy event
+albo **wgrywa plik** z klipem (wideo). Plik do **20 MB** bot pobiera i wysyła do ticketu jako **zwykły załącznik**,
+który zostaje na stałe (20 MiB to domyślny limit wysyłki Discorda dla botów; jeśli interakcja poda niższy limit, liczy
+się niższy). Większy plik, albo taki, którego Discord nie przyjmie, trafia do ticketu jako **link Discorda
+z odliczaniem** (Discord podpisuje taki link czasowo, na mniej więcej dobę; bot czyta czas z adresu i pokazuje go jako
+„za 23 godziny”). Dopóki ticket jest otwarty, bot **odnawia link** na 2 godziny przed wygaśnięciem i podmienia go
+w tej samej wiadomości (cron, krok `clipLinks`). Gdy Discord pliku już nie odda, bot pisze to w tickecie. Przy linku
+osoba dostaje podpowiedź, żeby wkleić w tickecie też stały link do klipu (np. YouTube, Medal). Gdy event
 ma włączony przełącznik „Run od-do”, osoba podaje też **run** w jednym polu, np. 30-100 (liczby 0-100, początek mniejszy
 niż koniec, znak % niepotrzebny). Każdy przycisk eventu ma własny kolor (niebieski, szary, zielony, czerwony).
 Bot sprawdza odpowiedzi (zły link albo run - wiadomość z błędem i „Popraw formularz”) i otwiera ticket „Event - nazwa”

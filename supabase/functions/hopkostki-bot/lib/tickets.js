@@ -141,8 +141,16 @@ const CLIP_INPUTS = [
 const clipInputs = (e) => CLIP_INPUTS.filter((f) => !f.run || e.run);
 const CLIP_FILE_LABEL = 'Plik z klipem';
 const megabytes = (bytes) => `${(Number(bytes) / 1048576).toFixed(1).replace('.', ',')} MB`;
-// Wgrany plik trafia do ticketu jako link Discorda (bot go nie pobiera, więc rozmiar nie gra roli). Link jest podpisany
-// czasowo: parametr ex w adresie to chwila wygaśnięcia (sekundy, zapis szesnastkowy) - z niego jest odliczanie.
+// Wgrany plik do 20 MB bot pobiera i wysyła do ticketu jako stały załącznik: 20 MiB to domyślny limit wysyłki
+// Discorda dla botów (boosty serwera dają więcej, ale bot trzyma plik w pamięci funkcji, więc zostaje przy 20 MB).
+// Interakcja podaje też attachment_size_limit - gdyby był niższy, liczy się on. Gdy Discord mimo to odrzuci plik,
+// plik trafia do ticketu jako link; większy plik od razu jest linkiem. Link Discorda jest podpisany czasowo (parametr
+// ex w adresie to chwila wygaśnięcia, sekundy zapisane szesnastkowo) - bot odnawia go przed wygaśnięciem, dopóki
+// ticket jest otwarty.
+const CLIP_ATTACH_MAX = 20 * 1048576;
+const CLIP_LINK = 'clip_link:';
+const REFRESH_BEFORE_MS = 2 * 60 * 60_000;
+const REFRESH_RETRY_MS = 10 * 60_000;
 export function linkExpiry(url) {
   try {
     const ex = new URL(url).searchParams.get('ex');
@@ -177,7 +185,7 @@ function clipForm(e, index, prefill = {}) {
       {
         type: 18,
         label: CLIP_FILE_LABEL,
-        description: 'Obsługa dostanie link do pliku, który po czasie wygasa. Stały link (np. YouTube) jest pewniejszy.',
+        description: 'Do 20 MB plik trafi do ticketu na stałe, większy jako link, który bot odnawia.',
         component: { type: 19, custom_id: 'file', min_values: 0, max_values: 1, required: false },
       },
     ],
@@ -221,23 +229,86 @@ export function checkClipAnswers(e, values, attachments = {}) {
   } else if (!file) {
     return { problem: 'Wklej link do klipu albo wgraj plik z klipem.' };
   }
-  if (file) {
-    const expires = linkExpiry(file.url);
-    answers.push({ label: CLIP_FILE_LABEL, value: `${file.filename} (${megabytes(file.size)}) - link w wiadomości niżej${expires ? `, wygasa ${discordTimestamp(expires, 'R')}` : ''}` });
-  }
+  if (file) answers.push({ label: CLIP_FILE_LABEL, value: `${file.filename} (${megabytes(file.size)}) - w wiadomości niżej` });
   return { answers, file };
 }
 
-// Wgrany plik w tickecie: link z odliczaniem do wygaśnięcia (Discord pokazuje „za 23 godziny” i sam je odświeża).
-async function postClipLink(bot, channelId, user, file) {
-  const expires = linkExpiry(file.url);
-  const when = expires
-    ? `Link wygasa ${discordTimestamp(expires, 'R')} (${discordTimestamp(expires, 'f')}) - pobierz plik wcześniej:`
-    : 'Link jest tymczasowy - pobierz plik od razu:';
-  await bot.discord.post(`/channels/${channelId}/messages`, {
-    content: `🎬 Klip od <@${user.id}>: **${escapeMarkdown(file.filename)}** (${megabytes(file.size)})\n${when} ${file.url}`,
-    allowed_mentions: { parse: [] },
-  });
+const clipHead = (item) => `🎬 Klip od <@${item.userId}>: **${escapeMarkdown(item.filename)}** (${megabytes(item.size)})`;
+// Link z odliczaniem (znacznik czasu Discorda - „za 23 godziny” - odświeża się sam).
+const clipLinkText = (item, url, expiresAt) =>
+  `${clipHead(item)}\n${
+    expiresAt
+      ? `Link ważny ${discordTimestamp(expiresAt, 'R')} (do ${discordTimestamp(expiresAt, 'f')}), bot odnawia go, dopóki ticket jest otwarty:`
+      : 'Link jest tymczasowy - pobierz plik od razu:'
+  } ${url}`;
+
+// Plik w tickecie: stały załącznik, gdy się da, inaczej link (zapamiętany do odnawiania). Zwraca 'attached' albo 'link'.
+async function postClipFile(bot, ticket, user, file, limit = CLIP_ATTACH_MAX) {
+  const item = { ticketId: ticket.id, channelId: ticket.channelId, userId: user.id, filename: file.filename, size: Number(file.size) };
+  if (item.size <= limit) {
+    try {
+      const res = await (bot.fetch ?? fetch)(file.url, { signal: AbortSignal.timeout(60_000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const content = await res.arrayBuffer();
+      await bot.discord.post(`/channels/${ticket.channelId}/messages`, { content: clipHead(item), allowed_mentions: { parse: [] } }, { files: [{ name: file.filename, content, type: file.content_type || 'application/octet-stream' }] });
+      return 'attached';
+    } catch (error) {
+      // Np. Discord: plik za duży dla bota (413) - zostaje link.
+      console.warn(`[tickety] Plik klipu jako załącznik: ${error.message}`);
+    }
+  }
+  const expiresAt = linkExpiry(file.url);
+  const message = await bot.discord.post(`/channels/${ticket.channelId}/messages`, { content: clipLinkText(item, file.url, expiresAt), allowed_mentions: { parse: [] } });
+  if (message?.id && expiresAt) await bot.store.setState(`${CLIP_LINK}${message.id}`, { ...item, messageId: message.id, url: file.url, expiresAt });
+  return 'link';
+}
+
+// Cron: linki do plików w otwartych ticketach odnawiane na 2 h przed wygaśnięciem (Discord daje nowy link na kolejną
+// dobę). Zamknięty ticket - koniec odnawiania. Gdy Discord nie odnowi linku, a ten już wygasł, bot pisze w tickecie,
+// że pliku już nie ma. Zwraca liczbę odnowionych linków.
+export async function refreshClipLinks(bot, { now = Date.now() } = {}) {
+  if (!bot.discord) return 0;
+  let refreshed = 0;
+  for (const { key, value: item } of await bot.store.statesWithPrefix(CLIP_LINK)) {
+    const ticket = await bot.store.getTicket(item.ticketId);
+    if (!ticket || ticket.status !== 'open') {
+      await bot.store.deleteState(key);
+      continue;
+    }
+    if (item.expiresAt - now > REFRESH_BEFORE_MS || (item.triedAt && now - item.triedAt < REFRESH_RETRY_MS)) continue;
+    const res = await bot.discord.post('/attachments/refresh-urls', { attachment_urls: [item.url] }).catch((error) => {
+      console.warn(`[tickety] Odnowienie linku: ${error.message}`);
+      return null;
+    });
+    const fresh = res?.refreshed_urls?.find((r) => r.original === item.url)?.refreshed ?? res?.refreshed_urls?.[0]?.refreshed ?? null;
+    const freshExpiry = fresh ? linkExpiry(fresh) : null;
+    if (fresh && freshExpiry && freshExpiry > item.expiresAt) {
+      const gone = await bot.discord.patch(`/channels/${item.channelId}/messages/${item.messageId}`, { content: clipLinkText(item, fresh, freshExpiry), allowed_mentions: { parse: [] } }).then(
+        () => false,
+        (error) => {
+          console.warn(`[tickety] Odnowiony link w wiadomości: ${error.message}`);
+          return error?.status === 404;
+        },
+      );
+      // Wiadomość z linkiem usunięta (np. przez obsługę) - nie ma czego odnawiać.
+      if (gone) {
+        await bot.store.deleteState(key);
+        continue;
+      }
+      await bot.store.setState(key, { ...item, url: fresh, expiresAt: freshExpiry, triedAt: null });
+      refreshed += 1;
+      continue;
+    }
+    if (item.expiresAt > now) {
+      await bot.store.setState(key, { ...item, triedAt: now });
+      continue;
+    }
+    await bot.discord
+      .patch(`/channels/${item.channelId}/messages/${item.messageId}`, { content: `${clipHead(item)}\nDiscord usunął już ten plik - poproś autora o stały link (np. YouTube, Medal) albo ponowne wgranie.`, allowed_mentions: { parse: [] } })
+      .catch(() => {});
+    await bot.store.deleteState(key);
+  }
+  return refreshed;
 }
 
 // Wpisane odpowiedzi do wiadomości z błędem (pola „etykieta: wartość”; puste = „-”) i z powrotem do okienka.
@@ -313,10 +384,11 @@ async function clipEventInteraction(ix, bot, tickets, { kind, action, arg, work 
       rulesAccepted: Boolean(tickets.clipRules),
       channelName: () => clipChannelName(bot, e),
     });
-    if (file) await postClipLink(bot, channel.id, ix.user, file).catch((error) => console.warn(`[tickety] Link do pliku: ${error.message}`));
-    // Plik jest tylko linkiem, który wygasa: osoba wie, że warto wkleić w tickecie stały link do klipu.
-    const expires = file ? linkExpiry(file.url) : null;
-    const note = file ? `\nPlik jest w tickecie jako link, który wygasa${expires ? ` ${discordTimestamp(expires, 'R')}` : ''} - jeśli możesz, wklej tam też stały link do klipu (np. YouTube, Medal).` : '';
+    const ticket = await bot.store.openTicketByChannel(channel.id);
+    const limit = Math.min(CLIP_ATTACH_MAX, Number(ix.raw.attachment_size_limit) || CLIP_ATTACH_MAX);
+    const posted = file && ticket ? await postClipFile(bot, ticket, ix.user, file, limit).catch((error) => console.warn(`[tickety] Plik klipu: ${error.message}`)) : null;
+    // Plik tylko jako link: osoba wie, że warto wkleić w tickecie stały link do klipu.
+    const note = posted === 'link' ? '\nPlik jest w tickecie jako link, który bot odnawia, dopóki ticket jest otwarty. Jeśli możesz, wklej tam też stały link do klipu (np. YouTube, Medal).' : '';
     return `Zgłoszenie wysłane - ticket: <#${channel.id}>${note}`;
   });
 }
