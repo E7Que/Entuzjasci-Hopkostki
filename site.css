@@ -82,6 +82,57 @@
 @property --raised { syntax: '<color>'; inherits: true; initial-value: #11221f; }
 :root { transition: --bg 700ms var(--ease), --surface 700ms var(--ease), --raised 700ms var(--ease), --accent 700ms var(--ease), --accent-hover 700ms var(--ease), --on-accent 700ms var(--ease), --accent-2 700ms var(--ease), --tint 700ms var(--ease), --glow-1 1400ms var(--ease), --glow-2 1400ms var(--ease), --glow-3 1400ms var(--ease); }
 
+/* Styl zimowy strony głównej (panel: Ustawienia → Wygląd strony → Styl strony głównej; motion.js ustawia
+   html[data-style="winter"] tylko na stronie głównej). Kolory z zimowego banera i ikony serwera: granatowe tło,
+   lodowy błękit jako akcent, śnieżna biel tekstu; cząsteczki, poświaty i fale skanera biorą je same (var(--…)).
+   Kontrast sprawdzony: tekst 17,5:1, opisy 9,9:1, drobny tekst 7,2:1 na tle, napis na przycisku 10,2:1. */
+html[data-style="winter"] {
+  --bg: #060b1a;
+  --surface: #0c1630;
+  --raised: #132143;
+  --raised-hover: #1a2c56;
+  --text: #eaf3ff;
+  --muted: #a7b9dc;
+  --faint: #8c9dc4;
+  --field-border: #5c72a6;
+  --accent: #7cc8ff;
+  --accent-hover: #a8dcff;
+  --on-accent: #06122b;
+  --accent-2: #a3b5ff;
+  --glow-1: #3f7dff;
+  --glow-2: #1b3a8f;
+  --glow-3: #5fc4ff;
+  --tint: #08122b;
+  --snow: #f4fbff;
+  /* Karty z lodową krawędzią (jak tafle lodu na banerze), cienie w granacie. */
+  --panel-edge: rgb(168 220 255 / 0.1);
+  --shadow-sm: 0 1px 1px rgb(2 5 16 / 0.45), 0 2px 4px rgb(2 5 16 / 0.35);
+  --shadow: 0 1px 2px rgb(2 5 16 / 0.5), 0 4px 10px rgb(2 5 16 / 0.4), 0 14px 30px rgb(2 5 16 / 0.35);
+}
+/* Śnieg (snow.js): płótno nad treścią, pod paskiem nawigacji, bez łapania kliknięć. */
+.snow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 30; pointer-events: none; }
+/* Czapy śniegu na głównych przyciskach - jak śnieg na literach logo i banera. */
+html[data-style="winter"] .site-links .nav-join { position: relative; overflow: hidden; }
+html[data-style="winter"] .btn-primary::before,
+html[data-style="winter"] .site-links .nav-join::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 9px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 13px 7px at 50% 0, var(--snow) 96%, transparent) 0 0 / 26px 8px repeat-x,
+    radial-gradient(ellipse 8px 5px at 50% 0, var(--snow) 96%, transparent) 13px 0 / 18px 6px repeat-x;
+  filter: drop-shadow(0 1px 1px rgb(6 18 43 / 0.25));
+}
+html[data-style="winter"] .site-links .nav-join::before { height: 7px; background-size: 20px 6px, 14px 5px; }
+/* Tytuły z lekką lodową poświatą. */
+html[data-style="winter"] .hero h1,
+html[data-style="winter"] .end h2 { text-shadow: 0 0 28px rgb(124 200 255 / 0.28); }
+
 *, *::before, *::after { box-sizing: border-box; }
 
 html {

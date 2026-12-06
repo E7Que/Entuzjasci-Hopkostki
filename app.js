@@ -1,7 +1,7 @@
 'use strict';
 
 // Ikona z panel/public/icons.svg (Phosphor, zobacz skill „icons”); emoji w interfejsie panelu nie używamy.
-const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=8934f1a#${name}"></use></svg>`;
+const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=fe1bde1#${name}"></use></svg>`;
 
 // ---------- Stałe ----------
 const MINUTE = 60_000;
@@ -3575,7 +3575,11 @@ async function loadTickets() {
     const { tickets, panel } = await api('/tickets');
     state.ticketPanel = panel;
     const channelName = (id) => state.guild.channels.find((c) => c.id === id)?.name ?? id;
-    $('#ticket-panel-info').textContent = panel ? `Panel jest teraz na #${channelName(panel.channelId)} (wysłany ${relTime(panel.at)}). Ponowne wysłanie na ten sam kanał tylko go zaktualizuje.` : 'Panel nie został jeszcze wysłany.';
+    $('#ticket-panel-info').textContent = !panel
+      ? 'Panel nie został jeszcze wysłany.'
+      : panel.gone
+        ? `Wiadomość panelu na #${channelName(panel.channelId)} została usunięta - wyślij panel jeszcze raz.`
+        : `Panel jest teraz na #${channelName(panel.channelId)} (wysłany ${relTime(panel.at)}). Po każdym zapisie zmian bot sam go aktualizuje; ponowne wysłanie na ten sam kanał też go tylko zaktualizuje.`;
     if (!$('#ticket-panel-channel').value && panel) $('#ticket-panel-channel').value = panel.channelId;
     const rows = tickets
       .map(
