@@ -1,7 +1,7 @@
 'use strict';
 
 // Ikona z panel/public/icons.svg (Phosphor, zobacz skill „icons”); emoji w interfejsie panelu nie używamy.
-const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=354b27e#${name}"></use></svg>`;
+const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=570ec21#${name}"></use></svg>`;
 
 // ---------- Stałe ----------
 const MINUTE = 60_000;
@@ -3594,7 +3594,7 @@ async function loadTickets() {
     const rows = tickets
       .map(
         (t) => `<tr>
-          <td><strong>#${String(t.id).padStart(4, '0')}</strong></td>
+          <td><strong>${t.label ? esc(t.label) : `#${String(t.id).padStart(4, '0')}`}</strong>${t.label ? `<span class="note">#${String(t.id).padStart(4, '0')}</span>` : ''}</td>
           <td>${esc(t.userTag ?? t.userId)}<span class="note">${esc(t.userId)}</span></td>
           <td>${esc(t.type ?? '-')}${t.subject ? `<span class="note">${esc(t.subject.slice(0, 80))}</span>` : ''}</td>
           <td><span class="dot ${t.status === 'open' ? 'ok' : 'wait'}"></span>${t.status === 'open' ? 'otwarty' : 'zamknięty'}${t.claimedBy ? '<span class="note">przejęty</span>' : ''}</td>

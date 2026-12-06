@@ -557,9 +557,9 @@
       img.src = banner;
       img.dataset.site = banner;
     }
-    // Styl strony głównej (Ustawienia → Wygląd strony): „winter” - zimowe kolory (site.css), śnieg (snow.js) i czapy
-    // śniegu na przyciskach. Inne strony zostają w swoim wyglądzie. Kolory przechodzą płynnie (@property w site.css).
-    if (PAGE === 'home') {
+    // Styl strony głównej i Informacji (Ustawienia → Wygląd strony): „winter” - zimowe kolory (site.css), śnieg
+    // (snow.js) i czapy śniegu na przyciskach. Ranking, eventy i 404 zostają w swoim wyglądzie. Kolory przechodzą płynnie.
+    if (PAGE === 'home' || PAGE === 'info') {
       const style = look.homeStyle === 'winter' ? 'winter' : '';
       if ((root.dataset.style ?? '') !== style) {
         if (style) root.dataset.style = style;

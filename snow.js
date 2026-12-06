@@ -1,4 +1,4 @@
-/* Śnieg na stronie głównej w stylu zimowym (panel: Ustawienia → Wygląd strony → Styl strony głównej: Zimowy).
+/* Śnieg na stronie głównej i Informacjach w stylu zimowym (panel: Ustawienia → Wygląd strony → Styl: Zimowy).
    Płótno na cały ekran nad treścią, które nie łapie kliknięć: drobne płatki spadają powoli, lekko falują
    i znoszą je słaby wiatr. Działa tylko przy html[data-style="winter"] (ustawia to motion.js z ustawień panelu,
    a przy kolejnych wizytach skrypt w <head> strony). Przy ograniczonym ruchu (prefers-reduced-motion) śniegu nie ma. */
