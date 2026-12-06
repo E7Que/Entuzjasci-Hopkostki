@@ -262,7 +262,7 @@ export function createHandler(bot, { waitUntil = (promise) => promise } = {}) {
       // Wygląd stron (ikona i banery z panelu) - strony podmieniają nim domyślne pliki.
       if (request.method === 'GET' && route === '/public/site') {
         const site = (await bot.store.getConfig()).site ?? {};
-        const look = { icon: site.icon || '', banners: { home: site.bannerHome || '', ranking: site.bannerRanking || '', events: site.bannerEvents || '' } };
+        const look = { icon: site.icon || '', banners: { home: site.bannerHome || '', ranking: site.bannerRanking || '', events: site.bannerEvents || '' }, homeStyle: site.homeStyle === 'winter' ? 'winter' : 'default' };
         return json(look, 200, { ...cors, 'Cache-Control': 'public, max-age=60' });
       }
       // Strona główna: liczba osób i online (strona odświeża je na żywo) i awatary osób, które ostatnio dołączyły.

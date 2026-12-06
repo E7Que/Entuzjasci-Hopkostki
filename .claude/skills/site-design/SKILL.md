@@ -200,6 +200,14 @@ jumps when it resizes. Scroll-linked drift ignores height-only resizes for the s
   (under the hero button and in the invite) refresh every 30 s and count from the old number to the new one; a new
   face pops in on the right. Faces run oldest (left, underneath) to newest (right, on top).
 - FAQ answers open and close with a height animation (`Motion.accordion`), native behaviour under reduced motion.
+- Home page style (panel: Ustawienia → Wygląd strony → „Styl strony głównej”, `site.homeStyle`): `default`
+  or `winter`. Only the home page takes it: motion.js sets `html[data-style="winter"]` from `/public/site`, and
+  a head script in index.html applies the remembered style before the first paint. Winter = tokens from the
+  winter banner and icon (navy `#060b1a` page, ice blue `#7cc8ff` accent, periwinkle `#a3b5ff`, snow-white text;
+  contrast checked: text 17.5:1, faint 7.2:1, button label 10.2:1) in site.css, falling snow (snow.js, canvas
+  over content and under the nav, no snow with reduced motion), snow caps on primary buttons (like the snow on
+  the logo letters), a light ice glow on the hero and end titles. Particles, glows and Scanner follow the tokens
+  through `var(--…)`; after a live switch motion.js re-fires `rb:theme` once the color transition ends.
 - `motion.js` gives every public page the same motion: title words rise on load, section headings rise and
   sections slide up once, numbers count up (whole numbers, fixed width), the card under the cursor gets a light
   and tilts slightly, main buttons have a moving star border, a glare and a slight magnet pull, clicks spark.

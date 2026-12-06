@@ -557,6 +557,20 @@
       img.src = banner;
       img.dataset.site = banner;
     }
+    // Styl strony głównej (Ustawienia → Wygląd strony): „winter” - zimowe kolory (site.css), śnieg (snow.js) i czapy
+    // śniegu na przyciskach. Inne strony zostają w swoim wyglądzie. Kolory przechodzą płynnie (@property w site.css).
+    if (PAGE === 'home') {
+      const style = look.homeStyle === 'winter' ? 'winter' : '';
+      if ((root.dataset.style ?? '') !== style) {
+        if (style) root.dataset.style = style;
+        else delete root.dataset.style;
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', style ? '#060b1a' : '#171b23');
+        // Tła (cząsteczki, fale skanera) czytają kolory z getComputedStyle, a te przechodzą płynnie (do 1,4 s):
+        // drugie zdarzenie po przejściu daje im już kolory nowego stylu.
+        document.dispatchEvent(new Event('rb:theme'));
+        setTimeout(() => document.dispatchEvent(new Event('rb:theme')), 1500);
+      }
+    }
     document.dispatchEvent(new CustomEvent('site:look', { detail: look }));
   }
   try { applySite(JSON.parse(localStorage.getItem('site-look') || 'null')); } catch { /* bez pamięci przeglądarki */ }

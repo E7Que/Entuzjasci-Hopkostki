@@ -233,6 +233,13 @@ najlepiej `https://enho.pl/event`. Działa też dodany wcześniej adres strony r
 przez API. Po dopisaniu wystarczy kliknąć **„Sprawdź teraz”** w panelu (Eventy) - logowanie włącza się od razu,
 a sama strona wykrywa je najpóźniej po minucie. Do tego czasu działa `/polacz`.
 
+### Styl strony głównej
+
+W panelu (Ustawienia → Wygląd strony → **Styl strony głównej**) wybierasz styl strony głównej enho.pl:
+**Domyślny** (turkusowy) albo **Zimowy** (granat, lodowy błękit i biel jak na zimowym banerze, padający śnieg,
+czapy śniegu na przyciskach). Styl zmienia tylko stronę główną; do zimowego warto wgrać zimowy baner i ikonę.
+Przy ograniczonym ruchu w systemie śnieg nie pada (kolory zostają).
+
 ### Tickety
 
 W zakładce **Tickety** włączasz tickety, wybierasz kategorię, kanał logów i role obsługi, a potem wysyłasz
@@ -268,8 +275,11 @@ klikania „Przejmij”; autor ticketu, boty i kolejne osoby z obsługi go nie p
 **regulamin klipów** (wspólny dla eventów, edytowany w panelu) i akceptuje go, a w okienku wkleja **link do klipu**
 i, gdy event ma włączony przełącznik „Run od-do”, **run od i do** w procentach (0-100, początek mniejszy niż koniec).
 Bot sprawdza odpowiedzi (zły link albo run - wiadomość z błędem i „Popraw formularz”) i otwiera ticket „Event - nazwa”
-ze zgłoszeniem (run, link, akceptacja regulaminu), więc obsługa ogląda klip na prywatnym kanale. Po zmianach zapisz
-i kliknij „Wyślij panel”.
+ze zgłoszeniem (run, link, akceptacja regulaminu), więc obsługa ogląda klip na prywatnym kanale.
+
+Wysłana wiadomość z przyciskami **sama nadąża za ustawieniami**: po każdym zapisie zmian w ticketach bot ją
+aktualizuje (nowe przyciski, tytuł, opis), a cron co minutę sprawdza skrót jej treści i poprawia różnice. Ręcznie
+usuniętej wiadomości bot nie odtwarza - wtedy wystarczy znów kliknąć „Wyślij panel”.
 
 Zamknięty ticket **nie jest usuwany** - zostaje jako archiwum:
 - kanał przenosi się do **kategorii dla zamkniętych ticketów** (osobne pole w ustawieniach, puste = zostaje

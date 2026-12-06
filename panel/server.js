@@ -24,6 +24,7 @@ const STATIC_FILES = new Set([
   'site.css',
   'particles.js',
   'motion.js',
+  'snow.js',
   'rb.js',
   'rb-scanner.js',
   'rb-pillar.js',

@@ -19,7 +19,7 @@ async function setup() {
 test('Wygląd strony: wgrana ikona i osobne banery trafiają do /public/site', async () => {
   const s = await setup();
   const empty = await (await s.call('/public/site')).json();
-  assert.deepEqual(empty, { icon: '', banners: { home: '', ranking: '', events: '' } });
+  assert.deepEqual(empty, { icon: '', banners: { home: '', ranking: '', events: '' }, homeStyle: 'default' });
 
   const icon = await (await s.call('/site/image', { method: 'POST', body: { data: PNG } })).json();
   const banner = await (await s.call('/site/image', { method: 'POST', body: { data: PNG } })).json();
@@ -84,4 +84,17 @@ test('Strona główna: liczba osób i awatary ostatnio dołączonych (bez botów
   const none = await (await handle(new Request(`${BASE}/public/guild`))).json();
   assert.equal(none.memberCount, 1337);
   assert.deepEqual(none.newcomers, []);
+});
+
+test('Styl strony głównej: domyślny albo zimowy, inne wartości odrzucone; /public/site go podaje', async () => {
+  const s = await setup();
+  const { config } = await (await s.call('/config')).json();
+  assert.equal(config.site.homeStyle, 'default');
+  const put = (homeStyle) => s.call('/config', { method: 'PUT', body: { ...config, site: { ...config.site, homeStyle } } });
+  assert.equal((await put('winter')).status, 200);
+  assert.equal((await (await s.call('/public/site')).json()).homeStyle, 'winter');
+  await put('lato');
+  assert.equal((await (await s.call('/config')).json()).config.site.homeStyle, 'winter', 'nieznany styl nie zmienia ustawienia');
+  await put('default');
+  assert.equal((await (await s.call('/public/site')).json()).homeStyle, 'default');
 });

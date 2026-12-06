@@ -393,6 +393,7 @@ function cleanValue(path, input, current, def) {
   if (path === 'tickets.clipEvents') return cleanClipEvents(input, current);
   if (path === 'tickets.clipRules') return typeof input === 'string' ? input.trim().slice(0, 3800) : current;
   if (path === 'contests.list') return cleanContests(input, current);
+  if (path === 'site.homeStyle') return ['default', 'winter'].includes(input) ? input : current;
   // Ikona i banery stron: tylko obrazki wgrane w panelu (adres bota …/panel/public/asset/…), pusty = domyślny plik.
   if (path.startsWith('site.')) return input === '' || input === null ? '' : assetLink(input) || current;
   if (path.startsWith('panelAccess.roles.')) return Array.isArray(input) ? cleanRoleIds(input) : current;

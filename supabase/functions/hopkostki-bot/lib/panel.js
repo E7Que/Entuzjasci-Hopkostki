@@ -10,7 +10,7 @@ import { ensureSetup } from './cron.js';
 import { COMMANDS, COMMAND_META, fillCommandPermissions } from './commands.js';
 import { P, has, highestPosition, memberPermissions, permissionLabel } from './permissions.js';
 import { sendPanelMessage, editPanelMessage, deletePanelMessage } from './messages.js';
-import { sendTicketPanel, closeTicket } from './tickets.js';
+import { sendTicketPanel, syncTicketPanel, closeTicket } from './tickets.js';
 import { ensureIntentFlags, membersIntentOn, contentIntentOn } from './members.js';
 import { endGiveaway } from './community.js';
 import { PANEL_SECTIONS, PASSWORD_AUTH, SECTION_CONFIG_KEYS, allowedConfigInput, sectionAccess } from './access.js';
@@ -288,6 +288,10 @@ export async function handlePanel(bot, { method, path, query = {}, body = {}, au
       .catch((error) => console.warn(`[panel] Dziennik zmian: ${error.message}`));
     // Włączone powitania/autorole/tickety potrzebują intencji aplikacji - włączamy je od razu, nie czekając na crona.
     const intents = bot.discord ? await ensureIntentFlags(bot, config).catch((error) => ({ error: error.message })) : null;
+    // Zmienione tickety: wysłana wiadomość z przyciskami od razu dostaje nowe przyciski i opis (bez „Wyślij panel”).
+    if (JSON.stringify(before.tickets) !== JSON.stringify(config.tickets)) {
+      await syncTicketPanel(bot).catch((error) => console.warn(`[tickety] Aktualizacja panelu: ${error.message}`));
+    }
     return ok({ config, intents });
   }
 

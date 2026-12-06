@@ -64,25 +64,58 @@ export function ticketPanelMessage(tickets) {
   };
 }
 
+// Skrót treści wiadomości (FNV-1a) - po nim bot poznaje, że wysłana wiadomość nie pasuje już do ustawień.
+function payloadHash(payload) {
+  const text = JSON.stringify(payload);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(16);
+}
+
 // Wysyła panel na kanał albo aktualizuje poprzedni, jeśli to ten sam kanał.
 export async function sendTicketPanel(bot, channelId) {
   const { tickets } = await bot.store.getConfig();
   if (!tickets.enabled) throw new ActionError('Najpierw włącz tickety i zapisz ustawienia.');
   if (!/^\d{15,25}$/.test(String(channelId ?? ''))) throw new ActionError('Wybierz kanał.');
   const payload = ticketPanelMessage(tickets);
+  const hash = payloadHash(payload);
   const saved = await bot.store.getState('ticket_panel');
   if (saved?.channelId === channelId) {
     try {
       await bot.discord.patch(`/channels/${channelId}/messages/${saved.messageId}`, payload);
-      return { ...saved, updated: true };
+      const state = { channelId, messageId: saved.messageId, at: saved.at, hash };
+      await bot.store.setState('ticket_panel', state);
+      return { ...state, updated: true };
     } catch (error) {
       if (!isGone(error)) throw error;
     }
   }
   const message = await bot.discord.post(`/channels/${channelId}/messages`, payload);
-  const state = { channelId, messageId: message.id, at: Date.now() };
+  const state = { channelId, messageId: message.id, at: Date.now(), hash };
   await bot.store.setState('ticket_panel', state);
   return { ...state, updated: false };
+}
+
+// Wysłana wiadomość z przyciskami nadąża za ustawieniami: po zapisie w panelu i w cronie (co minutę) bot porównuje
+// skrót treści i, gdy się różni, poprawia wiadomość (np. nowy przycisk „Event - nazwa”). Wiadomość usunięta ręcznie
+// zostaje oznaczona (gone) - bez ponownych prób, aż ktoś wyśle panel jeszcze raz. Zwraca true, gdy poprawiła.
+export async function syncTicketPanel(bot) {
+  const saved = await bot.store.getState('ticket_panel');
+  if (!saved?.messageId || saved.gone || !bot.discord) return false;
+  const { tickets } = await bot.store.getConfig();
+  if (!tickets.enabled) return false;
+  const payload = ticketPanelMessage(tickets);
+  const hash = payloadHash(payload);
+  if (saved.hash === hash) return false;
+  try {
+    await bot.discord.patch(`/channels/${saved.channelId}/messages/${saved.messageId}`, payload);
+  } catch (error) {
+    if (!isGone(error)) throw error;
+    await bot.store.setState('ticket_panel', { ...saved, gone: true });
+    return false;
+  }
+  await bot.store.setState('ticket_panel', { ...saved, hash, syncedAt: Date.now() });
+  return true;
 }
 
 // ---------- Eventy z klipami (przycisk „Event - nazwa” → regulamin klipów → okienko → ticket) ----------

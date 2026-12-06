@@ -6,6 +6,8 @@
   <script>
     // Stare linki do panelu (był pod tym adresem): #sekcja albo #login=… z komendy /login idą na /panel z tym samym #.
     if (location.hash.length > 1) location.replace('panel' + location.search + location.hash);
+    // Styl z ustawień (np. zimowy) od pierwszej klatki, z ostatniego wyglądu zapamiętanego przez motion.js.
+    try { if (JSON.parse(localStorage.getItem('site-look') || 'null')?.homeStyle === 'winter') document.documentElement.dataset.style = 'winter'; } catch { /* bez pamięci przeglądarki */ }
   </script>
   <title>Entuzjaści Hopkostki, serwer na Discordzie</title>
   <meta name="description" content="Polski serwer o Geometry Dash na Discordzie. Za aktywność dostajesz XP i kolejne poziomy. Ranking tygodnia co tydzień startuje od zera, a w eventach są nagrody.">
@@ -593,5 +595,6 @@
   <script src="particles.js?v=dev" defer></script>
   <script src="rb.js?v=dev" defer></script>
   <script src="rb-scanner.js?v=dev" defer></script>
+  <script src="snow.js?v=dev" defer></script>
 </body>
 </html>

@@ -20,6 +20,7 @@ import { pruneBannerAssets } from './serverInfo.js';
 import { voiceXpTick, highlightsTick, firstPlaceTick, levelProfilesTick, levelAccentTick, xpEventsTick, winnersArchiveTick } from './levels.js';
 import { healthTick } from './health.js';
 import { statsTick } from './stats.js';
+import { syncTicketPanel } from './tickets.js';
 
 const SETUP_EVERY_MS = 10 * 60_000;
 const PAGES_PER_CHANNEL = 5;
@@ -166,6 +167,7 @@ export async function runCron(bot, { force = false } = {}) {
     report.levelHighlights = await step('levelHighlights', () => highlightsTick(bot));
     report.xpEvents = await step('xpEvents', () => xpEventsTick(bot));
     report.contests = await step('contests', () => contestsTick(bot));
+    report.ticketPanel = await step('ticketPanel', () => syncTicketPanel(bot));
     report.firstPlace = await step('firstPlace', () => firstPlaceTick(bot));
     report.levelProfiles = await step('levelProfiles', () => levelProfilesTick(bot));
     report.levelAccents = await step('levelAccents', () => levelAccentTick(bot));

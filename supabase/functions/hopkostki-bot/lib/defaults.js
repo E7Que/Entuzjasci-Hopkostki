@@ -323,6 +323,8 @@ export const DEFAULT_CONFIG = {
     bannerHome: '',
     bannerRanking: '',
     bannerEvents: '',
+    // Styl strony głównej: „default” (turkusowy, kolory banera) albo „winter” (zimowy: granat, lód, śnieg).
+    homeStyle: 'default',
   },
 
   contests: {

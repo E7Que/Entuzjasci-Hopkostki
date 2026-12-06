@@ -4,7 +4,7 @@ import { createTestStore } from './support/db.js';
 import { fakeDiscord, makeBot, GUILD, snowflake } from './support/discord.js';
 import { handleInteraction } from '../supabase/functions/hopkostki-bot/lib/interactions.js';
 import { createHandler } from '../supabase/functions/hopkostki-bot/lib/app.js';
-import { onMessageTicketClaim, ticketPanelMessage } from '../supabase/functions/hopkostki-bot/lib/tickets.js';
+import { onMessageTicketClaim, syncTicketPanel, ticketPanelMessage } from '../supabase/functions/hopkostki-bot/lib/tickets.js';
 import { P } from '../supabase/functions/hopkostki-bot/lib/permissions.js';
 
 const SUPPORT = '100000000000000080';
@@ -57,6 +57,46 @@ test('panel ticketów: wysyłka na kanał, ponowna wysyłka aktualizuje tę sam�
   assert.equal((await call({ channelId: PANEL_CHANNEL })).status, 200);
   assert.equal(s.discord.state.channels.get(PANEL_CHANNEL).length, 1, 'bez duplikatu');
   assert.equal(s.discord.state.editedMessages.at(-1).id, panel.id);
+});
+
+test('wysłany panel ticketów sam nadąża za ustawieniami: po zapisie w panelu i w cronie, usunięta wiadomość bez ponownych prób', async () => {
+  const s = await setup();
+  const handle = createHandler(s.bot);
+  const api = (path, method, body) => handle(new Request(`https://x.supabase.co/functions/v1/hopkostki-bot/panel${path}`, { method, headers: { 'x-panel-password': 'tajne', 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }));
+  assert.equal((await api('/tickets/panel', 'POST', { channelId: PANEL_CHANNEL })).status, 200);
+  const panel = s.discord.state.channels.get(PANEL_CHANNEL)[0];
+  assert.equal(await syncTicketPanel(s.bot), false, 'świeżo wysłany - nic do poprawy');
+
+  // Zapis z nowym eventem z klipami: wiadomość od razu dostaje przycisk „Event - Test” (bez „Wyślij panel”).
+  const { config } = await (await api('/config', 'GET')).json();
+  const before = s.discord.state.editedMessages.length;
+  assert.equal((await api('/config', 'PUT', { ...config, tickets: { ...config.tickets, clipEvents: [{ name: 'Test', run: true }] } })).status, 200);
+  const edited = s.discord.state.editedMessages.slice(before);
+  assert.equal(edited.length, 1);
+  assert.equal(edited[0].id, panel.id);
+  assert.deepEqual(edited[0].body.components.at(-1).components.map((b) => b.label), ['Event - Test']);
+  // Zapis bez zmian w ticketach i kolejny cron - bez edycji.
+  await api('/config', 'PUT', { ...config, tickets: { ...config.tickets, clipEvents: [{ name: 'Test', run: true }] } });
+  assert.equal(await syncTicketPanel(s.bot), false);
+  assert.equal(s.discord.state.editedMessages.length, before + 1);
+
+  // Zmiana, która ominęła panel (np. sprzed tej funkcji): cron ją dogania.
+  await s.store.updateConfig({ tickets: { panel: { title: 'Nowy tytuł' } } });
+  assert.equal(await syncTicketPanel(s.bot), true);
+  assert.equal(s.discord.state.editedMessages.at(-1).body.embeds[0].title, 'Nowy tytuł');
+
+  // Usunięta ręcznie wiadomość (Discord: 404): oznaczona, bez kolejnych prób.
+  const { DiscordError } = await import('../supabase/functions/hopkostki-bot/lib/rest.js');
+  let tries = 0;
+  s.bot.discord.patch = async () => {
+    tries += 1;
+    throw new DiscordError(404, { message: 'Unknown Message', code: 10008 });
+  };
+  await s.store.updateConfig({ tickets: { panel: { title: 'Jeszcze inny' } } });
+  assert.equal(await syncTicketPanel(s.bot), false);
+  assert.equal((await s.store.getState('ticket_panel')).gone, true);
+  assert.equal(await syncTicketPanel(s.bot), false);
+  assert.equal(tries, 1, 'bez ponownych prób');
 });
 
 test('otwarcie ticketu: okienko z pytaniem, prywatny kanał, powitanie z przyciskami, limit otwartych', async () => {
