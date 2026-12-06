@@ -1,7 +1,7 @@
 'use strict';
 
 // Ikona z panel/public/icons.svg (Phosphor, zobacz skill „icons”); emoji w interfejsie panelu nie używamy.
-const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=af5ce0d#${name}"></use></svg>`;
+const uiIcon = (name) => `<svg class="i" aria-hidden="true"><use href="icons.svg?v=c7c682f#${name}"></use></svg>`;
 
 // ---------- Stałe ----------
 const MINUTE = 60_000;
