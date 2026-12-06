@@ -283,6 +283,17 @@ function cleanTicketTypes(list, fallback) {
   return out.length ? out : fallback;
 }
 
+// Eventy z klipami (przyciski „Event - nazwa” na wiadomości ticketów): nazwa do 60 znaków (napis przycisku ma
+// limit 80), bez powtórek, najwyżej 10 (dwa rzędy przycisków pod rodzajami ticketów).
+function cleanClipEvents(list, fallback) {
+  if (!Array.isArray(list)) return fallback;
+  const seen = new Set();
+  return list
+    .map((e) => ({ name: String(e?.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 60), run: e?.run !== false }))
+    .filter((e) => e.name && !seen.has(e.name.toLowerCase()) && seen.add(e.name.toLowerCase()))
+    .slice(0, 10);
+}
+
 // Poziomy: listy (nagrody, boostery), wybory z listy i liczby z własnymi zakresami. undefined = zwykłe reguły.
 const intIn = (input, current, min, max) => {
   const n = Math.floor(Number(input));
@@ -379,6 +390,8 @@ function cleanValue(path, input, current, def) {
     return Number.isFinite(n) ? Math.min(1440, Math.max(30, n)) : current;
   }
   if (path === 'tickets.types') return cleanTicketTypes(input, current);
+  if (path === 'tickets.clipEvents') return cleanClipEvents(input, current);
+  if (path === 'tickets.clipRules') return typeof input === 'string' ? input.trim().slice(0, 3800) : current;
   if (path === 'contests.list') return cleanContests(input, current);
   // Ikona i banery stron: tylko obrazki wgrane w panelu (adres bota …/panel/public/asset/…), pusty = domyślny plik.
   if (path.startsWith('site.')) return input === '' || input === null ? '' : assetLink(input) || current;

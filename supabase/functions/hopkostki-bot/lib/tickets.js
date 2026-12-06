@@ -48,6 +48,9 @@ export function ticketPanelMessage(tickets) {
   });
   const rows = [];
   for (let i = 0; i < buttons.length; i += 5) rows.push({ type: 1, components: buttons.slice(i, i + 5) });
+  // Eventy z klipami - osobne rzędy pod rodzajami ticketów (Discord: do 5 rzędów po 5 przycisków).
+  const events = (tickets.clipEvents ?? []).map((e, i) => ({ type: 2, style: 1, label: clipLabel(e).slice(0, 80), custom_id: `tk|ev|${i}` }));
+  for (let i = 0; i < events.length && rows.length < 5; i += 5) rows.push({ type: 1, components: events.slice(i, i + 5) });
   return {
     embeds: [
       {
@@ -80,6 +83,127 @@ export async function sendTicketPanel(bot, channelId) {
   const state = { channelId, messageId: message.id, at: Date.now() };
   await bot.store.setState('ticket_panel', state);
   return { ...state, updated: false };
+}
+
+// ---------- Eventy z klipami (przycisk „Event - nazwa” → regulamin klipów → okienko → ticket) ----------
+
+export const clipLabel = (e) => `Event - ${e.name}`;
+const CLIP_WELCOME = 'Dzięki za zgłoszenie, {uzytkownik}! Obsługa obejrzy klip i odpisze w tym kanale.';
+const RUN_PART = /^\s*(\d{1,3})\s*%?\s*$/;
+// Pola okienka: etykieta → id w okienku (te same etykiety są w wiadomości z błędem, skąd wracają do pól).
+const CLIP_INPUTS = [
+  { id: 'from', label: 'Run - od (%)', placeholder: 'np. 0', max: 4, run: true },
+  { id: 'to', label: 'Run - do (%)', placeholder: 'np. 100', max: 4, run: true },
+  { id: 'clip', label: 'Link do klipu', placeholder: 'np. https://youtu.be/… albo https://medal.tv/…', max: 400 },
+];
+const clipInputs = (e) => CLIP_INPUTS.filter((f) => !f.run || e.run);
+
+function clipForm(e, index, prefill = {}) {
+  return {
+    custom_id: `tkm|ev|${index}`,
+    title: clipLabel(e).slice(0, 45),
+    components: clipInputs(e).map((f) => ({
+      type: 1,
+      components: [
+        { type: 4, custom_id: f.id, style: 1, label: f.label, placeholder: f.placeholder, min_length: 1, max_length: f.max, required: true, ...(prefill[f.id] ? { value: prefill[f.id].slice(0, f.max) } : {}) },
+      ],
+    })),
+  };
+}
+
+// Sprawdza zgłoszenie: run w procentach (0-100, początek mniejszy niż koniec) i link do klipu (http/https; bez
+// „https://” bot go dopisze). Zwraca { problem } albo { answers } - odpowiedzi do ticketu.
+export function checkClipAnswers(e, values) {
+  const answers = [];
+  if (e.run) {
+    const from = RUN_PART.exec(values.from ?? '');
+    const to = RUN_PART.exec(values.to ?? '');
+    const a = from ? Number(from[1]) : NaN;
+    const b = to ? Number(to[1]) : NaN;
+    if (!(a >= 0 && a <= 100 && b >= 0 && b <= 100)) return { problem: 'Run podaj w procentach od 0 do 100, np. od 30 do 100.' };
+    if (a >= b) return { problem: 'Początek runu musi być mniejszy niż koniec, np. od 30 do 100.' };
+    answers.push({ label: 'Run', value: `${a}% - ${b}%` });
+  }
+  let text = String(values.clip ?? '').trim();
+  if (/^[\w-]+(\.[\w-]+)+\//.test(text)) text = `https://${text}`;
+  let url = null;
+  try {
+    url = new URL(text);
+  } catch {
+    url = null;
+  }
+  if (!url || !['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.') || /\s/.test(text)) {
+    return { problem: 'Wklej pełny link do klipu, np. https://youtu.be/abc123.' };
+  }
+  answers.push({ label: 'Link do klipu', value: url.href });
+  return { answers };
+}
+
+// Wpisane odpowiedzi do wiadomości z błędem (pola „etykieta: wartość”; puste = „-”) i z powrotem do okienka.
+const clipFields = (e, values) => clipInputs(e).map((f) => ({ name: f.label, value: (values[f.id] || '-').slice(0, 1024) }));
+function clipPrefill(ix) {
+  const fields = ix.raw.message?.embeds?.[0]?.fields ?? [];
+  const out = {};
+  for (const f of CLIP_INPUTS) {
+    const value = fields.find((x) => x.name === f.label)?.value;
+    if (value && value !== '-') out[f.id] = String(value);
+  }
+  return out;
+}
+
+function modalValues(ix) {
+  const values = {};
+  for (const row of ix.raw.data?.components ?? []) {
+    for (const input of row.components ?? []) values[input.custom_id] = String(input.value ?? '').trim();
+  }
+  return values;
+}
+
+async function clipEventInteraction(ix, bot, tickets, { kind, action, arg, work }) {
+  if (!tickets.enabled) return fail('Tickety są teraz wyłączone.');
+  const e = (tickets.clipEvents ?? [])[Number(arg)];
+  if (!e) return fail('Ten przycisk jest już nieaktualny.');
+  if (action === 'evno') {
+    return { response: { type: 7, data: { content: '', embeds: [errorEmbed('Bez akceptacji regulaminu klipów nie przyjmiemy zgłoszenia. Gdy zmienisz zdanie, kliknij przycisk eventu jeszcze raz.')], components: [] } } };
+  }
+  // Najpierw regulamin klipów (wspólny dla eventów, z zakładki Tickety w panelu); okienko dopiero po akceptacji.
+  if (kind === 'tk' && action === 'ev' && tickets.clipRules) {
+    return {
+      response: {
+        type: 4,
+        data: {
+          flags: EPHEMERAL,
+          embeds: [{ color: colorInt(tickets.panel.color), title: `Regulamin klipów - ${clipLabel(e)}`.slice(0, 256), description: tickets.clipRules.slice(0, 4000), footer: { text: 'Przeczytaj regulamin i zaakceptuj go, żeby wysłać klip.' } }],
+          components: [
+            {
+              type: 1,
+              components: [
+                { type: 2, style: 3, label: 'Akceptuję regulamin', custom_id: `tk|evok|${arg}` },
+                { type: 2, style: 2, label: 'Nie akceptuję', custom_id: `tk|evno|${arg}` },
+              ],
+            },
+          ],
+        },
+      },
+    };
+  }
+  if (kind === 'tk') return { response: { type: 9, data: clipForm(e, arg, action === 'evfix' ? clipPrefill(ix) : {}) } };
+  // Wysłane okienko. Otwarte z wiadomości widocznej tylko dla tej osoby (regulamin, błąd) - aktualizujemy ją.
+  const values = modalValues(ix);
+  const fromEphemeral = (Number(ix.raw.message?.flags ?? 0) & EPHEMERAL) !== 0;
+  return work(fromEphemeral ? 6 : 5, async () => {
+    const { problem, answers } = checkClipAnswers(e, values);
+    if (problem) {
+      await ix.edit({
+        content: '',
+        embeds: [{ ...errorEmbed(`${problem}\nKliknij **Popraw formularz** - wpisane odpowiedzi wrócą do pól.`), fields: clipFields(e, values) }],
+        components: [{ type: 1, components: [{ type: 2, style: 1, label: 'Popraw formularz', custom_id: `tk|evfix|${arg}` }] }],
+      });
+      return null;
+    }
+    const { channel } = await createTicket(bot, { guildId: ix.guildId, user: ix.user, type: { label: clipLabel(e), welcome: CLIP_WELCOME }, answers, rulesAccepted: Boolean(tickets.clipRules) });
+    return `Zgłoszenie wysłane - ticket: <#${channel.id}>`;
+  });
 }
 
 // ---------- Formularz (okienko Discorda przed otwarciem ticketu) ----------
@@ -504,6 +628,9 @@ export async function handleTicketInteraction(ix, bot) {
       }
     },
   });
+
+  // Eventy z klipami: ev (przycisk i wysłane okienko), evok - „Akceptuję regulamin”, evno - odmowa, evfix - poprawa.
+  if (['ev', 'evok', 'evno', 'evfix'].includes(action)) return clipEventInteraction(ix, bot, tickets, { kind, action, arg, work });
 
   // open: przycisk w panelu ticketów (i wysłany formularz), accept: „Akceptuję regulamin”, decline: odmowa,
   // retry: „Popraw formularz” pod błędem w odpowiedziach.

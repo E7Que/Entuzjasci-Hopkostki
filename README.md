@@ -263,6 +263,14 @@ dopisz do listy.
 Ticket przejmuje też sama **pierwsza odpowiedź kogoś z obsługi** (role „Obsługa” albo właściciel serwera) - bez
 klikania „Przejmij”; autor ticketu, boty i kolejne osoby z obsługi go nie przejmują. Można to wyłączyć w panelu (Tickety).
 
+**Eventy z klipami** (Tickety → „Eventy z klipami”): na tej samej wiadomości co tickety bot dodaje przyciski
+**„Event - nazwa”** (np. Event - Poziomy; nazwę wpisujesz w panelu, do 10 eventów). Po kliknięciu osoba czyta
+**regulamin klipów** (wspólny dla eventów, edytowany w panelu) i akceptuje go, a w okienku wkleja **link do klipu**
+i, gdy event ma włączony przełącznik „Run od-do”, **run od i do** w procentach (0-100, początek mniejszy niż koniec).
+Bot sprawdza odpowiedzi (zły link albo run - wiadomość z błędem i „Popraw formularz”) i otwiera ticket „Event - nazwa”
+ze zgłoszeniem (run, link, akceptacja regulaminu), więc obsługa ogląda klip na prywatnym kanale. Po zmianach zapisz
+i kliknij „Wyślij panel”.
+
 Zamknięty ticket **nie jest usuwany** - zostaje jako archiwum:
 - kanał przenosi się do **kategorii dla zamkniętych ticketów** (osobne pole w ustawieniach, puste = zostaje
   w tej samej kategorii);

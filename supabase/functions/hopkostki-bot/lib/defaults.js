@@ -96,6 +96,13 @@ export const DEFAULT_CONFIG = {
     // Pierwsza wiadomość kogoś z obsługi w nieprzejętym tickecie przejmuje go (jak przycisk „Przejmij”).
     autoClaim: true,
     welcome: 'Cześć {uzytkownik}! Opisz dokładnie swoją sprawę - ktoś z obsługi zaraz odpowie.',
+    // Eventy z klipami: na tej samej wiadomości przyciski „Event - nazwa” (np. Event - Poziomy). Osoba czyta
+    // i akceptuje regulamin klipów, wkleja link do klipu (i run od-do, gdy event go wymaga), a bot otwiera
+    // ticket ze zgłoszeniem dla obsługi. name - napis po „Event - ”, run - pola „Run od” i „Run do” (procenty).
+    clipEvents: [],
+    // Regulamin klipów - wspólny dla wszystkich eventów, pokazywany przed formularzem (puste = bez ekranu regulaminu).
+    clipRules:
+      '**1.** Klip musi pokazywać cały run od początku do końca, bez cięć i przyspieszania.\n**2.** Na nagraniu ma być widać procenty postępu poziomu.\n**3.** Link musi działać i być dostępny dla obsługi (np. YouTube, Medal, Streamable, Google Drive).\n**4.** Zakazane są cheaty i modyfikacje ułatwiające grę (np. noclip, speedhack).\n**5.** Klip musi być nagrany w czasie eventu.\n**6.** Obsługa może poprosić o dodatkowe nagranie albo odrzucić zgłoszenie, które łamie regulamin.',
     panel: {
       title: 'Pomoc i zgłoszenia',
       description:
