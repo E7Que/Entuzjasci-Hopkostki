@@ -256,7 +256,7 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
     [18, 'Link do klipu', 4, 'clip', false],
     [18, 'Plik z klipem', 19, 'file', false],
   ], 'jeden run (od - do), bez %; link albo wgrany plik');
-  assert.equal(modal.response.data.components[2].description, 'Wideo (np. MP4) do 10 MB. Cięższy klip wrzuć np. na YouTube albo Medal i wklej link.', 'limit pod polem pliku');
+  assert.equal(modal.response.data.components[2].description, 'Do 10 MB trafi do ticketu jako plik. Większy dostanie obsługa jako link, który wygasa.', 'limit bota pod polem pliku');
   const plain = await run(s.bot, click('tk|evok|1'));
   assert.deepEqual(plain.response.data.components.map((c) => c.component.custom_id), ['clip', 'file'], 'bez runu - link albo plik');
 
@@ -325,15 +325,14 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
   assert.equal(upload.files[0].type, 'video/mp4');
   assert.equal(upload.files[0].content.byteLength, 3);
 
-  // Plik ponad limit (10 MB bez boostów): odrzucony w okienku z prośbą o link, ticket nie powstaje.
+  // Plik większy niż limit bota (10 MB bez boostów): ticket powstaje, obsługa dostaje tymczasowy link, a osoba
+  // podpowiedź, żeby wkleić stały link do klipu.
   const big = { '900000000000000003': { ...mp4['900000000000000002'], id: '900000000000000003', size: 80 * 1048576, url: 'https://cdn.discordapp.com/ephemeral-attachments/1/2/duzy.mp4' } };
-  const channelsBefore = s.discord.state.createdChannels.length;
   await run(s.bot, click('tkm|ev|1', { user: 'duzy', type: 5, message: { id: 'p', flags: 0 }, components: values('', '', ['900000000000000003']).slice(1), resolved: { attachments: big } }));
-  const tooBig = s.discord.state.webhook.at(-1).body.embeds[0].description;
-  assert.match(tooBig, /Plik ma 80,0 MB, a limit to 10 MB\. Wrzuć klip np\. na YouTube albo Medal i wklej link\./);
-  assert.doesNotMatch(tooBig, /wgrać jeszcze raz/);
-  assert.equal(s.discord.state.createdChannels.length, channelsBefore);
-  assert.equal(fetched.length, 1, 'dużego pliku bot nie pobiera');
+  assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /Zgłoszenie wysłane - ticket: <#\w+>\nPlik \(80,0 MB\) jest w tickecie tylko jako tymczasowy link - jeśli możesz, wklej tam też link do klipu \(np\. YouTube, Medal\)\./);
+  const bigMessage = s.discord.state.channels.get(s.discord.state.createdChannels.at(-1).id).at(-1);
+  assert.match(bigMessage.content, /\(80,0 MB\)\nPlik jest większy niż limit bota \(10 MB\), więc w tickecie jest tylko link\. Link jest tymczasowy - pobierz plik od razu: https:\/\/cdn\.discordapp\.com\/ephemeral-attachments\/1\/2\/duzy\.mp4$/);
+  assert.equal(fetched.length, 1, 'pliku ponad limit bot nie pobiera');
 
   // Przeniesienie się nie udało (np. Discord odrzucił plik): w tickecie link do szybkiego pobrania.
   s.bot.fetch = async () => new Response('', { status: 500 });

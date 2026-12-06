@@ -134,9 +134,9 @@ const clipInputs = (e) => CLIP_INPUTS.filter((f) => !f.run || e.run);
 const CLIP_FILE_LABEL = 'Plik z klipem';
 const MB = 1048576;
 const megabytes = (bytes) => `${(Number(bytes) / MB).toFixed(1).replace('.', ',')} MB`;
-// Limit wgranego klipu: tyle, ile bot może wysłać na kanał serwera (10 MB, z boostami poziomu 2 i 3 więcej),
-// ale najwyżej 25 MB - bot pobiera plik i wysyła go do ticketu, a większy zjadłby pamięć funkcji. 10 MB to też
-// limit wysyłania plików dla kont bez Nitro.
+// Limit przenoszenia klipu do ticketu: tyle, ile bot może wysłać na kanał serwera (10 MB, z boostami poziomu 2 i 3
+// więcej), ale najwyżej 25 MB - bot pobiera plik i wysyła go ponownie, a większy zjadłby pamięć funkcji. Większy plik
+// też jest przyjmowany, ale obsługa dostaje tylko tymczasowy link do niego. 10 MB to też limit kont bez Nitro.
 const TIER_UPLOAD_MB = [10, 10, 50, 100];
 async function clipFileLimit(bot) {
   const tier = await getGuildContext(bot).then((g) => g.guild.premiumTier ?? 0, () => 0);
@@ -167,7 +167,7 @@ function clipForm(e, index, prefill = {}, fileLimit = 10 * MB) {
       {
         type: 18,
         label: CLIP_FILE_LABEL,
-        description: `Wideo (np. MP4) do ${Math.round(fileLimit / MB)} MB. Cięższy klip wrzuć np. na YouTube albo Medal i wklej link.`.slice(0, 100),
+        description: `Do ${Math.round(fileLimit / MB)} MB trafi do ticketu jako plik. Większy dostanie obsługa jako link, który wygasa.`.slice(0, 100),
         component: { type: 19, custom_id: 'file', min_values: 0, max_values: 1, required: false },
       },
     ],
@@ -177,7 +177,7 @@ function clipForm(e, index, prefill = {}, fileLimit = 10 * MB) {
 // Sprawdza zgłoszenie: run „od - do” w jednym polu (liczby 0-100, początek mniejszy niż koniec, % niepotrzebny)
 // i link do klipu (http/https; bez „https://” bot go dopisze). Zwraca { problem } albo { answers } do ticketu.
 // Okienka sprzed zmiany miały osobne pola „od” i „do” - też przechodzą.
-export function checkClipAnswers(e, values, attachments = {}, { fileLimit = 10 * MB } = {}) {
+export function checkClipAnswers(e, values, attachments = {}) {
   const answers = [];
   if (e.run) {
     const text = values.run ?? (values.from || values.to ? `${values.from ?? ''}-${values.to ?? ''}` : '');
@@ -194,9 +194,6 @@ export function checkClipAnswers(e, values, attachments = {}, { fileLimit = 10 *
   if (fileId && !file) return { problem: 'Nie udało się odczytać wgranego pliku - wgraj go jeszcze raz.' };
   if (file && !(/^(video|image)\//.test(file.content_type ?? '') || /\.(mp4|mov|webm|mkv|avi|gif)$/i.test(file.filename ?? ''))) {
     return { problem: 'Wgraj plik wideo (np. MP4) albo wklej link do klipu.' };
-  }
-  if (file && Number(file.size) > fileLimit) {
-    return { problem: `Plik ma ${megabytes(file.size)}, a limit to ${Math.round(fileLimit / MB)} MB. Wrzuć klip np. na YouTube albo Medal i wklej link.`, tooBig: true };
   }
   let text = String(values.clip ?? '').trim();
   if (text) {
@@ -218,21 +215,26 @@ export function checkClipAnswers(e, values, attachments = {}, { fileLimit = 10 *
   return { answers, file };
 }
 
-// Wgrany plik trafia do ticketu jako załącznik (link z okienka Discorda jest tymczasowy). Gdy się nie uda (np.
-// Discord odrzuci plik), w tickecie zostaje link z prośbą, żeby obsługa pobrała plik od razu.
-async function moveClipFile(bot, channelId, user, file) {
+// Wgrany plik trafia do ticketu jako załącznik (link z okienka Discorda jest tymczasowy). Plik ponad limit bota
+// (fileLimit) albo nieudane przeniesienie: w tickecie zostaje link z prośbą, żeby obsługa pobrała plik od razu.
+// Zwraca true, gdy plik jest w tickecie jako załącznik.
+async function moveClipFile(bot, channelId, user, file, fileLimit) {
   const head = `🎬 Klip od <@${user.id}>: **${escapeMarkdown(file.filename)}** (${megabytes(file.size)})`;
-  try {
-    const res = await (bot.fetch ?? fetch)(file.url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const content = await res.arrayBuffer();
-    await bot.discord.post(`/channels/${channelId}/messages`, { content: head, allowed_mentions: { parse: [] } }, { files: [{ name: file.filename, content, type: file.content_type || 'application/octet-stream' }] });
-    return true;
-  } catch (error) {
-    console.warn(`[tickety] Plik klipu: ${error.message}`);
+  let why = `Plik jest większy niż limit bota (${Math.round(fileLimit / MB)} MB), więc w tickecie jest tylko link.`;
+  if (Number(file.size) <= fileLimit) {
+    try {
+      const res = await (bot.fetch ?? fetch)(file.url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const content = await res.arrayBuffer();
+      await bot.discord.post(`/channels/${channelId}/messages`, { content: head, allowed_mentions: { parse: [] } }, { files: [{ name: file.filename, content, type: file.content_type || 'application/octet-stream' }] });
+      return true;
+    } catch (error) {
+      console.warn(`[tickety] Plik klipu: ${error.message}`);
+      why = 'Bot nie mógł przenieść pliku do ticketu.';
+    }
   }
   await bot.discord.post(`/channels/${channelId}/messages`, {
-    content: `${head}\nBot nie mógł przenieść pliku do ticketu. Link jest tymczasowy - pobierz plik od razu: ${file.url}`,
+    content: `${head}\n${why} Link jest tymczasowy - pobierz plik od razu: ${file.url}`,
     allowed_mentions: { parse: [] },
   });
   return false;
@@ -293,9 +295,9 @@ async function clipEventInteraction(ix, bot, tickets, { kind, action, arg, work 
   const values = modalValues(ix);
   const fromEphemeral = (Number(ix.raw.message?.flags ?? 0) & EPHEMERAL) !== 0;
   return work(fromEphemeral ? 6 : 5, async () => {
-    const { problem, tooBig, answers, file } = checkClipAnswers(e, values, ix.raw.data?.resolved?.attachments ?? {}, { fileLimit: await clipFileLimit(bot) });
+    const { problem, answers, file } = checkClipAnswers(e, values, ix.raw.data?.resolved?.attachments ?? {});
     if (problem) {
-      const again = Array.isArray(values.file) && values.file.length && !tooBig ? ' Plik trzeba wgrać jeszcze raz.' : '';
+      const again = Array.isArray(values.file) && values.file.length ? ' Plik trzeba wgrać jeszcze raz.' : '';
       await ix.edit({
         content: '',
         embeds: [{ ...errorEmbed(`${problem}\nKliknij **Popraw formularz** - wpisane odpowiedzi wrócą do pól.${again}`), fields: clipFields(e, values) }],
@@ -304,8 +306,10 @@ async function clipEventInteraction(ix, bot, tickets, { kind, action, arg, work 
       return null;
     }
     const { channel } = await createTicket(bot, { guildId: ix.guildId, user: ix.user, type: { label: clipLabel(e), welcome: CLIP_WELCOME }, answers, rulesAccepted: Boolean(tickets.clipRules) });
-    if (file) await moveClipFile(bot, channel.id, ix.user, file).catch((error) => console.warn(`[tickety] Plik klipu: ${error.message}`));
-    return `Zgłoszenie wysłane - ticket: <#${channel.id}>`;
+    const moved = file ? await moveClipFile(bot, channel.id, ix.user, file, await clipFileLimit(bot)).catch((error) => console.warn(`[tickety] Plik klipu: ${error.message}`)) : true;
+    // Plik tylko jako tymczasowy link: osoba wie, że warto wkleić w tickecie stały link do klipu.
+    const note = moved === false ? `\nPlik (${megabytes(file.size)}) jest w tickecie tylko jako tymczasowy link - jeśli możesz, wklej tam też link do klipu (np. YouTube, Medal).` : '';
+    return `Zgłoszenie wysłane - ticket: <#${channel.id}>${note}`;
   });
 }
 
