@@ -124,30 +124,60 @@ export const clipLabel = (e) => `Event - ${e.name}`;
 const CLIP_WELCOME = 'Dzięki za zgłoszenie, {uzytkownik}! Obsługa obejrzy klip i odpisze w tym kanale.';
 // Run w jednym polu: „30-100”, „30 - 100”, „30%-100%”, „30 do 100” (znak % niepotrzebny).
 const RUN = /^\s*(\d{1,3})\s*%?\s*(?:-|–|—|do|to|\/)\s*(\d{1,3})\s*%?\s*$/i;
-// Pola okienka: etykieta → id w okienku (te same etykiety są w wiadomości z błędem, skąd wracają do pól).
+// Pola tekstowe okienka: etykieta → id w okienku (te same etykiety są w wiadomości z błędem, skąd wracają do pól).
+// Link do klipu nie jest wymagany, bo zamiast niego można wgrać plik (pole „Plik z klipem”) - jedno z dwóch trzeba.
 const CLIP_INPUTS = [
-  { id: 'run', label: 'Run (od - do)', placeholder: 'np. 30-100', max: 20, run: true },
-  { id: 'clip', label: 'Link do klipu', placeholder: 'np. https://youtu.be/… albo https://medal.tv/…', max: 400 },
+  { id: 'run', label: 'Run (od - do)', placeholder: 'np. 30-100', max: 20, run: true, required: true },
+  { id: 'clip', label: 'Link do klipu', placeholder: 'np. https://youtu.be/… albo https://medal.tv/…', max: 400, required: false, description: 'Albo wgraj plik z klipem niżej.' },
 ];
 const clipInputs = (e) => CLIP_INPUTS.filter((f) => !f.run || e.run);
+const CLIP_FILE_LABEL = 'Plik z klipem';
+const MB = 1048576;
+const megabytes = (bytes) => `${(Number(bytes) / MB).toFixed(1).replace('.', ',')} MB`;
+// Limit wgranego klipu: tyle, ile bot może wysłać na kanał serwera (10 MB, z boostami poziomu 2 i 3 więcej),
+// ale najwyżej 25 MB - bot pobiera plik i wysyła go do ticketu, a większy zjadłby pamięć funkcji. 10 MB to też
+// limit wysyłania plików dla kont bez Nitro.
+const TIER_UPLOAD_MB = [10, 10, 50, 100];
+async function clipFileLimit(bot) {
+  const tier = await getGuildContext(bot).then((g) => g.guild.premiumTier ?? 0, () => 0);
+  return Math.min(25, TIER_UPLOAD_MB[tier] ?? 10) * MB;
+}
 
-function clipForm(e, index, prefill = {}) {
+// Okienko z polami w etykietach (Label): tekst (run, link) i wgranie pliku (File Upload) z limitem w opisie.
+function clipForm(e, index, prefill = {}, fileLimit = 10 * MB) {
   return {
     custom_id: `tkm|ev|${index}`,
     title: clipLabel(e).slice(0, 45),
-    components: clipInputs(e).map((f) => ({
-      type: 1,
-      components: [
-        { type: 4, custom_id: f.id, style: 1, label: f.label, placeholder: f.placeholder, min_length: 1, max_length: f.max, required: true, ...(prefill[f.id] ? { value: prefill[f.id].slice(0, f.max) } : {}) },
-      ],
-    })),
+    components: [
+      ...clipInputs(e).map((f) => ({
+        type: 18,
+        label: f.label,
+        ...(f.description ? { description: f.description } : {}),
+        component: {
+          type: 4,
+          custom_id: f.id,
+          style: 1,
+          placeholder: f.placeholder,
+          ...(f.required ? { min_length: 1 } : {}),
+          max_length: f.max,
+          required: f.required,
+          ...(prefill[f.id] ? { value: prefill[f.id].slice(0, f.max) } : {}),
+        },
+      })),
+      {
+        type: 18,
+        label: CLIP_FILE_LABEL,
+        description: `Wideo (np. MP4) do ${Math.round(fileLimit / MB)} MB. Cięższy klip wrzuć np. na YouTube albo Medal i wklej link.`.slice(0, 100),
+        component: { type: 19, custom_id: 'file', min_values: 0, max_values: 1, required: false },
+      },
+    ],
   };
 }
 
 // Sprawdza zgłoszenie: run „od - do” w jednym polu (liczby 0-100, początek mniejszy niż koniec, % niepotrzebny)
 // i link do klipu (http/https; bez „https://” bot go dopisze). Zwraca { problem } albo { answers } do ticketu.
 // Okienka sprzed zmiany miały osobne pola „od” i „do” - też przechodzą.
-export function checkClipAnswers(e, values) {
+export function checkClipAnswers(e, values, attachments = {}, { fileLimit = 10 * MB } = {}) {
   const answers = [];
   if (e.run) {
     const text = values.run ?? (values.from || values.to ? `${values.from ?? ''}-${values.to ?? ''}` : '');
@@ -158,19 +188,54 @@ export function checkClipAnswers(e, values) {
     if (a >= b) return { problem: 'Początek runu musi być mniejszy niż koniec, np. 30-100.' };
     answers.push({ label: 'Run', value: `${a}-${b}` });
   }
+  // Wgrany plik (File Upload): dane z data.resolved.attachments - tylko wideo albo obrazek (np. GIF).
+  const fileId = Array.isArray(values.file) ? values.file[0] : null;
+  const file = fileId ? attachments?.[fileId] ?? null : null;
+  if (fileId && !file) return { problem: 'Nie udało się odczytać wgranego pliku - wgraj go jeszcze raz.' };
+  if (file && !(/^(video|image)\//.test(file.content_type ?? '') || /\.(mp4|mov|webm|mkv|avi|gif)$/i.test(file.filename ?? ''))) {
+    return { problem: 'Wgraj plik wideo (np. MP4) albo wklej link do klipu.' };
+  }
+  if (file && Number(file.size) > fileLimit) {
+    return { problem: `Plik ma ${megabytes(file.size)}, a limit to ${Math.round(fileLimit / MB)} MB. Wrzuć klip np. na YouTube albo Medal i wklej link.`, tooBig: true };
+  }
   let text = String(values.clip ?? '').trim();
-  if (/^[\w-]+(\.[\w-]+)+\//.test(text)) text = `https://${text}`;
-  let url = null;
+  if (text) {
+    if (/^[\w-]+(\.[\w-]+)+\//.test(text)) text = `https://${text}`;
+    let url = null;
+    try {
+      url = new URL(text);
+    } catch {
+      url = null;
+    }
+    if (!url || !['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.') || /\s/.test(text)) {
+      return { problem: 'Wklej pełny link do klipu, np. https://youtu.be/abc123.' };
+    }
+    answers.push({ label: 'Link do klipu', value: url.href });
+  } else if (!file) {
+    return { problem: 'Wklej link do klipu albo wgraj plik z klipem.' };
+  }
+  if (file) answers.push({ label: CLIP_FILE_LABEL, value: `${file.filename} (${megabytes(file.size)}) - w wiadomości niżej` });
+  return { answers, file };
+}
+
+// Wgrany plik trafia do ticketu jako załącznik (link z okienka Discorda jest tymczasowy). Gdy się nie uda (np.
+// Discord odrzuci plik), w tickecie zostaje link z prośbą, żeby obsługa pobrała plik od razu.
+async function moveClipFile(bot, channelId, user, file) {
+  const head = `🎬 Klip od <@${user.id}>: **${escapeMarkdown(file.filename)}** (${megabytes(file.size)})`;
   try {
-    url = new URL(text);
-  } catch {
-    url = null;
+    const res = await (bot.fetch ?? fetch)(file.url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const content = await res.arrayBuffer();
+    await bot.discord.post(`/channels/${channelId}/messages`, { content: head, allowed_mentions: { parse: [] } }, { files: [{ name: file.filename, content, type: file.content_type || 'application/octet-stream' }] });
+    return true;
+  } catch (error) {
+    console.warn(`[tickety] Plik klipu: ${error.message}`);
   }
-  if (!url || !['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.') || /\s/.test(text)) {
-    return { problem: 'Wklej pełny link do klipu, np. https://youtu.be/abc123.' };
-  }
-  answers.push({ label: 'Link do klipu', value: url.href });
-  return { answers };
+  await bot.discord.post(`/channels/${channelId}/messages`, {
+    content: `${head}\nBot nie mógł przenieść pliku do ticketu. Link jest tymczasowy - pobierz plik od razu: ${file.url}`,
+    allowed_mentions: { parse: [] },
+  });
+  return false;
 }
 
 // Wpisane odpowiedzi do wiadomości z błędem (pola „etykieta: wartość”; puste = „-”) i z powrotem do okienka.
@@ -188,7 +253,9 @@ function clipPrefill(ix) {
 function modalValues(ix) {
   const values = {};
   for (const row of ix.raw.data?.components ?? []) {
-    for (const input of row.components ?? []) values[input.custom_id] = String(input.value ?? '').trim();
+    for (const input of row.components ?? (row.component ? [row.component] : [])) {
+      values[input.custom_id] = Array.isArray(input.values) ? input.values : String(input.value ?? '').trim();
+    }
   }
   return values;
 }
@@ -221,21 +288,23 @@ async function clipEventInteraction(ix, bot, tickets, { kind, action, arg, work 
       },
     };
   }
-  if (kind === 'tk') return { response: { type: 9, data: clipForm(e, arg, action === 'evfix' ? clipPrefill(ix) : {}) } };
+  if (kind === 'tk') return { response: { type: 9, data: clipForm(e, arg, action === 'evfix' ? clipPrefill(ix) : {}, await clipFileLimit(bot)) } };
   // Wysłane okienko. Otwarte z wiadomości widocznej tylko dla tej osoby (regulamin, błąd) - aktualizujemy ją.
   const values = modalValues(ix);
   const fromEphemeral = (Number(ix.raw.message?.flags ?? 0) & EPHEMERAL) !== 0;
   return work(fromEphemeral ? 6 : 5, async () => {
-    const { problem, answers } = checkClipAnswers(e, values);
+    const { problem, tooBig, answers, file } = checkClipAnswers(e, values, ix.raw.data?.resolved?.attachments ?? {}, { fileLimit: await clipFileLimit(bot) });
     if (problem) {
+      const again = Array.isArray(values.file) && values.file.length && !tooBig ? ' Plik trzeba wgrać jeszcze raz.' : '';
       await ix.edit({
         content: '',
-        embeds: [{ ...errorEmbed(`${problem}\nKliknij **Popraw formularz** - wpisane odpowiedzi wrócą do pól.`), fields: clipFields(e, values) }],
+        embeds: [{ ...errorEmbed(`${problem}\nKliknij **Popraw formularz** - wpisane odpowiedzi wrócą do pól.${again}`), fields: clipFields(e, values) }],
         components: [{ type: 1, components: [{ type: 2, style: 1, label: 'Popraw formularz', custom_id: `tk|evfix|${arg}` }] }],
       });
       return null;
     }
     const { channel } = await createTicket(bot, { guildId: ix.guildId, user: ix.user, type: { label: clipLabel(e), welcome: CLIP_WELCOME }, answers, rulesAccepted: Boolean(tickets.clipRules) });
+    if (file) await moveClipFile(bot, channel.id, ix.user, file).catch((error) => console.warn(`[tickety] Plik klipu: ${error.message}`));
     return `Zgłoszenie wysłane - ticket: <#${channel.id}>`;
   });
 }

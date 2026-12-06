@@ -76,6 +76,8 @@ export async function getGuildContext(bot, { force = false } = {}) {
         afkChannelId: guild.afk_channel_id ?? null,
         memberCount: guild.approximate_member_count ?? null,
         onlineCount: guild.approximate_presence_count ?? null,
+        // Poziom boostów (0-3): od niego zależy, jak duże pliki bot może wysłać na kanał.
+        premiumTier: guild.premium_tier ?? 0,
       },
       roles: rolesById(guild.roles ?? []),
       rawRoles: guild.roles ?? [],

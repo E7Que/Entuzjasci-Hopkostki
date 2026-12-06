@@ -273,7 +273,11 @@ klikania „Przejmij”; autor ticketu, boty i kolejne osoby z obsługi go nie p
 **Eventy z klipami** (Tickety → „Eventy z klipami”): na tej samej wiadomości co tickety bot dodaje przyciski
 **„Event - nazwa”** (np. Event - Poziomy; nazwę wpisujesz w panelu, do 10 eventów). Po kliknięciu osoba czyta
 **regulamin klipów** (wspólny dla eventów, edytowany w panelu) i akceptuje go, a w okienku wkleja **link do klipu**
-i, gdy event ma włączony przełącznik „Run od-do”, **run** w jednym polu, np. 30-100 (liczby 0-100, początek mniejszy
+albo **wgrywa plik** z klipem (wideo; bot przenosi go do ticketu jako załącznik, bo link Discorda z okienka jest
+tymczasowy). Limit pliku jest napisany pod polem: 10 MB (tyle bot może wysłać na kanał serwera bez boostów i tyle
+wgra konto bez Nitro), z boostami poziomu 2 i 3 - 25 MB. Cięższy plik bot odrzuca w okienku z prośbą o link (np.
+YouTube, Medal); gdy przeniesienie się nie uda, w tickecie zostaje tymczasowy link do szybkiego pobrania. Gdy event
+ma włączony przełącznik „Run od-do”, osoba podaje też **run** w jednym polu, np. 30-100 (liczby 0-100, początek mniejszy
 niż koniec, znak % niepotrzebny). Każdy przycisk eventu ma własny kolor (niebieski, szary, zielony, czerwony).
 Bot sprawdza odpowiedzi (zły link albo run - wiadomość z błędem i „Popraw formularz”) i otwiera ticket „Event - nazwa”
 ze zgłoszeniem (run, link, akceptacja regulaminu), więc obsługa ogląda klip na prywatnym kanale.

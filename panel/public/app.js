@@ -3508,7 +3508,7 @@ $('#add-ticket-type').addEventListener('click', () => {
 function clipHint(e) {
   const name = String(e.name ?? '').trim();
   if (!name) return 'Wpisz nazwę - bez niej przycisk się nie pokaże.';
-  return `Przycisk: <span class="tclip-btn s-${esc(BUTTON_STYLES[e.style] ? e.style : 'niebieski')}">Event - ${esc(name)}</span> · w okienku: ${e.run !== false ? 'run (od - do) i ' : ''}link do klipu`;
+  return `Przycisk: <span class="tclip-btn s-${esc(BUTTON_STYLES[e.style] ? e.style : 'niebieski')}">Event - ${esc(name)}</span> · w okienku: ${e.run !== false ? 'run (od - do) i ' : ''}link do klipu albo plik`;
 }
 function renderTicketClips() {
   const list = state.draft.tickets.clipEvents ?? (state.draft.tickets.clipEvents = []);
