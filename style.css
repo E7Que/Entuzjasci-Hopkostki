@@ -638,6 +638,8 @@ select.chip-add:hover { border-color: var(--accent); }
 .tclip-chan label { display: flex; align-items: center; gap: .5rem; }
 .tclip-chan label span { color: var(--muted); font-size: .85rem; white-space: nowrap; }
 .tclip-chan input { width: 110px; }
+.tclip-chan label:has(select[data-tclip-field="role"]) { min-width: 0; max-width: 100%; }
+.tclip-chan select[data-tclip-field="role"] { min-width: 0; max-width: 220px; }
 #add-ticket-clip { margin-bottom: .75rem; }
 /* Podgląd przycisku w kolorze jak na Discordzie. */
 .tclip-btn { display: inline-block; padding: 1px 8px; border-radius: 4px; color: #fff; font-weight: 600; }
