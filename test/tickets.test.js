@@ -282,6 +282,11 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
   assert.equal(error.components[0].components[0].custom_id, 'tk|evfix|0');
   await run(s.bot, click('tkm|ev|0', { ...fromRules, components: values('0-100', 'mój klip') }));
   assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /Wklej pełny link do klipu/);
+  // Linki z Medala nie są przyjmowane (też z www i z podstronami).
+  for (const medal of ['https://medal.tv/games/geometry-dash/clips/abc', 'www.medal.tv/clip/xyz']) {
+    await run(s.bot, click('tkm|ev|0', { ...fromRules, components: values('0-100', medal) }));
+    assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /Linków z Medala nie przyjmujemy - wrzuć klip na YouTube albo Dysk Google/);
+  }
   await run(s.bot, click('tkm|ev|0', { ...fromRules, components: values('0-120', 'https://youtu.be/abc123') }));
   assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /dwie liczby od 0 do 100/);
   await run(s.bot, click('tkm|ev|0', { ...fromRules, components: values('0-100', '') }));
@@ -424,7 +429,7 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
   };
   await sendFile('odrzucony', upload('900000000000000003', 'run.mp4', 15 * 1048576, fileUrl('odrzucony.mp4')));
   s.bot.discord.post = post;
-  const linkNote = 'Zgłoszenie wysłane - ticket: <#kanał>\nPlik jest w tickecie jako link, który bot odnawia, dopóki ticket jest otwarty. Jeśli możesz, wklej tam też stały link do klipu (np. YouTube, Medal).';
+  const linkNote = 'Zgłoszenie wysłane - ticket: <#kanał>\nPlik jest w tickecie jako link, który bot odnawia, dopóki ticket jest otwarty. Jeśli możesz, wklej tam też stały link do klipu (np. YouTube, Dysk Google).';
   assert.equal(replyText(), linkNote);
   const rejected = ticketMessages().at(-1);
   assert.equal(rejected.content, `🎬 Klip od <@odrzucony>: **run.mp4** (15,0 MB)\nLink ważny <t:${ex}:R> (do <t:${ex}:f>), bot odnawia go, dopóki ticket jest otwarty: ${fileUrl('odrzucony.mp4')}`);
@@ -501,7 +506,7 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
   assert.equal(edits().length, 1, 'wiadomość bez zmian, dopóki link działa');
   await refreshClipLinks(s.bot, { now: ex2At + 60_000 });
   assert.equal(edits().length, 2);
-  assert.equal(edits().at(-1).body.content, '🎬 Klip od <@duzy>: **cały run.mp4** (349,0 MB)\nDiscord usunął już ten plik - poproś autora o stały link (np. YouTube, Medal) albo ponowne wgranie.');
+  assert.equal(edits().at(-1).body.content, '🎬 Klip od <@duzy>: **cały run.mp4** (349,0 MB)\nDiscord usunął już ten plik - poproś autora o stały link (np. YouTube, Dysk Google) albo ponowne wgranie.');
   assert.deepEqual(await links(), [], 'wygasłe linki bez dalszych prób');
   s.discord.state.refreshError = null;
   s.discord.state.refreshUrl = null;

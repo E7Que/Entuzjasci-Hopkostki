@@ -102,7 +102,7 @@ export const DEFAULT_CONFIG = {
     clipEvents: [],
     // Regulamin klipów - wspólny dla wszystkich eventów, pokazywany przed formularzem (puste = bez ekranu regulaminu).
     clipRules:
-      '**1.** Klip musi pokazywać cały run od początku do końca, bez cięć i przyspieszania.\n**2.** Na nagraniu ma być widać procenty postępu poziomu.\n**3.** Link musi działać i być dostępny dla obsługi (np. YouTube, Medal, Streamable, Google Drive).\n**4.** Zakazane są cheaty i modyfikacje ułatwiające grę (np. noclip, speedhack).\n**5.** Klip musi być nagrany w czasie eventu.\n**6.** Obsługa może poprosić o dodatkowe nagranie albo odrzucić zgłoszenie, które łamie regulamin.',
+      '**1.** Klip musi pokazywać cały run od początku do końca, bez cięć i przyspieszania.\n**2.** Na nagraniu ma być widać procenty postępu poziomu.\n**3.** Link musi działać i być dostępny dla obsługi (np. YouTube, Dysk Google, Streamable). Linków z Medala nie przyjmujemy.\n**4.** Zakazane są cheaty i modyfikacje ułatwiające grę (np. noclip, speedhack).\n**5.** Klip musi być nagrany w czasie eventu.\n**6.** Obsługa może poprosić o dodatkowe nagranie albo odrzucić zgłoszenie, które łamie regulamin.',
     panel: {
       title: 'Pomoc i zgłoszenia',
       description:

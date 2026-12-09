@@ -137,7 +137,7 @@ const RUN = /^\s*(\d{1,3})\s*%?\s*(?:-|–|—|do|to|\/)\s*(\d{1,3})\s*%?\s*$/i;
 // TikTok jest nieobowiązkowy i stoi pod polem pliku (late).
 const CLIP_INPUTS = [
   { id: 'run', label: 'Run (od - do)', placeholder: 'np. 30-100', max: 20, run: true, required: true },
-  { id: 'clip', label: 'Link do klipu', placeholder: 'np. https://youtu.be/… albo https://medal.tv/…', max: 400, required: false, description: 'Albo wgraj plik z klipem niżej.' },
+  { id: 'clip', label: 'Link do klipu', placeholder: 'np. https://youtu.be/… albo https://drive.google.com/…', max: 400, required: false, description: 'Albo wgraj plik z klipem niżej.' },
   { id: 'tiktok', label: 'TikTok (@)', placeholder: 'np. @twojanazwa', max: 80, required: false, late: true, description: 'Nieobowiązkowe. Twoja nazwa na TikToku albo link do profilu.' },
 ];
 const clipInputs = (e) => CLIP_INPUTS.filter((f) => !f.run || e.run);
@@ -240,6 +240,10 @@ export function checkClipAnswers(e, values, attachments = {}) {
     if (!url || !['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.') || /\s/.test(text)) {
       return { problem: 'Wklej pełny link do klipu, np. https://youtu.be/abc123.' };
     }
+    // Linków z Medala serwer nie przyjmuje - klip na YouTube albo Dysku Google, albo wgrany plik.
+    if (/(^|\.)medal\.tv$/i.test(url.hostname)) {
+      return { problem: 'Linków z Medala nie przyjmujemy - wrzuć klip na YouTube albo Dysk Google i wklej ten link albo wgraj plik.' };
+    }
     answers.push({ label: 'Link do klipu', value: url.href });
   } else if (!file) {
     return { problem: 'Wklej link do klipu albo wgraj plik z klipem.' };
@@ -322,7 +326,7 @@ export async function refreshClipLinks(bot, { now = Date.now() } = {}) {
       continue;
     }
     await bot.discord
-      .patch(`/channels/${item.channelId}/messages/${item.messageId}`, { content: `${clipHead(item)}\nDiscord usunął już ten plik - poproś autora o stały link (np. YouTube, Medal) albo ponowne wgranie.`, allowed_mentions: { parse: [] } })
+      .patch(`/channels/${item.channelId}/messages/${item.messageId}`, { content: `${clipHead(item)}\nDiscord usunął już ten plik - poproś autora o stały link (np. YouTube, Dysk Google) albo ponowne wgranie.`, allowed_mentions: { parse: [] } })
       .catch(() => {});
     await bot.store.deleteState(key);
   }
@@ -407,7 +411,7 @@ async function clipEventInteraction(ix, bot, tickets, { kind, action, arg, work 
     const limit = Math.min(CLIP_ATTACH_MAX, Number(ix.raw.attachment_size_limit) || CLIP_ATTACH_MAX);
     const posted = file && ticket ? await postClipFile(bot, ticket, ix.user, file, limit).catch((error) => console.warn(`[tickety] Plik klipu: ${error.message}`)) : null;
     // Plik tylko jako link: osoba wie, że warto wkleić w tickecie stały link do klipu.
-    const note = posted === 'link' ? '\nPlik jest w tickecie jako link, który bot odnawia, dopóki ticket jest otwarty. Jeśli możesz, wklej tam też stały link do klipu (np. YouTube, Medal).' : '';
+    const note = posted === 'link' ? '\nPlik jest w tickecie jako link, który bot odnawia, dopóki ticket jest otwarty. Jeśli możesz, wklej tam też stały link do klipu (np. YouTube, Dysk Google).' : '';
     return `Zgłoszenie wysłane - ticket: <#${channel.id}>${note}`;
   });
 }

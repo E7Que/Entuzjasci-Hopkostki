@@ -280,7 +280,8 @@ się niższy). Większy plik, albo taki, którego Discord nie przyjmie, trafia d
 z odliczaniem** (Discord podpisuje taki link czasowo, na mniej więcej dobę; bot czyta czas z adresu i pokazuje go jako
 „za 23 godziny”). Dopóki ticket jest otwarty, bot **odnawia link** na 2 godziny przed wygaśnięciem i podmienia go
 w tej samej wiadomości (cron, krok `clipLinks`). Gdy Discord pliku już nie odda, bot pisze to w tickecie. Przy linku
-osoba dostaje podpowiedź, żeby wkleić w tickecie też stały link do klipu (np. YouTube, Medal). Gdy event
+osoba dostaje podpowiedź, żeby wkleić w tickecie też stały link do klipu (np. YouTube, Dysk Google). Linków z Medala
+bot nie przyjmuje (komunikat z prośbą o YouTube albo Dysk Google). Gdy event
 ma włączony przełącznik „Run od-do”, osoba podaje też **run** w jednym polu, np. 30-100 (liczby 0-100, początek mniejszy
 niż koniec, znak % niepotrzebny). Może też podać swoją nazwę na **TikToku** (nieobowiązkowo: @nazwa albo link do profilu;
 krótki link vm.tiktok.com nie przejdzie, bo nie widać w nim nazwy) - w tickecie jest link do profilu. Każdy przycisk
