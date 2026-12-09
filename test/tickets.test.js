@@ -228,7 +228,7 @@ test('wybór: Zgłoszenie albo Partnerstwo - formularz partnerstwa z linkiem, li
 });
 
 test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko z runem od-do i linkiem, ticket ze zgłoszeniem', async () => {
-  const s = await setup({ clipEvents: [{ id: 'poz000000001', name: 'Poziomy', run: true, style: 'zielony', short: 'poz', prefix: 'tkt' }, { name: 'Bez runu', run: false }] });
+  const s = await setup({ clipEvents: [{ id: 'poz000000001', name: 'Poziomy', run: true, style: 'zielony', short: 'poz', prefix: 'tkt', role: '900000000000000077' }, { name: 'Bez runu', run: false }] });
   const { tickets } = await s.store.getConfig();
   const panel = ticketPanelMessage(tickets);
   assert.equal(panel.components.length, 2, 'eventy w osobnym rzędzie pod rodzajami ticketów');
@@ -255,15 +255,18 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
     [18, 'Run (od - do)', 4, 'run', true],
     [18, 'Link do klipu', 4, 'clip', false],
     [18, 'Plik z klipem', 19, 'file', false],
-  ], 'jeden run (od - do), bez %; link albo wgrany plik');
+    [18, 'TikTok (@)', 4, 'tiktok', false],
+  ], 'jeden run (od - do), bez %; link albo wgrany plik; nieobowiązkowy TikTok');
+  assert.equal(modal.response.data.components[3].description, 'Nieobowiązkowe. Twoja nazwa na TikToku albo link do profilu.');
   assert.equal(modal.response.data.components[2].description, 'Do 20 MB plik trafi do ticketu na stałe, większy jako link, który bot odnawia.');
   const plain = await run(s.bot, click('tk|evok|1'));
-  assert.deepEqual(plain.response.data.components.map((c) => c.component.custom_id), ['clip', 'file'], 'bez runu - link albo plik');
+  assert.deepEqual(plain.response.data.components.map((c) => c.component.custom_id), ['clip', 'file', 'tiktok'], 'bez runu - link albo plik');
 
-  const values = (runText, clip, file = []) => [
+  const values = (runText, clip, file = [], tiktok = '') => [
     { type: 18, id: 1, component: { type: 4, id: 2, custom_id: 'run', value: runText } },
     { type: 18, id: 3, component: { type: 4, id: 4, custom_id: 'clip', value: clip } },
     { type: 18, id: 5, component: { type: 19, id: 6, custom_id: 'file', values: file } },
+    { type: 18, id: 7, component: { type: 4, id: 8, custom_id: 'tiktok', value: tiktok } },
   ];
   // Wysłane z ekranu regulaminu (wiadomość tylko dla tej osoby) - aktualizuje ją. Zły run: nic nie powstaje.
   const fromRules = { type: 5, message: { id: 'regulamin', flags: 64 } };
@@ -274,6 +277,7 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
   assert.deepEqual(error.embeds[0].fields.map((f) => [f.name, f.value]), [
     ['Run (od - do)', '100-30'],
     ['Link do klipu', 'https://youtu.be/abc123'],
+    ['TikTok (@)', '-'],
   ]);
   assert.equal(error.components[0].components[0].custom_id, 'tk|evfix|0');
   await run(s.bot, click('tkm|ev|0', { ...fromRules, components: values('0-100', 'mój klip') }));
@@ -282,6 +286,11 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
   assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /dwie liczby od 0 do 100/);
   await run(s.bot, click('tkm|ev|0', { ...fromRules, components: values('0-100', '') }));
   assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /Wklej link do klipu albo wgraj plik z klipem/);
+  // TikTok: nazwa z @ albo link do profilu; krótki link (vm.tiktok.com) nie mówi, czyj to profil.
+  await run(s.bot, click('tkm|ev|0', { ...fromRules, components: values('0-100', 'https://youtu.be/abc123', [], 'https://vm.tiktok.com/ZM1abc/') }));
+  const badTiktok = s.discord.state.webhook.at(-1).body.embeds[0];
+  assert.match(badTiktok.description, /Nazwę na TikToku wpisz z @, np\. @twojanazwa/);
+  assert.equal(badTiktok.fields.at(-1).value, 'https://vm.tiktok.com/ZM1abc/', 'wpisana wartość wraca do poprawienia');
   const zip = { '900000000000000001': { id: '900000000000000001', filename: 'klip.zip', size: 2048, content_type: 'application/zip', url: 'https://cdn.discordapp.com/ephemeral-attachments/1/2/klip.zip' } };
   await run(s.bot, click('tkm|ev|0', { ...fromRules, components: values('0-100', '', ['900000000000000001']), resolved: { attachments: zip } }));
   assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /Wgraj plik wideo[\s\S]*Plik trzeba wgrać jeszcze raz/);
@@ -293,7 +302,7 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
   assert.deepEqual(fix.response.data.components.slice(0, 2).map((c) => c.component.value), ['100-30', 'https://youtu.be/abc123']);
 
   // Poprawne: ticket ze zgłoszeniem (run, link, regulamin) dla obsługi.
-  await run(s.bot, click('tkm|ev|0', { type: 5, message: { id: 'err', flags: 64 }, components: values('30 - 100', 'youtu.be/abc123') }));
+  await run(s.bot, click('tkm|ev|0', { type: 5, message: { id: 'err', flags: 64 }, components: values('30 - 100', 'youtu.be/abc123', [], 'https://www.tiktok.com/@kot_ek?lang=pl') }));
   assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /Zgłoszenie wysłane - ticket: <#/);
   const [channel] = s.discord.state.createdChannels;
   assert.equal(channel.name, 'tkt-poz-0001', 'nazwa kanału: początek, skrót i numer eventu');
@@ -303,11 +312,17 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
   assert.equal(s.discord.state.channels.get(LOGS).at(-1).embeds[0].title, 'Otwarto ticket tkt-poz-0001');
   assert.match(welcome.embeds[0].description, /Obsługa obejrzy klip/);
   const fields = Object.fromEntries(welcome.embeds[0].fields.map((f) => [f.name, f.value]));
-  assert.deepEqual(fields, { Run: '30-100', 'Link do klipu': 'https://youtu.be/abc123', Regulamin: '✅ Zaakceptowany przed otwarciem ticketu' });
+  assert.deepEqual(fields, {
+    Run: '30-100',
+    'Link do klipu': 'https://youtu.be/abc123',
+    TikTok: '[@kot\\_ek](https://www.tiktok.com/@kot_ek)',
+    Regulamin: '✅ Zaakceptowany przed otwarciem ticketu',
+  }, 'TikTok jako link do profilu');
   const ticket = (await s.store.listTickets())[0];
   assert.equal(ticket.type, 'Event - Poziomy');
   assert.equal(ticket.label, 'tkt-poz-0001', 'nazwa zapamiętana do zamknięcia i panelu');
-  assert.equal(ticket.subject, 'Run: 30-100\nLink do klipu: https://youtu.be/abc123');
+  assert.equal(ticket.eventId, 'poz000000001', 'event zapamiętany (rola po akceptacji)');
+  assert.equal(ticket.subject, 'Run: 30-100\nLink do klipu: https://youtu.be/abc123\nTikTok: @kot_ek');
   assert.deepEqual(welcome.components[0].components.map((b) => [b.emoji.name, b.label, b.style, b.custom_id]), [
     ['✅', 'Zaakceptowano', 3, `tk|rvok|${ticket.id}`],
     ['❌', 'Odrzucono', 4, `tk|rvno|${ticket.id}`],
@@ -317,14 +332,25 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
 
   // Ocena: tylko obsługa; znaczek przed nazwą kanału (kolejna ocena go podmienia) i wiadomość dla autora.
   assert.match((await run(s.bot, click(`tk|rvok|${ticket.id}`))).response.data.embeds[0].description, /tylko obsługa/);
+  // ✅ daje autorowi rolę ustawioną przy evencie.
+  const roles = () => s.discord.state.members.get('target').roles;
+  const reply = () => s.discord.state.webhook.at(-1).body.embeds[0].description;
   await run(s.bot, click(`tk|rvok|${ticket.id}`, { user: 'mod1', roles: [SUPPORT] }));
   assert.deepEqual(s.discord.state.channelEdits.at(-1), { id: channel.id, body: { name: '✅-tkt-poz-0001' } });
-  assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /Oznaczono: ✅ Zaakceptowano\. Kanał nazywa się teraz ✅-tkt-poz-0001\./);
+  assert.match(reply(), /Oznaczono: ✅ Zaakceptowano\. Kanał nazywa się teraz ✅-tkt-poz-0001\. Autor dostał rolę <@&900000000000000077>\./);
   const verdict = s.discord.state.channels.get(channel.id).at(-1);
-  assert.equal(verdict.content, '<@target> ✅ Zgłoszenie zaakceptowane. Oznaczył(a): <@mod1>.');
-  assert.deepEqual(verdict.allowed_mentions, { users: ['target'] });
+  assert.equal(verdict.content, '<@target> ✅ Zgłoszenie zaakceptowane. Dostajesz rolę <@&900000000000000077>. Oznaczył(a): <@mod1>.');
+  assert.deepEqual(verdict.allowed_mentions, { users: ['target'] }, 'wzmianka roli nikogo nie pinguje');
+  assert.deepEqual(roles(), ['r-member', '900000000000000077']);
+  assert.equal(s.discord.state.calls.find((c) => c.method === 'PUT' && c.path === '/guilds/g1/members/target/roles/900000000000000077').reason, 'Ocena zgłoszenia tkt-poz-0001 (mod1)');
+  assert.equal((await s.store.getTicket(ticket.id)).grantedRoleId, '900000000000000077');
+  // Zmiana oceny: bot zabiera rolę daną przy akceptacji.
   await run(s.bot, click(`tk|rvfix|${ticket.id}`, { user: 'mod1', roles: [SUPPORT] }));
   assert.equal(s.discord.state.channelEdits.at(-1).body.name, '❗-tkt-poz-0001', 'znaczek podmieniony, nie doklejony');
+  assert.match(reply(), /Zabrano rolę <@&900000000000000077> daną przy akceptacji\./);
+  assert.equal(s.discord.state.channels.get(channel.id).at(-1).content, '<@target> ❗ Coś nie pasuje w zgłoszeniu. Oznaczył(a): <@mod1>.');
+  assert.deepEqual(roles(), ['r-member']);
+  assert.equal((await s.store.getTicket(ticket.id)).grantedRoleId, null);
   // Limit Discorda (2 zmiany nazwy na 10 minut): informacja, za ile spróbować, bez wiadomości dla autora.
   const { DiscordError } = await import('../supabase/functions/hopkostki-bot/lib/rest.js');
   const patch = s.bot.discord.patch;
@@ -337,6 +363,29 @@ test('eventy z klipami: przycisk „Event - nazwa”, regulamin klipów, okienko
   assert.match(s.discord.state.webhook.at(-1).body.embeds[0].description, /tylko 2 razy na 10 minut - spróbuj za 7 min/);
   assert.equal(s.discord.state.channels.get(channel.id).length, before);
   s.bot.discord.patch = patch;
+
+  // Autor miał już rolę (np. z wcześniejszego zgłoszenia): ✅ jej nie daje, więc ❌ jej nie zabiera. Ticket sprzed
+  // zapamiętywania eventu znajduje event po nazwie.
+  await s.store.updateTicket(ticket.id, { eventId: null });
+  roles().push('900000000000000077');
+  await run(s.bot, click(`tk|rvok|${ticket.id}`, { user: 'mod1', roles: [SUPPORT] }));
+  assert.match(reply(), /<@target> ma już rolę <@&900000000000000077>\./);
+  assert.equal(s.discord.state.channels.get(channel.id).at(-1).content, '<@target> ✅ Zgłoszenie zaakceptowane. Oznaczył(a): <@mod1>.');
+  await run(s.bot, click(`tk|rvno|${ticket.id}`, { user: 'mod1', roles: [SUPPORT] }));
+  assert.deepEqual(roles(), ['r-member', '900000000000000077'], 'rola sprzed akceptacji zostaje');
+  assert.ok(!/rol/.test(reply()));
+  // Bot nie może dać roli (uprawnienia albo rola wyżej niż bot): ocena przechodzi, obsługa wie, co poprawić.
+  roles().pop();
+  const put = s.bot.discord.put;
+  s.bot.discord.put = async (path, body, options) => {
+    if (/\/roles\//.test(path)) throw new DiscordError(403, { message: 'Missing Permissions', code: 50013 });
+    return put(path, body, options);
+  };
+  await run(s.bot, click(`tk|rvok|${ticket.id}`, { user: 'mod1', roles: [SUPPORT] }));
+  s.bot.discord.put = put;
+  assert.match(reply(), /Oznaczono: ✅ Zaakceptowano\..* Nie udało się dać roli <@&900000000000000077>: bot potrzebuje uprawnienia „Zarządzanie rolami” i swojej roli wyżej niż ta rola\./);
+  assert.equal(s.discord.state.channels.get(channel.id).at(-1).content, '<@target> ✅ Zgłoszenie zaakceptowane. Oznaczył(a): <@mod1>.');
+  assert.equal((await s.store.getTicket(ticket.id)).grantedRoleId, null);
 
   // Wgrany plik do 20 MB: bot pobiera go i wysyła do ticketu jako stały załącznik (bez linku, który wygasa).
   const fetched = [];
@@ -475,16 +524,16 @@ test('eventy z klipami w ustawieniach: nazwa do 60 znaków, bez pustych i powtó
   const s = await setup();
   const { handlePanel } = await import('../supabase/functions/hopkostki-bot/lib/panel.js');
   const config = (await s.store.getConfig());
-  const list = [{ name: '  Poziomy  ', run: true, style: 'czerwony', short: 'Poziomy Łatwe!', prefix: 'tkt' }, { name: 'poziomy', run: false }, { name: '', run: true }, { name: 'X'.repeat(90), style: 'różowy', prefix: 'zly' }, ...Array.from({ length: 12 }, (_, i) => ({ name: `E${i}`, run: false }))];
+  const list = [{ name: '  Poziomy  ', run: true, style: 'czerwony', short: 'Poziomy Łatwe!', prefix: 'tkt', role: '123456789012345678' }, { name: 'poziomy', run: false }, { name: '', run: true }, { name: 'X'.repeat(90), style: 'różowy', prefix: 'zly', role: '<@&1>' }, ...Array.from({ length: 12 }, (_, i) => ({ name: `E${i}`, run: false }))];
   const res = await handlePanel(s.bot, { method: 'PUT', path: '/config', body: { ...config, tickets: { ...config.tickets, clipEvents: list, clipRules: 'R'.repeat(5000) } } });
   assert.equal(res.status, 200, JSON.stringify(res.body).slice(0, 200));
   const saved = (await s.store.getConfig()).tickets;
   assert.equal(saved.clipEvents.length, 10);
   assert.deepEqual(saved.clipEvents.slice(0, 3).map(({ id, ...rest }) => rest), [
-    { name: 'Poziomy', run: true, style: 'czerwony', short: 'poziomy-latw', prefix: 'tkt' },
-    { name: 'X'.repeat(60), run: true, style: 'niebieski', short: '', prefix: 'ticket' },
-    { name: 'E0', run: false, style: 'niebieski', short: '', prefix: 'ticket' },
-  ]);
+    { name: 'Poziomy', run: true, style: 'czerwony', short: 'poziomy-latw', prefix: 'tkt', role: '123456789012345678' },
+    { name: 'X'.repeat(60), run: true, style: 'niebieski', short: '', prefix: 'ticket', role: '' },
+    { name: 'E0', run: false, style: 'niebieski', short: '', prefix: 'ticket', role: '' },
+  ], 'rola po akceptacji: tylko id roli, inaczej bez roli');
   assert.ok(saved.clipEvents.every((e) => /^[a-z0-9]{6,24}$/.test(e.id)));
   assert.equal(new Set(saved.clipEvents.map((e) => e.id)).size, 10, 'każdy event ma własne id');
   assert.equal(saved.clipRules.length, 3800);

@@ -282,11 +282,16 @@ z odliczaniem** (Discord podpisuje taki link czasowo, na mniej więcej dobę; bo
 w tej samej wiadomości (cron, krok `clipLinks`). Gdy Discord pliku już nie odda, bot pisze to w tickecie. Przy linku
 osoba dostaje podpowiedź, żeby wkleić w tickecie też stały link do klipu (np. YouTube, Medal). Gdy event
 ma włączony przełącznik „Run od-do”, osoba podaje też **run** w jednym polu, np. 30-100 (liczby 0-100, początek mniejszy
-niż koniec, znak % niepotrzebny). Każdy przycisk eventu ma własny kolor (niebieski, szary, zielony, czerwony).
+niż koniec, znak % niepotrzebny). Może też podać swoją nazwę na **TikToku** (nieobowiązkowo: @nazwa albo link do profilu;
+krótki link vm.tiktok.com nie przejdzie, bo nie widać w nim nazwy) - w tickecie jest link do profilu. Każdy przycisk
+eventu ma własny kolor (niebieski, szary, zielony, czerwony).
 Bot sprawdza odpowiedzi (zły link albo run - wiadomość z błędem i „Popraw formularz”) i otwiera ticket „Event - nazwa”
 ze zgłoszeniem (run, link, akceptacja regulaminu), więc obsługa ogląda klip na prywatnym kanale. Na górze ticketu
 obsługa ma przyciski oceny: **✅ Zaakceptowano**, **❌ Odrzucono** i **❗ Coś nie pasuje** - znaczek trafia przed nazwę
-kanału (np. ✅-tkt-poz-0001), a autor dostaje w tickecie krótką informację. Discord pozwala zmienić nazwę kanału
+kanału (np. ✅-tkt-poz-0001), a autor dostaje w tickecie krótką informację. Przy evencie można wybrać **rolę po
+akceptacji**: ✅ daje ją autorowi automatycznie, a zmiana oceny na ❌ albo ❗ zabiera rolę daną przy akceptacji (jeśli
+autor miał ją już wcześniej, zostaje). Bot potrzebuje do tego uprawnienia „Zarządzanie rolami” i swojej roli wyżej niż
+wybrana rola - inaczej ocena przechodzi, a obsługa dostaje informację, co poprawić. Discord pozwala zmienić nazwę kanału
 2 razy na 10 minut, więc przy limicie bot mówi, za ile spróbować. Kanał zgłoszenia
 nazywa się **ticket-skrót-numer** albo **tkt-skrót-numer** (skrót, np. „poz”, i początek nazwy ustawiasz przy evencie)
 i ta nazwa jest też nazwą ticketu (powitanie, opis kanału, logi, podsumowanie zamknięcia, lista w panelu),

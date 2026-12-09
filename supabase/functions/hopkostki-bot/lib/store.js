@@ -210,6 +210,8 @@ function mapTicket(r) {
     type: r.type,
     subject: r.subject,
     label: r.label ?? null,
+    eventId: r.event_id ?? null,
+    grantedRoleId: r.granted_role_id ?? null,
     status: r.status,
     claimedBy: r.claimed_by,
     closedBy: r.closed_by,
@@ -218,7 +220,7 @@ function mapTicket(r) {
   };
 }
 
-const TICKET_COLUMNS = { channelId: 'channel_id', label: 'label', status: 'status', claimedBy: 'claimed_by', closedBy: 'closed_by' };
+const TICKET_COLUMNS = { channelId: 'channel_id', label: 'label', eventId: 'event_id', grantedRoleId: 'granted_role_id', status: 'status', claimedBy: 'claimed_by', closedBy: 'closed_by' };
 
 function mapSentMessage(r) {
   return { id: r.id, channelId: r.channel_id, messageId: r.message_id, data: r.data, createdAt: ms(r.created_at), updatedAt: ms(r.updated_at) };

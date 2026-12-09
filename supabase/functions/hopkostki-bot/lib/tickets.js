@@ -134,9 +134,11 @@ const CLIP_WELCOME = 'Dzięki za zgłoszenie, {uzytkownik}! Obsługa obejrzy kli
 const RUN = /^\s*(\d{1,3})\s*%?\s*(?:-|–|—|do|to|\/)\s*(\d{1,3})\s*%?\s*$/i;
 // Pola tekstowe okienka: etykieta → id w okienku (te same etykiety są w wiadomości z błędem, skąd wracają do pól).
 // Link do klipu nie jest wymagany, bo zamiast niego można wgrać plik (pole „Plik z klipem”) - jedno z dwóch trzeba.
+// TikTok jest nieobowiązkowy i stoi pod polem pliku (late).
 const CLIP_INPUTS = [
   { id: 'run', label: 'Run (od - do)', placeholder: 'np. 30-100', max: 20, run: true, required: true },
   { id: 'clip', label: 'Link do klipu', placeholder: 'np. https://youtu.be/… albo https://medal.tv/…', max: 400, required: false, description: 'Albo wgraj plik z klipem niżej.' },
+  { id: 'tiktok', label: 'TikTok (@)', placeholder: 'np. @twojanazwa', max: 80, required: false, late: true, description: 'Nieobowiązkowe. Twoja nazwa na TikToku albo link do profilu.' },
 ];
 const clipInputs = (e) => CLIP_INPUTS.filter((f) => !f.run || e.run);
 const CLIP_FILE_LABEL = 'Plik z klipem';
@@ -161,35 +163,48 @@ export function linkExpiry(url) {
   }
 }
 
-// Okienko z polami w etykietach (Label): tekst (run, link) i wgranie pliku (File Upload).
+// Okienko z polami w etykietach (Label): tekst (run, link), wgranie pliku (File Upload) i TikTok.
 function clipForm(e, index, prefill = {}) {
+  const text = (f) => ({
+    type: 18,
+    label: f.label,
+    ...(f.description ? { description: f.description } : {}),
+    component: {
+      type: 4,
+      custom_id: f.id,
+      style: 1,
+      placeholder: f.placeholder,
+      ...(f.required ? { min_length: 1 } : {}),
+      max_length: f.max,
+      required: f.required,
+      ...(prefill[f.id] ? { value: prefill[f.id].slice(0, f.max) } : {}),
+    },
+  });
   return {
     custom_id: `tkm|ev|${index}`,
     title: clipLabel(e).slice(0, 45),
     components: [
-      ...clipInputs(e).map((f) => ({
-        type: 18,
-        label: f.label,
-        ...(f.description ? { description: f.description } : {}),
-        component: {
-          type: 4,
-          custom_id: f.id,
-          style: 1,
-          placeholder: f.placeholder,
-          ...(f.required ? { min_length: 1 } : {}),
-          max_length: f.max,
-          required: f.required,
-          ...(prefill[f.id] ? { value: prefill[f.id].slice(0, f.max) } : {}),
-        },
-      })),
+      ...clipInputs(e).filter((f) => !f.late).map(text),
       {
         type: 18,
         label: CLIP_FILE_LABEL,
         description: 'Do 20 MB plik trafi do ticketu na stałe, większy jako link, który bot odnawia.',
         component: { type: 19, custom_id: 'file', min_values: 0, max_values: 1, required: false },
       },
+      ...clipInputs(e).filter((f) => f.late).map(text),
     ],
   };
+}
+
+// Nazwa na TikToku: „@nazwa”, „nazwa” albo link do profilu (tiktok.com/@nazwa). Zasady TikToka: 2-24 znaki - litery,
+// cyfry, _ i kropki, bez kropki na końcu. Zwraca nazwę bez @, '' przy pustym polu albo false przy złej nazwie.
+export function tiktokHandle(value) {
+  let text = String(value ?? '').trim();
+  if (!text) return '';
+  const fromUrl = /^(?:https?:\/\/)?(?:(?:www|m)\.)?tiktok\.com\/@([^/?#\s]+)/i.exec(text);
+  if (fromUrl) text = fromUrl[1];
+  text = text.replace(/^@/, '');
+  return /^[a-z0-9._]{2,24}$/i.test(text) && !text.endsWith('.') ? text : false;
 }
 
 // Sprawdza zgłoszenie: run „od - do” w jednym polu (liczby 0-100, początek mniejszy niż koniec, % niepotrzebny)
@@ -230,6 +245,9 @@ export function checkClipAnswers(e, values, attachments = {}) {
     return { problem: 'Wklej link do klipu albo wgraj plik z klipem.' };
   }
   if (file) answers.push({ label: CLIP_FILE_LABEL, value: `${file.filename} (${megabytes(file.size)}) - w wiadomości niżej` });
+  const tiktok = tiktokHandle(values.tiktok);
+  if (tiktok === false) return { problem: 'Nazwę na TikToku wpisz z @, np. @twojanazwa (2-24 znaki: litery, cyfry, _ i kropki), albo zostaw to pole puste.' };
+  if (tiktok) answers.push({ label: 'TikTok', value: `@${tiktok}`, link: `https://www.tiktok.com/@${tiktok}` });
   return { answers, file };
 }
 
@@ -383,6 +401,7 @@ async function clipEventInteraction(ix, bot, tickets, { kind, action, arg, work 
       answers,
       rulesAccepted: Boolean(tickets.clipRules),
       channelName: () => clipChannelName(bot, e),
+      eventId: e.id ?? null,
     });
     const ticket = await bot.store.openTicketByChannel(channel.id);
     const limit = Math.min(CLIP_ATTACH_MAX, Number(ix.raw.attachment_size_limit) || CLIP_ATTACH_MAX);
@@ -494,7 +513,8 @@ function answerFields(answers, { withServer = true } = {}) {
   return answers
     .filter((a) => a.value)
     .flatMap((a) => [
-      { name: a.label.slice(0, 256), value: a.value.slice(0, 1024) },
+      // link: odpowiedź jako klikalny link (np. profil na TikToku); w bazie zostaje sama treść.
+      { name: a.label.slice(0, 256), value: (a.link ? `[${escapeMarkdown(a.value)}](${a.link})` : a.value).slice(0, 1024) },
       ...(withServer && a.server ? [{ name: 'Serwer z zaproszenia', value: serverSummary(a.server) }] : []),
     ]);
 }
@@ -520,6 +540,47 @@ const REVIEW = {
   rvno: { emoji: '❌', label: 'Odrzucono', style: 4, message: 'Zgłoszenie odrzucone.' },
   rvfix: { emoji: '❗', label: 'Coś nie pasuje', style: 2, message: 'Coś nie pasuje w zgłoszeniu.' },
 };
+
+// Event zgłoszenia: po id zapisanym w tickecie, a w ticketach sprzed tej zmiany - po nazwie („Event - Poziomy”).
+const clipEventOf = (tickets, ticket) => (tickets.clipEvents ?? []).find((e) => (ticket.eventId ? e.id === ticket.eventId : clipLabel(e) === ticket.type)) ?? null;
+
+function roleProblem(error) {
+  if (error instanceof DiscordError && error.code === 10007) return 'tej osoby nie ma już na serwerze.';
+  if (error instanceof DiscordError && error.code === 10011) return 'tej roli już nie ma - wybierz inną przy evencie w panelu.';
+  if (error instanceof DiscordError && (error.status === 403 || error.code === 50013)) return 'bot potrzebuje uprawnienia „Zarządzanie rolami” i swojej roli wyżej niż ta rola.';
+  return error.message;
+}
+
+// Rola za zaakceptowane zgłoszenie (ustawiana przy evencie w panelu): ✅ daje ją autorowi. Gdy obsługa zmieni ocenę
+// na ❌ albo ❗, bot zabiera rolę, którą dał przy akceptacji; jeśli autor miał ją już wcześniej, rola zostaje.
+// Zwraca dopiski do wiadomości dla autora i do odpowiedzi dla obsługi.
+async function reviewRole(bot, ticket, action, moderator) {
+  const none = { author: '', staff: '' };
+  const reason = `Ocena zgłoszenia ${ticketName(ticket)} (${moderator.username})`;
+  const member = `/guilds/${ticket.guildId}/members/${ticket.userId}`;
+  if (action !== 'rvok') {
+    const roleId = ticket.grantedRoleId;
+    if (!roleId) return none;
+    try {
+      await bot.discord.delete(`${member}/roles/${roleId}`, { reason });
+    } catch (error) {
+      if (!isGone(error)) return { author: '', staff: ` Nie udało się zabrać roli <@&${roleId}>: ${roleProblem(error)}` };
+    }
+    await bot.store.updateTicket(ticket.id, { grantedRoleId: null });
+    return { author: '', staff: ` Zabrano rolę <@&${roleId}> daną przy akceptacji.` };
+  }
+  const roleId = clipEventOf((await bot.store.getConfig()).tickets, ticket)?.role;
+  if (!roleId || ticket.grantedRoleId === roleId) return none;
+  try {
+    const { roles = [] } = (await bot.discord.get(member)) ?? {};
+    if (roles.includes(roleId)) return { author: '', staff: ` <@${ticket.userId}> ma już rolę <@&${roleId}>.` };
+    await bot.discord.put(`${member}/roles/${roleId}`, undefined, { reason });
+  } catch (error) {
+    return { author: '', staff: ` Nie udało się dać roli <@&${roleId}>: ${roleProblem(error)}` };
+  }
+  await bot.store.updateTicket(ticket.id, { grantedRoleId: roleId });
+  return { author: ` Dostajesz rolę <@&${roleId}>.`, staff: ` Autor dostał rolę <@&${roleId}>.` };
+}
 
 // Przyciski w powitaniu ticketu; zgłoszenia eventów (ticket z nazwą z kanału) mają na górze rząd oceny.
 function ticketButtons(ticket) {
@@ -549,7 +610,7 @@ async function ticketLog(bot, channelId, payload, files) {
 // answers: odpowiedzi z formularza [{ label, value, server? }] (sprawdzone przez checkAnswers).
 // channelName: async () => nazwa kanału (np. tkt-poz-0001 dla eventu z klipami) - wołana dopiero po sprawdzeniu
 // limitu otwartych ticketów, żeby odrzucone zgłoszenie nie zabierało numeru; bez niej - szablon z ustawień.
-export async function createTicket(bot, { guildId, user, type, answers = [], rulesAccepted = false, channelName = null }) {
+export async function createTicket(bot, { guildId, user, type, answers = [], rulesAccepted = false, channelName = null, eventId = null }) {
   const { tickets } = await bot.store.getConfig();
   const eff = typeSettings(tickets, type.label);
 
@@ -595,7 +656,7 @@ export async function createTicket(bot, { guildId, user, type, answers = [], rul
     await bot.store.deleteTicket(ticket.id);
     throw error;
   }
-  ticket = await bot.store.updateTicket(ticket.id, { channelId: channel.id, ...(label ? { label } : {}) });
+  ticket = await bot.store.updateTicket(ticket.id, { channelId: channel.id, ...(label ? { label } : {}), ...(eventId ? { eventId } : {}) });
 
   // Tylko oznaczenie autora - obsługa i tak widzi kanał (ma do niego dostęp od razu po utworzeniu),
   // więc pingowanie całej roli przy każdym nowym tickecie byłoby tylko spamem powiadomień.
@@ -939,11 +1000,12 @@ export async function handleTicketInteraction(ix, bot) {
         }
         throw error;
       }
+      const role = await reviewRole(bot, ticket, action, ix.user);
       await bot.discord.post(`/channels/${ticket.channelId}/messages`, {
-        content: `<@${ticket.userId}> ${r.emoji} ${r.message} Oznaczył(a): <@${ix.user.id}>.`,
+        content: `<@${ticket.userId}> ${r.emoji} ${r.message}${role.author} Oznaczył(a): <@${ix.user.id}>.`,
         allowed_mentions: { users: [ticket.userId] },
       });
-      return `Oznaczono: ${r.emoji} ${r.label}. Kanał nazywa się teraz ${name}.`;
+      return `Oznaczono: ${r.emoji} ${r.label}. Kanał nazywa się teraz ${name}.${role.staff}`;
     });
   }
   // Autor, któremu rodzaj ticketu na to pozwala, albo obsługa (sprawdzana dopiero wtedy, gdy trzeba).

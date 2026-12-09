@@ -317,6 +317,8 @@ function cleanClipEvents(list, fallback) {
         style: BUTTON_STYLE_NAMES.includes(e?.style) ? e.style : 'niebieski',
         short: clipShort(e?.short),
         prefix: e?.prefix === 'tkt' ? 'tkt' : 'ticket',
+        // Rola dla autora zaakceptowanego zgłoszenia (✅ w tickecie); pusta - bez roli.
+        role: SNOWFLAKE.test(String(e?.role ?? '')) ? String(e.role) : '',
       };
     })
     .filter((e) => e.name && !seen.has(e.name.toLowerCase()) && seen.add(e.name.toLowerCase()))

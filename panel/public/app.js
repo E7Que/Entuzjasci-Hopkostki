@@ -3512,7 +3512,18 @@ const clipChannelOf = (e, n) => [e.prefix === 'tkt' ? 'tkt' : 'ticket', clipShor
 function clipHint(e) {
   const name = String(e.name ?? '').trim();
   if (!name) return 'Wpisz nazwę - bez niej przycisk się nie pokaże.';
-  return `Przycisk: <span class="tclip-btn s-${esc(BUTTON_STYLES[e.style] ? e.style : 'niebieski')}">Event - ${esc(name)}</span> · kanały: <code>${esc(clipChannelOf(e, 1))}</code>, <code>${esc(clipChannelOf(e, 2))}</code>… · w okienku: ${e.run !== false ? 'run (od - do) i ' : ''}link do klipu albo plik`;
+  const role = e.role ? ` · po ✅ rola <b>${esc(roleLabel(e.role).name)}</b>` : '';
+  return `Przycisk: <span class="tclip-btn s-${esc(BUTTON_STYLES[e.style] ? e.style : 'niebieski')}">Event - ${esc(name)}</span> · kanały: <code>${esc(clipChannelOf(e, 1))}</code>, <code>${esc(clipChannelOf(e, 2))}</code>… · w okienku: ${e.run !== false ? 'run (od - do), ' : ''}link do klipu albo plik i TikTok (nieobowiązkowo)${role}`;
+}
+// Rola po akceptacji zgłoszenia: tylko role, które bot może dać (zapisana rola zostaje na liście, nawet gdy jest wyżej
+// niż bot albo już jej nie ma - z dopiskiem).
+function clipRoleOptions(selected) {
+  const roles = state.guild?.roles ?? [];
+  const known = roles.some((r) => r.id === selected);
+  return `<option value="">bez roli</option>${roles
+    .filter((r) => r.assignable || r.id === selected)
+    .map((r) => `<option value="${esc(r.id)}" ${r.id === selected ? 'selected' : ''}>${esc(r.name)}${r.assignable ? '' : ' (wyżej niż bot)'}</option>`)
+    .join('')}${selected && !known ? `<option value="${esc(selected)}" selected>usunięta rola</option>` : ''}`;
 }
 function renderTicketClips() {
   const list = state.draft.tickets.clipEvents ?? (state.draft.tickets.clipEvents = []);
@@ -3527,6 +3538,7 @@ function renderTicketClips() {
         <div class="tclip-chan">
           <label><span>Skrót w nazwie kanału</span><input type="text" maxlength="12" value="${esc(e.short ?? '')}" data-tclip-field="short" placeholder="np. poz"></label>
           <label><span>Kanał</span><select data-tclip-field="prefix"><option value="ticket" ${e.prefix !== 'tkt' ? 'selected' : ''}>ticket-skrót-numer</option><option value="tkt" ${e.prefix === 'tkt' ? 'selected' : ''}>tkt-skrót-numer</option></select></label>
+          <label><span>Rola po akceptacji</span><select data-tclip-field="role" aria-label="Rola dla autora zaakceptowanego zgłoszenia">${clipRoleOptions(e.role ?? '')}</select></label>
         </div>
         <p class="muted small tclip-hint">${clipHint(e)}</p>
       </div>`,
@@ -3558,7 +3570,7 @@ $('#add-ticket-clip').addEventListener('click', () => {
   const list = state.draft.tickets.clipEvents ?? (state.draft.tickets.clipEvents = []);
   if (list.length >= 10) return;
   // id - stały identyfikator eventu: numery ticketów (0001, 0002…) liczą się osobno dla każdego eventu.
-  list.push({ id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: list.some((e) => String(e.name).toLowerCase() === 'poziomy') ? '' : 'Poziomy', run: true, style: 'niebieski', short: '', prefix: 'ticket' });
+  list.push({ id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: list.some((e) => String(e.name).toLowerCase() === 'poziomy') ? '' : 'Poziomy', run: true, style: 'niebieski', short: '', prefix: 'ticket', role: '' });
   renderTicketClips();
   markDirty();
   const inputs = $('#ticket-clips').querySelectorAll('input[data-tclip-field="name"]');
