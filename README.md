@@ -165,6 +165,11 @@ Zakładka **Poziomy** ma wszystkie funkcje Arcane, także premium:
 - **Boostery**: role, kanały i „wysiłek” (długa wiadomość albo dużo obrazków), sumowane albo tylko największy.
 - **Rankingi tygodnia i miesiąca**: w niedzielę 00:00 UTC i 1. dnia miesiąca bot wysyła 10 osób, które w tym
   czasie zdobyły najwięcej XP, i pinguje wybraną rolę.
+- **Wydarzenia XP**: mnożnik XP na wybrany czas (np. ×3 na święta), z ogłoszeniem początku i końca. Na stronie
+  rankingu jest wtedy baner w stylu kart strony (mnożnik, odliczanie, przycisk do rankingu wydarzenia) ze spokojnymi
+  cząsteczkami efektu w środku (śnieg, iskry, liście…; intensywność zmienia ich liczbę), zakładka „Wydarzenie”
+  i czapka zwycięzcy na podium. Bez efektów nad całą stroną: XP z wydarzenia liczy się też do rankingu ogólnego,
+  tygodnia i miesiąca, a te zakładki działają normalnie.
 - **Ograniczenia**: kanały bez XP (albo XP tylko na wybranych), role bez XP, wątki, fora, czat kanałów
   głosowych i komendy slash dowolnego bota.
 - **Zarządzanie**: `/xp dodaj|odejmij|ustaw|poziom|reset|reset-wszystkich` (role z listy `/xp` w zakładce

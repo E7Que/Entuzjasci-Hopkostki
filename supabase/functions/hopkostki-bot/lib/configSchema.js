@@ -64,8 +64,8 @@ const XP_EVENT_MAX_MS = 31 * 24 * 60 * 60_000;
 
 // Wydarzenia XP z panelu: poprawne daty (koniec po początku, najwyżej 31 dni), dowolny mnożnik 1,1-10 (do dwóch
 // miejsc po przecinku), co najmniej jeden rodzaj XP; styl: motyw, intensywność efektów, opcjonalny własny kolor
-// (#rrggbb) i floor - efekt przy dole ekranu (płomienie przy „Ogniu”; domyślnie włączony). Najwyżej 50, posortowane
-// po początku.
+// (#rrggbb) i floor (dawny efekt przy dole ekranu - strona rankingu już go nie używa, zostaje w zapisanych
+// wydarzeniach). Najwyżej 50, posortowane po początku.
 function cleanXpEvents(input, current) {
   if (!Array.isArray(input)) return current;
   const seen = new Set();

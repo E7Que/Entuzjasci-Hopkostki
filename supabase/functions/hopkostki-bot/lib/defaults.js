@@ -280,7 +280,7 @@ export const DEFAULT_CONFIG = {
     // Wydarzenia XP: od startsAt do endsAt XP (wybranych rodzajów: message/voice/reaction) mnożone przez multiplier
     // (dowolny od 1,1 do 10); gdy kilka się nakłada - liczy się największy mnożnik. theme - efekt na stronie rankingu
     // (XP_EVENT_THEMES w configSchema.js), intensity - none/low/medium/high, accent - własny kolor #rrggbb albo null,
-    // floor - efekt przy dole ekranu (płomienie przy „Ogniu”), false wyłącza.
+    // floor - dawny efekt przy dole ekranu (strona rankingu już go nie używa).
     // Ogłoszenie początku i końca (z najlepszymi osobami) na eventsAnnounce.channelId (puste = kanał awansów),
     // rola roleId dostaje ping przy starcie.
     events: [],

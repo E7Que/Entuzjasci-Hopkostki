@@ -752,19 +752,16 @@
                 </select>
               </label>
               <label class="field"><span>Intensywność efektów</span>
-                <select id="ev-intensity"><option value="none">Wyłączone (sam baner)</option><option value="low">Subtelne</option><option value="medium" selected>Normalne</option><option value="high">Mocne</option></select>
+                <select id="ev-intensity"><option value="none">Wyłączone (sam baner, bez cząsteczek)</option><option value="low">Subtelne</option><option value="medium" selected>Normalne</option><option value="high">Mocne</option></select>
               </label>
               <div class="field"><span>Własny kolor (opcjonalnie)</span>
                 <div class="ev-color-row"><input type="color" id="ev-accent" value="#ff4fa3" aria-label="Kolor wydarzenia"><label class="toggle small"><input type="checkbox" id="ev-accent-on"><span></span>Użyj własnego koloru zamiast koloru efektu</label></div>
               </div>
-              <div class="field" id="ev-floor-field" hidden><span>Ogień na dole ekranu</span>
-                <label class="toggle small"><input type="checkbox" id="ev-floor" checked><span></span>Płomienie wzdłuż dołu strony (z gaśnicą w rogu)</label>
-              </div>
             </div>
             <div class="ev-live">
-              <div class="ev-live-head"><span>Podgląd na żywo</span><button type="button" class="btn ghost small" id="ev-live-burst" title="Pokaż wybuch efektu (jak po kliknięciu mnożnika na stronie)">Wybuch</button></div>
+              <div class="ev-live-head"><span>Podgląd na żywo</span></div>
               <iframe id="ev-live" title="Podgląd efektu wydarzenia na stronie rankingu" tabindex="-1"></iframe>
-              <p class="muted small">Tak baner i efekty wyglądają na stronie rankingu, gdy wydarzenie trwa. Kliknięcie mnożnika w podglądzie też odpala wybuch.</p>
+              <p class="muted small">Tak wygląda baner na stronie rankingu, gdy wydarzenie trwa. Efekt to spokojne cząsteczki w banerze (intensywność zmienia ich liczbę), a zwycięzca na podium dostaje czapkę w stylu efektu.</p>
             </div>
             <div class="ev-kinds">
               <label class="toggle small"><input type="checkbox" id="ev-k-message" checked><span></span>Wiadomości</label>
