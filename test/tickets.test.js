@@ -4,7 +4,7 @@ import { createTestStore } from './support/db.js';
 import { fakeDiscord, makeBot, GUILD, snowflake } from './support/discord.js';
 import { handleInteraction } from '../supabase/functions/hopkostki-bot/lib/interactions.js';
 import { createHandler } from '../supabase/functions/hopkostki-bot/lib/app.js';
-import { onMessageTicketClaim, refreshClipLinks, syncTicketPanel, ticketPanelMessage } from '../supabase/functions/hopkostki-bot/lib/tickets.js';
+import { onMessageTicketClaim, purgeTicketArchive, refreshClipLinks, syncTicketPanel, ticketPanelMessage } from '../supabase/functions/hopkostki-bot/lib/tickets.js';
 import { P } from '../supabase/functions/hopkostki-bot/lib/permissions.js';
 
 const SUPPORT = '100000000000000080';
@@ -777,4 +777,66 @@ test('ticket: pierwsza odpowiedź obsługi przejmuje go sama (bez klikania); aut
   const second = (await s.store.listTickets()).find((t) => t.userId === 'drugi');
   assert.equal(await onMessageTicketClaim(s.bot, msg(second.channelId, 'mod', [SUPPORT])), null);
   assert.equal((await s.store.getTicket(second.id)).claimedBy, null);
+});
+
+test('czyszczenie archiwum ticketów: kanały z kategorii archiwum usuwane partiami, otwarte tickety pominięte, kategoria zostaje', async () => {
+  const ARCH = '900000000000000500';
+  const s = await setup({ archiveCategoryId: ARCH });
+  const { DiscordError } = await import('../supabase/functions/hopkostki-bot/lib/rest.js');
+  // Otwarty ticket, którego kanał ktoś przeniósł do archiwum - zostaje.
+  const open = await s.store.addTicket({ guildId: 'g1', userId: 'target', userTag: 'target', type: 'Zgłoszenie', subject: '' });
+  await s.store.updateTicket(open.id, { channelId: 'otwarty' });
+  const channels = [
+    { id: ARCH, type: 4, name: 'Tickety archiwum' },
+    { id: 'inna-kat', type: 4, name: 'Pogaduchy' },
+    ...Array.from({ length: 20 }, (_, i) => ({ id: `arch-${i}`, type: 0, name: `ticket-${String(i + 1).padStart(4, '0')}`, parent_id: ARCH })),
+    { id: 'otwarty', type: 0, name: 'ticket-0099', parent_id: ARCH },
+    { id: 'glosowy', type: 2, name: 'Rozmowy', parent_id: ARCH },
+    { id: 'poza', type: 0, name: 'ogolny', parent_id: 'inna-kat' },
+  ];
+  const get = s.bot.discord.get;
+  s.bot.discord.get = async (path, options) =>
+    path === '/guilds/g1/channels' ? channels.filter((c) => !s.discord.state.deletedChannels.includes(c.id)) : get(path, options);
+
+  assert.equal(await purgeTicketArchive(s.bot), null, 'bez zlecenia nic się nie dzieje');
+  assert.equal(s.discord.state.deletedChannels.length, 0);
+
+  await s.store.setState('ticket_archive_purge', { requestedAt: 1, categoryId: ARCH });
+  const first = await purgeTicketArchive(s.bot, { now: 1000 });
+  assert.equal(first.deleted, 15, 'pierwsza partia');
+  assert.equal(first.remaining, 5);
+  assert.equal(first.finishedAt, undefined);
+  assert.equal(first.categoryName, 'Tickety archiwum');
+  assert.equal(first.skippedOpen, 1);
+  const second = await purgeTicketArchive(s.bot, { now: 2000 });
+  assert.equal(second.deleted, 20);
+  assert.equal(second.remaining, 0);
+  assert.equal(second.finishedAt, 2000, 'koniec, gdy w archiwum nie ma już kanałów do usunięcia');
+  assert.deepEqual([...s.discord.state.deletedChannels].sort(), Array.from({ length: 20 }, (_, i) => `arch-${i}`).sort(), 'tylko kanały tekstowe z archiwum, bez otwartego ticketu, głosowego, innych kategorii i samej kategorii');
+  assert.equal(second.names.length, 20);
+  assert.equal(s.discord.state.calls.find((c) => c.method === 'DELETE' && c.path === '/channels/arch-0').reason, 'Czyszczenie archiwum ticketów');
+  assert.equal(await purgeTicketArchive(s.bot, { now: 3000 }), null, 'zakończone zadanie się nie powtarza');
+
+  // Zabezpieczenia: kategoria, która nie jest archiwum ticketów, albo nie ma „archiw” w nazwie - nic nie znika.
+  s.discord.state.deletedChannels.length = 0;
+  await s.store.setState('ticket_archive_purge', { requestedAt: 2, categoryId: 'inna-kat' });
+  assert.match((await purgeTicketArchive(s.bot)).error, /nie jest ustawiona jako archiwum/);
+  await s.store.updateConfig({ tickets: { archiveCategoryId: '900000000000000600' } });
+  channels.push({ id: '900000000000000600', type: 4, name: 'Zamknięte' }, { id: 'z-1', type: 0, name: 'ticket-0100', parent_id: '900000000000000600' });
+  await s.store.setState('ticket_archive_purge', { requestedAt: 3, categoryId: '900000000000000600' });
+  assert.match((await purgeTicketArchive(s.bot)).error, /„Zamknięte” nie wygląda na archiwum/);
+  assert.equal(s.discord.state.deletedChannels.length, 0);
+
+  // Brak uprawnień: zadanie kończy się z opisem zamiast próbować w kółko.
+  await s.store.updateConfig({ tickets: { archiveCategoryId: ARCH } });
+  channels.push({ id: 'arch-x', type: 0, name: 'ticket-0200', parent_id: ARCH });
+  const del = s.bot.discord.delete;
+  s.bot.discord.delete = async () => {
+    throw new DiscordError(403, { message: 'Missing Permissions', code: 50013 });
+  };
+  await s.store.setState('ticket_archive_purge', { requestedAt: 4, categoryId: ARCH });
+  const denied = await purgeTicketArchive(s.bot, { now: 5000 });
+  s.bot.discord.delete = del;
+  assert.equal(denied.finishedAt, 5000);
+  assert.match(denied.error, /uprawnienia „Zarządzanie kanałami”/);
 });

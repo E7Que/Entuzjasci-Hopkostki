@@ -5,7 +5,7 @@
 
 import { P } from './permissions.js';
 import { DiscordError } from './rest.js';
-import { ActionError, describeError, getGuildContext } from './moderation.js';
+import { ActionError, describeError, getGuildContext, resolveGuildId } from './moderation.js';
 import { BRAND, COLORS, colorInt, errorEmbed, escapeMarkdown, fillTemplate, successEmbed } from './embeds.js';
 import { discordTimestamp } from './duration.js';
 import { ticketFields } from './configSchema.js';
@@ -790,6 +790,55 @@ export async function closeTicket(bot, ticket, closer, reason = '') {
         if (!isGone(error)) console.warn(`[tickety] Zapis na kanał #${number}: ${error.message}`);
       });
   }
+}
+
+// ---------- Czyszczenie archiwum ticketów (zadanie na żądanie) ----------
+// Wpis stanu ticket_archive_purge = { requestedAt, categoryId } zleca usunięcie wszystkich kanałów tekstowych
+// z kategorii archiwum ticketów. Cron usuwa je partiami (po `batch` na przebieg - limity Discorda), aż kategoria
+// będzie pusta; sama kategoria zostaje. Dla pewności kategoria musi być ustawiona jako archiwum ticketów i mieć
+// w nazwie „archiw”, a kanały otwartych ticketów są pomijane. Postęp i wynik zostają w tym samym wpisie.
+const ARCHIVE_PURGE = 'ticket_archive_purge';
+export async function purgeTicketArchive(bot, { now = Date.now(), batch = 15 } = {}) {
+  const job = await bot.store.getState(ARCHIVE_PURGE);
+  if (!job?.requestedAt || job.finishedAt || !bot.discord) return null;
+  const save = async (patch, done = false) => {
+    const out = { ...job, ...patch, lastRunAt: now, ...(done ? { finishedAt: now } : {}) };
+    await bot.store.setState(ARCHIVE_PURGE, out);
+    return out;
+  };
+  const { tickets } = await bot.store.getConfig();
+  const archives = new Set([tickets.archiveCategoryId, ...(tickets.types ?? []).map((t) => t.archiveCategoryId)].filter(Boolean));
+  if (!archives.has(job.categoryId)) return save({ error: 'Ta kategoria nie jest ustawiona jako archiwum ticketów - nic nie usunięto.' }, true);
+  const channels = await bot.discord.get(`/guilds/${await resolveGuildId(bot)}/channels`);
+  const category = channels.find((c) => c.id === job.categoryId && c.type === 4);
+  if (!category) return save({ error: 'Nie ma już takiej kategorii na serwerze - nic nie usunięto.' }, true);
+  if (!/archiw/i.test(category.name)) return save({ categoryName: category.name, error: `Kategoria „${category.name}” nie wygląda na archiwum - nic nie usunięto.` }, true);
+  const open = new Set((await bot.store.listTickets({ limit: 10_000 })).filter((t) => t.status === 'open').map((t) => t.channelId));
+  const inside = channels.filter((c) => c.parent_id === category.id && c.type === 0);
+  const todo = inside.filter((c) => !open.has(c.id));
+  let deleted = job.deleted ?? 0;
+  const names = [...(job.names ?? [])];
+  let stopped = null;
+  for (const channel of todo.slice(0, batch)) {
+    try {
+      await bot.discord.delete(`/channels/${channel.id}`, { reason: 'Czyszczenie archiwum ticketów' });
+    } catch (error) {
+      if (!isGone(error)) {
+        stopped = error;
+        break;
+      }
+    }
+    deleted += 1;
+    names.push(channel.name);
+  }
+  const remaining = todo.length - (deleted - (job.deleted ?? 0));
+  const progress = { categoryName: category.name, deleted, names: names.slice(-300), remaining, skippedOpen: inside.length - todo.length };
+  // Limit Discorda - reszta w następnym przebiegu; inny błąd (np. brak uprawnień) kończy zadanie z opisem.
+  if (stopped && !(stopped instanceof DiscordError && stopped.status === 429)) {
+    const forbidden = stopped instanceof DiscordError && (stopped.status === 403 || stopped.code === 50013);
+    return save({ ...progress, error: forbidden ? 'Bot nie ma uprawnienia „Zarządzanie kanałami” w kategorii archiwum.' : stopped.message }, true);
+  }
+  return save(progress, remaining <= 0);
 }
 
 // Kanał NIE jest usuwany - zostaje jako archiwum. Przenosi się do kategorii zamkniętych ticketów (jeśli
