@@ -583,7 +583,7 @@
     })
     .catch(() => {});
 
-  // Rok w stopce („© 2026 Entuzjaści Hopkostki”) zawsze bieżący.
+  // Rok w stopce („© 2027 Entuzjaści Hopkostki”) zawsze bieżący - w HTML jest wpisany na wypadek strony bez skryptów.
   document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
 
   // Stopka: adres e-mail kopiuje się kliknięciem (data-copy-text; data-copy na stronie Informacje to osobny przycisk
